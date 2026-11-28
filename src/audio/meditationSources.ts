@@ -5,4 +5,5 @@
 export const MEDITATION_SOURCES: Record<string, number> = {
   'tribal-warrior': require('../../assets/audio/meditation/tribal-warrior.m4a'),
   'achieving-your-goal': require('../../assets/audio/meditation/achieving-your-goal.m4a'),
+  'deep-jungle-reflection': require('../../assets/audio/meditation/deep-jungle-reflection.m4a'),
 };
