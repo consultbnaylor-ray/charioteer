@@ -39,7 +39,7 @@ import { liveOutdoorRouteInsert, outdoorRouteFromDraft, outdoorRouteFromRow, out
 import { ROUTE_NEEDS_NAME, ROUTE_UPDATE_GRANT_LINE } from '@/domain/savedRoute';
 import { GARMIN_PERMISSION, readGarminRefreshBody } from '@/domain/healthRefresh';
 const GARMIN_HISTORY_KEY = 'charioteer.garmin.historyRefusedAt';
-import { emptyGarminReadings, garminHistoryCooling, garminPermissionStatus, missingColumn, missingRelation, readingsFromRows, type GarminExportPermission, type GarminReadings } from '../../supabase/functions/_shared/garmin';
+import { garminHistoryCooling, garminPermissionStatus, missingColumn, missingRelation, readingsFromRows, type GarminExportPermission, type GarminReadings } from '../../supabase/functions/_shared/garmin';
 import { gratitudeFromRows, isGratitudeCategory, localGratitudeReflect, planGratitudeEntry, type GratitudePhoto, type GratitudeReflect } from '@/domain/gratitude';
 import {
   GRATITUDE_BUCKET,
@@ -3705,8 +3705,20 @@ export class SupabaseRepository implements Repository {
     return parseBuddyShare(data);
   }
 
+  /**
+   * Stored Garmin readings. A dropped request (the phone coming back from the background, a lost
+   * connection) is tried once more, then reported as an error. It is never returned as "no data".
+   */
   async loadGarmin(): Promise<GarminReadings> {
-    const empty = emptyGarminReadings();
+    const first = await this.loadGarminOnce();
+    if (first) return first;
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    const second = await this.loadGarminOnce();
+    if (second) return second;
+    throw new Error('Garmin readings could not be loaded.');
+  }
+
+  private async loadGarminOnce(): Promise<GarminReadings | null> {
     const statusFirst = await this.client.from('garmin_connection_status').select('connected, connected_at, needs_permissions, missing_permissions, last_push_at, history_backfill_refused_at').maybeSingle();
     const status = statusFirst.error && (missingColumn(statusFirst.error.message, 'needs_permissions') || missingColumn(statusFirst.error.message, 'last_push_at') || missingColumn(statusFirst.error.message, 'history_backfill_refused_at'))
       ? await this.client.from('garmin_connection_status').select('connected, connected_at, needs_permissions, missing_permissions').maybeSingle().then(async (narrow) => (
@@ -3745,7 +3757,7 @@ export class SupabaseRepository implements Repository {
       ? await this.client.from('garmin_dailies').select('calendar_date, resting_heart_rate_bpm, average_heart_rate_bpm, moderate_minutes, vigorous_minutes').order('calendar_date')
       : dailiesWithKnown;
     const quiet = (error: { message: string } | null) => !error || missingRelation(error.message);
-    if (!quiet(status.error) || !quiet(dailies.error) || !quiet(activities.error) || !quiet(sleep.error) || !quiet(metrics.error) || !quiet(respiration.error) || !quiet(pulseOx.error) || !quiet(hrv.error)) return empty;
+    if (!quiet(status.error) || !quiet(dailies.error) || !quiet(activities.error) || !quiet(sleep.error) || !quiet(metrics.error) || !quiet(respiration.error) || !quiet(pulseOx.error) || !quiet(hrv.error)) return null;
     const statusRow = status.data as {
       connected?: boolean;
       connected_at?: string | null;
