@@ -906,7 +906,7 @@ export function RouteMaker({ purpose }: { purpose: 'find' | 'craving' }) {
 
   async function confirmDraw() {
     if (pencilRef.current.length > 0) holdStroke(pencilRef.current);
-    if (!drawReadyToSnap(strokesRef.current, [], snappedCountRef.current)) {
+    if (!drawReadyToSnap(strokesRef.current, [], snappedCountRef.current, erasedSnapRef.current != null)) {
       setDrawNote(DRAW_TOO_SHORT);
       setError(DRAW_TOO_SHORT);
       setSnapMiss(null);
@@ -1252,7 +1252,7 @@ export function RouteMaker({ purpose }: { purpose: 'find' | 'craving' }) {
           onExitDraw={exitDraw}
           canUndoDraw={pencil.length > 0 || strokes.length > 0 || drawStack.length > 0}
           canClearDraw={drawCloseEnabled({ drawing, hasSketch: pencil.length > 0 || strokes.length > 0, fromDraw })}
-          canConfirmDraw={drawReadyToSnap(strokes, pencil, snappedCount)}
+          canConfirmDraw={drawReadyToSnap(strokes, pencil, snappedCount, wiped)}
           confirmPending={pending}
           bar={drawBar}
           statusNote={snapMiss ? DRAW_SNAP_FAILED : drawing ? null : drawNote}
