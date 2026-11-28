@@ -115,7 +115,7 @@ describe('every way xAI can fail gives one calm code', () => {
 
   it('thumos replies with the resting line and the code when no model answered', () => {
     const chat = source('supabase/functions/thumos-chat/index.ts');
-    expect(chat).toContain('resting ? COACH_AI_UNAVAILABLE : COACH_REPLY_FAILED');
+    expect(chat).toContain('resting ? pickUnavailableCoachReply(earlierAssistant) : pickScriptedCoachReply(earlierAssistant)');
     expect(chat).toContain('unavailableCode = AI_UNAVAILABLE_CODE');
     expect(chat).toMatch(/send\(\{ type: 'done'[^\n]*unavailableCode/);
     expect(source('supabase/functions/_shared/sse.ts')).toContain('code?: string');

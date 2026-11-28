@@ -316,6 +316,7 @@ export function buildVoiceBriefing(input: {
     reasonsAlreadyUsed: cues.reasonsAlreadyUsed,
     healthAlreadySaid: history.some((row) => row.role === 'assistant' && mentionsCheckInOrHealth(row.content)),
     stage,
+    recentAssistant: history.filter((row) => row.role === 'assistant').map((row) => row.content),
   }));
   const crisisSafety: SafetyHit = {
     selfHarm: true,

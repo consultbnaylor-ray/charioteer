@@ -21,6 +21,7 @@ import {
   mentionsCheckInOrHealth,
   OFFLINE_COACH_MESSAGE,
   SCRIPTED_COACH_REPLY,
+  pickScriptedCoachReply,
   resolveThumosMode,
   runThumosModelChain,
   storedThumosReply,
@@ -40,7 +41,7 @@ import { CRISIS_STATIC_REPLY, countAiUse, gateAiUse } from '../_shared/aiAllowan
 import { xaiErrorText } from '../_shared/aiBilling.ts';
 import {
   AI_UNAVAILABLE_CODE,
-  COACH_AI_UNAVAILABLE,
+  pickUnavailableCoachReply,
   classifyXaiFailure,
   logAiUnavailable,
   xaiFailureFromError,
@@ -378,6 +379,7 @@ Deno.serve(async (req) => {
     healthAlreadySaid: earlierAssistant.some((item) => mentionsCheckInOrHealth(item)),
     stage,
     motivation,
+    recentAssistant: earlierAssistant,
   });
 
   const requestId = thumosRequestId(body.request_id);
@@ -496,7 +498,7 @@ Deno.serve(async (req) => {
               unavailableCode = AI_UNAVAILABLE_CODE;
             }
             if (!modelText) {
-              reply = ensureSafetyNotices(resting ? COACH_AI_UNAVAILABLE : COACH_REPLY_FAILED, safety);
+              reply = ensureSafetyNotices(resting ? pickUnavailableCoachReply(earlierAssistant) : pickScriptedCoachReply(earlierAssistant), safety);
               fallbackKind = 'scripted';
               if (!streamed) send({ type: 'delta', text: reply });
               else send({ type: 'replace', reply });
@@ -528,7 +530,7 @@ Deno.serve(async (req) => {
             }
           } catch (error) {
             console.error('thumos xAI HTTP status', xaiErrorStatus(error));
-            reply = ensureSafetyNotices(COACH_REPLY_FAILED, safety);
+            reply = ensureSafetyNotices(pickScriptedCoachReply(earlierAssistant), safety);
             fallbackKind = 'scripted';
             send({ type: 'delta', text: reply });
           }
@@ -602,6 +604,7 @@ async function completeThumos(input: {
     user: input.user,
     stream: true,
     cacheKey: XAI_PROMPT_CACHE_KEYS.thumosChat,
+    temperature: THUMOS_CHAT.temperature,
   }));
   try {
     const response = await fetch(THUMOS_CHAT.completionsUrl, {
