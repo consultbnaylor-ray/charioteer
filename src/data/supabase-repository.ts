@@ -28,6 +28,12 @@ import { assertRouteFindingAllowed } from '@/data/routeConsentStore';
 import { explainRouteFailure, parseRoutePlaces, parseRoutePlan, retryRouteInvoke, ROUTE_CLIENT_TIMEOUT_MS, ROUTE_SLOW, routeCoordinate, routeInvokeHeaders, SEARCH_SLOW, withDeadline, type RoutePlace, type RoutePlan, type RoutePlanInput } from '@/domain/findRoute';
 import { routePlanBody } from '@/domain/routeAdjust';
 import { buddyPhotoCaption, gratitudeLineFromSharedCaption, type SharedPhotoCard } from '@/domain/sharedPhotos';
+import {
+  deliverBuddyPhoto,
+  isAlreadyCreatedError,
+  isAlreadyPublishedError,
+  isAlreadyUploadedError,
+} from '@/domain/buddyPhotoSend';
 import { savedLineRejected, withSavedLine, withoutSavedLine } from '@/domain/savedRouteLine';
 import { liveOutdoorRouteInsert, outdoorRouteFromDraft, outdoorRouteFromRow, outdoorRouteInsert, outdoorRouteRename, outdoorRouteReplace, routeGeometryStillRequired, routeShapeRejected, routeTableMissing, routeTitleOf, type OutdoorRouteDraft } from '@/domain/outdoorRoute';
 import { ROUTE_NEEDS_NAME, ROUTE_UPDATE_GRANT_LINE } from '@/domain/savedRoute';
@@ -4352,40 +4358,68 @@ export class SupabaseRepository implements Repository {
     return photos;
   }
 
-  async sendSharedPhoto(input: { caption: string; bytes: Uint8Array; previewUri: string; buddyIds: string[]; allowSave: boolean }): Promise<void> {
-    if (input.bytes.byteLength > 2_097_152) throw new UserFacingError('That photo is still too large.', 'generic');
-    const photoId = randomId();
-    const created = await this.client.rpc('create_buddy_photo', {
-      photo: photoId,
-      caption: buddyPhotoCaption(input.caption),
-      recipients: input.buddyIds,
-      allow_save: input.allowSave,
-    });
-    if (created.error) {
-      if (buddyPhotoUnavailable(created.error.message)) throw new UserFacingError(SHARED_PHOTOS_TABLE, 'generic');
-      throw asUserFacing(created.error, 'general');
-    }
+  async sendSharedPhoto(input: { caption: string; bytes: Uint8Array; previewUri: string; buddyIds: string[]; allowSave: boolean; photoId?: string }): Promise<void> {
+    const photoId = input.photoId ?? randomId();
     const userId = await this.userId();
     const path = `${userId}/${photoId}.jpg`;
-    const uploaded = await this.client.storage.from(BUDDY_PHOTO_BUCKET).upload(path, stripJpegLocation(input.bytes), {
-      contentType: 'image/jpeg',
-      upsert: false,
-    });
-    if (uploaded.error) {
-      await this.client.rpc('delete_buddy_photo', { photo: photoId });
-      throw asUserFacing(uploaded.error, 'general');
-    }
-    const published = await this.client.rpc('publish_buddy_photo', { photo: photoId });
-    if (published.error) {
-      await this.client.storage.from(BUDDY_PHOTO_BUCKET).remove([path]);
-      await this.client.rpc('delete_buddy_photo', { photo: photoId });
-      throw asUserFacing(published.error, 'general');
-    }
-    void this.client.functions.invoke('notify-buddy-photo', { body: { photoId } }).then(({ error: pushError }) => {
-      if (pushError) this.rememberEdgeFailure('notify-buddy-photo', new Error('Push send failed'));
-    }).catch(() => {
-      this.rememberEdgeFailure('notify-buddy-photo', new Error('Push send failed'));
-    });
+    const mapError = (error: { message?: string } | null | undefined, fallback?: unknown): never => {
+      const source = error ?? fallback;
+      const message = error && typeof error.message === 'string' ? error.message : '';
+      if (message && buddyPhotoUnavailable(message)) throw new UserFacingError(SHARED_PHOTOS_TABLE, 'generic');
+      throw asUserFacing(source, 'general');
+    };
+    await deliverBuddyPhoto(
+      {
+        photoId,
+        caption: input.caption,
+        bytes: input.bytes,
+        buddyIds: input.buddyIds,
+        allowSave: input.allowSave,
+      },
+      {
+        create: async ({ photoId: id, caption, buddyIds, allowSave }) => {
+          const created = await this.client.rpc('create_buddy_photo', {
+            photo: id,
+            caption: buddyPhotoCaption(caption),
+            recipients: buddyIds,
+            allow_save: allowSave,
+          });
+          if (created.error) {
+            if (isAlreadyCreatedError(created.error)) return;
+            mapError(created.error);
+          }
+        },
+        upload: async ({ bytes }) => {
+          const uploaded = await this.client.storage.from(BUDDY_PHOTO_BUCKET).upload(path, stripJpegLocation(bytes), {
+            contentType: 'image/jpeg',
+            upsert: false,
+          });
+          if (uploaded.error) {
+            if (isAlreadyUploadedError(uploaded.error)) return;
+            mapError(uploaded.error);
+          }
+        },
+        publish: async (id): Promise<boolean> => {
+          const published = await this.client.rpc('publish_buddy_photo', { photo: id });
+          if (!published.error) return true;
+          if (isAlreadyPublishedError(published.error)) return false;
+          return mapError(published.error);
+        },
+        notify: (photoId) => {
+          void this.client.functions.invoke('notify-buddy-photo', { body: { photoId } }).then(({ error: pushError }) => {
+            if (pushError) this.rememberEdgeFailure('notify-buddy-photo', new Error('Push send failed'));
+          }).catch(() => {
+            this.rememberEdgeFailure('notify-buddy-photo', new Error('Push send failed'));
+          });
+        },
+        removeUpload: async () => {
+          await this.client.storage.from(BUDDY_PHOTO_BUCKET).remove([path]);
+        },
+        deleteRecord: async (id) => {
+          await this.client.rpc('delete_buddy_photo', { photo: id });
+        },
+      },
+    );
   }
 
   async deleteSharedPhoto(photoId: string): Promise<void> {

@@ -587,7 +587,7 @@ export interface Repository {
   /** Photos this person sent, and photos a buddy sent to them. Not the Community. */
   listSharedPhotos(): Promise<import('@/domain/sharedPhotos').SharedPhotoCard[]>;
   /** Creates a private photo for the chosen accepted buddies. The server drops anyone who is not connected. */
-  sendSharedPhoto(input: { caption: string; bytes: Uint8Array; previewUri: string; buddyIds: string[]; allowSave: boolean }): Promise<void>;
+  sendSharedPhoto(input: { caption: string; bytes: Uint8Array; previewUri: string; buddyIds: string[]; allowSave: boolean; photoId?: string }): Promise<void>;
   /** Sender removes the photo for everyone. */
   deleteSharedPhoto(id: string): Promise<void>;
   /** Recipient hides one photo from their own list. The file stays for the sender. */

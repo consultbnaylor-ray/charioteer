@@ -102,6 +102,8 @@ export type SharedPhotoCard = {
   buddyNames: readonly string[];
   buddyIds?: readonly string[];
   imageUrl?: string | null;
+  /** Local only. A background send that has not finished, or one that failed. */
+  sendStatus?: 'sending' | 'failed';
 };
 
 export function buddyMaySave(photo: { allowSave?: boolean }): boolean {
