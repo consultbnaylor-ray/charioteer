@@ -19,6 +19,10 @@ export type MeditationTrack = {
 export const MEDITATION_TRACKS: readonly MeditationTrack[] = [
   // Suno-made, supplied by Ben on 27 Nov 2026. Titled Tribal Warrior on 28 Nov 2026.
   { id: 'tribal-warrior', title: 'Tribal Warrior', file: 'tribal-warrior.m4a', durationMs: 300_600 },
+  // Suno-made, supplied by Ben on 28 Nov 2026.
+  { id: 'achieving-your-goal', title: 'Achieving Your Goal', file: 'achieving-your-goal.m4a', durationMs: 246_260 },
+  // Suno-made, supplied by Ben on 28 Nov 2026.
+  { id: 'deep-jungle-reflection', title: 'Deep Jungle Reflection', file: 'deep-jungle-reflection.m4a', durationMs: 261_280 },
 ];
 
 export type MusicChoice = 'off' | MeditationTrack['id'];

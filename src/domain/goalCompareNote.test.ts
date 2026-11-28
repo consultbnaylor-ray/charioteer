@@ -15,13 +15,14 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-/** Comments are not shown. The banner may say "Your goal:". The nutrition control may say "Edit your goal". */
+/** Comments are not shown. The banner may say "Your goal:". The nutrition control may say "Edit your goal". The meditation catalogue may list the song Achieving Your Goal. */
 function shownCopy(source: string): string {
   return source
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[^:])\/\/.*$/gm, '$1')
     .replaceAll('Your goal:', '')
-    .replaceAll('Edit your goal', '');
+    .replaceAll('Edit your goal', '')
+    .replaceAll('Achieving Your Goal', '');
 }
 
 describe('goal name on comparisons', () => {
