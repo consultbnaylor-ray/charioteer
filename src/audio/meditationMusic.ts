@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { TESTFLIGHT_SPEECH_ON } from '@/activity/speakLine';
+import { cueDuckGain, onCueDuckChange } from '@/audio/cueDuck';
 import { MEDITATION_SOURCES } from '@/audio/meditationSources';
 import {
   MUSIC_STOP_FADE_MS,
@@ -104,7 +105,7 @@ export function useMeditationMusic(): MeditationMusic {
       done?.();
       return;
     }
-    player.volume = musicVolumeAt(elapsed, endRef.current);
+    player.volume = musicVolumeAt(elapsed, endRef.current) * cueDuckGain();
   }
 
   function startTicking() {
@@ -214,9 +215,15 @@ export function useMeditationMusic(): MeditationMusic {
     }, 50);
   }
 
-  useEffect(() => () => {
-    generationRef.current += 1;
-    release();
+  useEffect(() => {
+    const off = onCueDuckChange(() => {
+      if (tickRef.current) applyVolume();
+    });
+    return () => {
+      off();
+      generationRef.current += 1;
+      release();
+    };
   }, []);
 
   return {
