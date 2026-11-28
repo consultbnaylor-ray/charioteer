@@ -162,6 +162,16 @@ export default function Home() {
     stage: profile.stage,
   }).headlines.slice(0, 3);
 
+  const dailyQuoteCard = (
+    <Card featured>
+      <T variant="label">Quote of the day</T>
+      <QuoteWords>{dailyQuote.text}</QuoteWords>
+      <T variant="muted">{quoteCredit(dailyQuote)}</T>
+      <InPlainWords plain={dailyQuote.plain} />
+      <Button label="Stoic & classical wisdom" tone="quiet" onPress={() => router.push('/quotes' as never)} />
+    </Card>
+  );
+
   return (
     <Screen eyebrow={sober ? undefined : greeting(now)} title={sober ? undefined : (profile.displayName || 'Friend')} refreshing={refreshing} onRefresh={() => void pullToRefresh()}>
       <OutingInProgressBanner />
@@ -177,6 +187,7 @@ export default function Home() {
           />
         </>
       ) : null}
+      {sober ? dailyQuoteCard : null}
       {sober ? (
         <ExpandableRow
           label={moreOpen ? 'Hide the rest of today' : 'More on today'}
@@ -266,15 +277,6 @@ export default function Home() {
           <T>A plain look at sober days, check-ins, food, and the rest.</T>
         </MoreInfo>
       </Card>
-      <Card featured>
-        <T variant="label">Quote of the day</T>
-        <InPlainWords plain={dailyQuote.plain} />
-        <MoreInfo title="About this quote" about="this quote">
-          <QuoteWords>{dailyQuote.text}</QuoteWords>
-          <T variant="muted">{quoteCredit(dailyQuote)}</T>
-        </MoreInfo>
-        <Button label="Stoic & classical wisdom" tone="quiet" onPress={() => router.push('/quotes' as never)} />
-      </Card>
       {sober ? (
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <Card style={{ flex: 1, minWidth: 0 }} onPress={openWeek} accessibilityLabel="Edit weekly spend">
@@ -298,6 +300,7 @@ export default function Home() {
       <MoreInfo title="About SOS" about="SOS">
         <T>One tap opens Thumos in craving support: a ten-minute timer, breathing, and your reasons.</T>
       </MoreInfo>
+      {!sober ? dailyQuoteCard : null}
       {sober ? <Card>
         <T variant="label">Milestones</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
