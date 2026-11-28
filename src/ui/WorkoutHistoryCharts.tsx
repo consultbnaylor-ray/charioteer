@@ -64,11 +64,12 @@ function SeriesView({
   onSelectDay: (day: string) => void;
   onOpenDay: (day: string) => void;
 }) {
+  const theme = useAppTheme();
   if (!series.chartable) {
     return <SeriesSummary line={series.summary} day={series.day} onOpenDay={onOpenDay} />;
   }
   return (
-    <View style={{ gap: 4 }}>
+    <View style={{ gap: 4, paddingTop: 16, borderTopWidth: 1, borderTopColor: theme.colors.line }}>
       <ReadingChart
         title={series.title}
         subtitle={series.subtitle}
@@ -125,7 +126,7 @@ export const WorkoutHistoryCharts = memo(function WorkoutHistoryCharts({
         <T variant="muted">{open ? 'Hide' : 'Show'}</T>
       </Pressable>
       {open ? (
-        <View style={{ gap: 12, alignSelf: 'stretch' }}>
+        <View style={{ gap: 20, alignSelf: 'stretch' }}>
           <StatPeriodToggle periods={WORKOUT_HISTORY_PERIODS} selected={shown} />
           {model.minutes.length === 0 ? <T variant="muted">No workouts in these days.</T> : (
             <>

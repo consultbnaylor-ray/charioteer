@@ -12,6 +12,7 @@ import {
   Text,
   TextInput,
   View,
+  type AccessibilityRole,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
@@ -38,6 +39,7 @@ export function T({
   adjustsFontSizeToFit,
   minimumFontScale,
   maxFontSizeMultiplier = 2,
+  accessibilityRole,
 }: {
   variant?: Variant;
   style?: StyleProp<TextStyle>;
@@ -47,6 +49,7 @@ export function T({
   minimumFontScale?: number;
   /** Caps the system text size. The sober ring passes 1 and applies Dynamic Type itself. */
   maxFontSizeMultiplier?: number;
+  accessibilityRole?: AccessibilityRole;
 }) {
   const theme = useAppTheme();
   const size = theme.scale;
@@ -66,7 +69,7 @@ export function T({
     },
   };
   return (
-    <Text maxFontSizeMultiplier={maxFontSizeMultiplier} numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} minimumFontScale={minimumFontScale} style={[styles[variant], style]}>
+    <Text accessibilityRole={accessibilityRole} maxFontSizeMultiplier={maxFontSizeMultiplier} numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} minimumFontScale={minimumFontScale} style={[styles[variant], style]}>
       {children}
     </Text>
   );

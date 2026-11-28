@@ -19,6 +19,7 @@ import {
   type ChartPoint,
 } from '@/domain/readingChart';
 import { formatReadingSpan, formatSpanAmount, readingSpan } from '@/domain/readingSpan';
+import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
 import { DATA_MEANING_TITLE, MoreInfo } from '@/ui/MoreInfo';
 import { useAppTheme } from '@/ui/theme';
 import { T } from '@/ui/ui';
@@ -212,9 +213,13 @@ export function ReadingChart({
   );
 
   return (
-    <View accessibilityLabel={spoken} style={{ gap: 6, alignSelf: 'stretch' }}>
-      {title ? <T variant="label">{title}</T> : null}
-      {subtitle ? <T variant="muted">{subtitle}</T> : null}
+    <View accessibilityLabel={spoken} style={{ gap: 8, alignSelf: 'stretch' }}>
+      {title || subtitle ? (
+        <View style={{ gap: 2 }}>
+          {title ? <ChartSectionHeading>{title}</ChartSectionHeading> : null}
+          {subtitle ? <T variant="muted">{subtitle}</T> : null}
+        </View>
+      ) : null}
       {yName ? (
         <T style={{ fontSize: 11 * label, lineHeight: 14 * label, color: theme.colors.muted }}>{yName}</T>
       ) : null}
