@@ -13,6 +13,9 @@ import {
  * The spoken texts are the same strings the screen already uses, so a clip
  * is looked up by exact line. Round counts are only 3 or 4, so every line
  * can be recorded in advance.
+ * Each clip is encoded with about 350 ms of trailing silence, and no fade on
+ * the words themselves, so the last phoneme is not cut off by an end fade or
+ * AAC encoder/decoder delay.
  */
 export type WimHofCue = {
   id: string;
