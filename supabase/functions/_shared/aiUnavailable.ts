@@ -67,10 +67,26 @@ export const AI_UNAVAILABLE_MESSAGES: Record<AiUnavailableFeature, string> = {
  * Thumos's line when no model answered. The helpline line from the scripted reply stays,
  * so the safety signpost is never lost.
  */
-export const COACH_AI_UNAVAILABLE = [
-  AI_UNAVAILABLE_MESSAGES.coach,
-  'If you are in danger, call 999. For withdrawal, call NHS 111 or your GP. For suicidal thoughts, call the Samaritans on 116 123.',
-].join(' ');
+const COACH_UNAVAILABLE_HELPLINE =
+  'If you are in danger, call 999. For withdrawal, call NHS 111 or your GP. For suicidal thoughts, call the Samaritans on 116 123.';
+
+export const COACH_AI_UNAVAILABLE_REPLIES = [
+  [AI_UNAVAILABLE_MESSAGES.coach, COACH_UNAVAILABLE_HELPLINE].join(' '),
+  ['Thumos is taking a short pause. Please try again in a moment.', COACH_UNAVAILABLE_HELPLINE].join(' '),
+  ['The coach is not available just now. Give it another go shortly.', COACH_UNAVAILABLE_HELPLINE].join(' '),
+  ['No coach reply came through that time. Try again when you are ready.', COACH_UNAVAILABLE_HELPLINE].join(' '),
+] as const;
+
+export const COACH_AI_UNAVAILABLE = COACH_AI_UNAVAILABLE_REPLIES[0];
+
+/** The next resting-coach line that is not the last one used. The helpline stays the same. */
+export function pickUnavailableCoachReply(recentReplies: readonly string[] = []): string {
+  const options = COACH_AI_UNAVAILABLE_REPLIES;
+  const last = [...recentReplies].reverse().find((item) => (options as readonly string[]).includes(item));
+  if (!last) return options[0];
+  const at = options.indexOf(last as typeof options[number]);
+  return options[(at + 1) % options.length] ?? options[0];
+}
 
 /** Fields added to a JSON reply that is otherwise normal, for a phone to show as a gentle note. */
 export function unavailableNotice(feature: AiUnavailableFeature, reason: AiUnavailableReason): {

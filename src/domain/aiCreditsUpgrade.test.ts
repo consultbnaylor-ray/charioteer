@@ -115,7 +115,7 @@ describe('our own xAI balance running out', () => {
       expect(source, name).toContain('classifyXaiFailure(');
     }
     const chat = readFileSync('supabase/functions/thumos-chat/index.ts', 'utf8');
-    expect(chat).toContain('resting ? COACH_AI_UNAVAILABLE : COACH_REPLY_FAILED');
+    expect(chat).toContain('resting ? pickUnavailableCoachReply(earlierAssistant) : pickScriptedCoachReply(earlierAssistant)');
     expect(AI_UNAVAILABLE_CODE).toBe('ai_unavailable');
   });
 

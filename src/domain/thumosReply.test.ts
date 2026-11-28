@@ -76,6 +76,7 @@ describe('thumos reply post-check', () => {
     expect(prompt).toContain('at most once');
     expect(prompt).toContain('never in two replies in a row');
     expect(prompt).toContain('2 to 4 sentences');
+    expect(prompt).toContain('Vary the angle');
     expect(prompt).not.toContain('What part of sleep or another area');
   });
 
@@ -87,10 +88,11 @@ describe('thumos reply post-check', () => {
     expect(keyCheck).toBeGreaterThan(0);
     expect(chat.slice(keyCheck, call)).toContain('OFFLINE_COACH_MESSAGE');
     expect(chat).toContain('could not get a reply from the coach just now. Please try again.');
-    expect(chat.slice(call, catchAt)).toContain('COACH_REPLY_FAILED');
+    expect(chat.slice(call, catchAt)).toContain('pickScriptedCoachReply(earlierAssistant)');
+    expect(chat.slice(call, catchAt)).toContain('pickUnavailableCoachReply(earlierAssistant)');
     expect(chat.slice(call, catchAt)).not.toContain('OFFLINE_COACH_MESSAGE');
     const caught = chat.slice(catchAt, catchAt + 400);
-    expect(caught).toContain('COACH_REPLY_FAILED');
+    expect(caught).toContain('pickScriptedCoachReply(earlierAssistant)');
     expect(caught).toContain("console.error('thumos xAI HTTP status'");
     expect(caught).not.toContain('OFFLINE_COACH_MESSAGE');
     expect(chat).toContain('classifyXaiFailure');
