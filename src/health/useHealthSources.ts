@@ -93,11 +93,13 @@ function refreshHealthSources(repo: SourceRepo, consent: boolean, force = false)
   if (!consent) activityPromise = Promise.resolve(emptyAppleDailyActivity());
   else activityPromise = listDailyActivity().catch(() => emptyAppleDailyActivity());
   const run = Promise.all([
-    repo.loadGarmin().catch(() => emptyGarminReadings()),
+    // A failed Garmin load keeps the readings already shown. It is not "no data".
+    repo.loadGarmin().catch(() => null),
     listDeviceWorkouts().catch(() => [] as DeviceWorkout[]),
     activityPromise,
-  ]).then(([readings, apple, activity]) => {
+  ]).then(([loaded, apple, activity]) => {
     if (token !== flightToken) return;
+    const readings = loaded ?? cache.readings;
     const next = { readings, apple, activity, ready: true };
     const signature = sourceSignature(next);
     if (signature === cacheSignature) return;
