@@ -43,7 +43,7 @@ describe('event preparation', () => {
     expect(detectRisk('What is the date today?')).toBe('none');
   });
 
-  it('asks for exercise, alternatives, and a drink plan, and keeps the safety rules', () => {
+  it('asks Thumos to reason from their own evidence, then one step, and keeps the safety rules', () => {
     const shape = detectRisk(example) === 'planning' ? 'planning' : 'acute';
     const prompt = buildSystemPrompt(buildThumosContext(base), 'support', undefined, {
       followUp: false,
@@ -52,8 +52,13 @@ describe('event preparation', () => {
     });
     expect(shape).toBe('planning');
     expect(prompt).toContain('EVENT PREPARATION');
-    expect(prompt).toContain('not just one tool');
-    expect(prompt).toContain('3 to 5 concise');
+    expect(prompt).toContain('specific worry they just named');
+    expect(prompt).toContain('why they can get through it');
+    expect(prompt).toContain('2 or 3 concrete reasons');
+    expect(prompt).toContain('sober streak or stage');
+    expect(prompt).toContain('past event they already got through');
+    expect(prompt).toContain('plan they have already stated');
+    expect(prompt).toContain('one practical step that fits this specific situation');
     expect(prompt).toContain('Often end with no question');
     expect(prompt).toContain('short, specific follow-up');
     expect(prompt).toContain('suggest they set it themselves');
@@ -62,22 +67,14 @@ describe('event preparation', () => {
     expect(prompt).toContain('Gym, Hiking');
     expect(prompt).toContain('sleep 5.5h');
     expect(prompt).toContain('I want to remember my evenings.');
-    expect(prompt).toContain('brisk walk');
-    expect(prompt).toContain('endorphins');
+    expect(prompt).toContain('Do not produce a before-during-after list');
+    expect(prompt).toContain('3-to-5 item checklist');
+    expect(prompt).toContain('stock sequence');
+    expect(prompt).toContain('generic reassurance');
     expect(prompt).toContain('general wellbeing advice, not medical advice');
-    expect(prompt).toContain('cold shower');
-    expect(prompt).toContain('breathing exercise in the app');
-    expect(prompt).toContain('short walk outside');
-    expect(prompt).toContain('proper meal');
-    expect(prompt).toContain('alcohol-free options');
-    expect(prompt).toContain("I'm driving");
-    expect(prompt).toContain("I'm on a health kick");
-    expect(prompt).toContain('Not tonight');
-    expect(prompt).toContain('exit plan and transport');
-    expect(prompt).toContain('ally who knows');
-    expect(prompt).toContain('time to leave');
-    expect(prompt).toContain('urge timer');
-    expect(prompt).toContain('Gratitude Diary');
+    expect(prompt).not.toContain('3 to 5 concise, personalised');
+    expect(prompt).not.toContain('Cover what is relevant, briefly:');
+    expect(prompt).not.toContain("I'm on a health kick");
     expect(prompt).toContain('116 123');
     expect(prompt).toContain('NHS 111');
     expect(prompt).toContain('not a doctor');
@@ -92,9 +89,9 @@ describe('event preparation', () => {
       context: base,
     });
     expect(briefing.instructions).toContain('EVENT PREPARATION');
-    expect(briefing.instructions).toContain('brisk walk');
-    expect(briefing.instructions).toContain('alcohol-free options');
-    expect(briefing.instructions).toContain('exercise or an alternative and a drink plan');
+    expect(briefing.instructions).toContain('2 or 3 concrete reasons');
+    expect(briefing.instructions).toContain('one practical step');
+    expect(briefing.instructions).toContain('two or three reasons they can get through it from their own context');
     expect(briefing.instructions).toContain('Gym, Hiking');
     expect(briefing.crisisInstructions).toContain('116 123');
     expect(briefing.crisisInstructions).not.toContain('EVENT PREPARATION');

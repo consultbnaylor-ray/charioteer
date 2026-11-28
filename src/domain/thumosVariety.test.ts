@@ -35,18 +35,25 @@ describe('Thumos varies its replies', () => {
     expect(prompt).toContain('last time you mentioned the work do');
     expect(prompt).toContain(ANGLE_VARIATION_LINE);
     expect(prompt).toContain('Do not restart a full before-during-after plan');
+    expect(prompt).toContain('2 or 3 fresh reasons they can get through it');
+    expect(prompt).toContain('generic reassurance');
     expect(prompt).not.toContain('Cover what is relevant, briefly:');
+    expect(prompt).not.toContain('3 to 5 concise, personalised');
     expect(prompt).toContain('A short, natural callback');
     // No new categories of personal data: the sketch only uses text already in the replies.
     expect(recentCoachSketch(earlier)).not.toMatch(/email|phone|address|heart rate|steps/i);
   });
 
-  it('keeps the full event-prep list only when there is no earlier coach reply', () => {
+  it('asks for reasons from their own evidence when there is no earlier coach reply', () => {
     const first = buildSystemPrompt('CONTEXT', 'steady');
-    expect(first).toContain('Cover what is relevant, briefly:');
-    expect(first).toContain('Do not run this as a fixed checklist every time');
+    expect(first).toContain('2 or 3 concrete reasons');
+    expect(first).toContain('why they can get through it');
+    expect(first).toContain('Do not produce a before-during-after list');
+    expect(first).toContain('reason from their own evidence in CONTEXT before giving advice');
     expect(first).toContain(ANGLE_VARIATION_LINE);
     expect(first).not.toContain('RECENT COACH REPLIES');
+    expect(first).not.toContain('Cover what is relevant, briefly:');
+    expect(first).not.toContain('3 to 5 concise, personalised');
   });
 
   it('leaves crisis wording unchanged and does not add variation there', () => {
@@ -134,4 +141,21 @@ describe('Thumos varies its replies', () => {
     expect(clipPhrase('One two three four five six seven eight nine ten eleven twelve thirteen', 12))
       .toBe('One two three four five six seven eight nine ten eleven twelve…');
   });
+
+  it('keeps the anti-repeat sketch when recent replies exist, and still asks for unused evidence', () => {
+    const earlier = [
+      'A quick strength session or run today could help steady your nerves before heading out. Choose your alcohol-free drink in advance and tell a friend you are driving.',
+    ];
+    const prompt = buildSystemPrompt('CONTEXT', 'support', undefined, {
+      supportShape: 'planning',
+      recentAssistant: earlier,
+    });
+    expect(prompt).toContain('RECENT COACH REPLIES');
+    expect(prompt).toContain('Opened "A quick strength session or run today could help steady your nerves');
+    expect(prompt).toContain(ANGLE_VARIATION_LINE);
+    expect(prompt).toContain('Do not restart a full before-during-after plan or a generic checklist');
+    expect(prompt).toContain('that the last reply did not already use');
+    expect(prompt).not.toContain('Cover what is relevant, briefly:');
+  });
+
 });

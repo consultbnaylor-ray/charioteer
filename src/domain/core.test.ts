@@ -278,12 +278,14 @@ describe('Thumos context', () => {
     expect(follow).toContain('breathing exercise');
     expect(follow).not.toContain('Weave the aims below');
     expect(plan).toContain('event preparation');
-    expect(plan).toContain('alcohol-free');
-    expect(plan).toContain('exit plan');
-    expect(plan).toContain('3 to 5 concise suggestions');
+    expect(plan).toContain('why they can get through it');
+    expect(plan).toContain('2 or 3 concrete reasons');
+    expect(plan).toContain('one practical step');
+    expect(plan).toContain('Do not produce a before-during-after list');
     expect(plan).not.toContain('Weave the aims below');
     expect(plan).not.toContain('Do not mention the breathing exercise');
-    expect(follow).not.toContain('alcohol-free options');
+    expect(follow).not.toContain('alcohol-free order');
+    expect(follow).not.toContain('EVENT PREPARATION');
   });
 
   it('lets a committed action go without another question', () => {
