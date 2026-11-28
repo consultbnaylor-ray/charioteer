@@ -167,7 +167,7 @@ export function adaptPromptForSpeech(prompt: string): string {
   const base = prompt.trim();
   if (base.includes(SPEECH_MARKER)) return base;
   const eventSpeech = base.includes('EVENT PREPARATION')
-    ? 'When they mention an upcoming event, speak the short preparation plan in a few sentences, including exercise or an alternative and a drink plan, then one question. Do not turn it into a written list.'
+    ? 'When they mention an upcoming event, first name the specific worry, then give two or three reasons they can get through it from their own context (sober time, a past win, their plan), then one practical step. Speak it in a few sentences. Do not turn it into a written list.'
     : '';
   const quoteSpeech = base.includes('Pinned Stoic quote') || base.includes('Pinned Platonic quote')
     ? 'If a pinned Stoic quote or a pinned Platonic quote is in the context, you may say it once for motivation, in the words given. Do not invent a quotation. If the line is Platonic, do not call the author a Stoic.'
