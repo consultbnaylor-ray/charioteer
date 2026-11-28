@@ -675,13 +675,23 @@ function pieceCanFollowPencil(error: unknown): boolean {
   return message === ROUTE_UNAVAILABLE || message === ROUTE_NO_PATH || message === ROUTE_BAD_REQUEST;
 }
 
-/** The green tick waits until a stroke has actually moved. */
+/**
+ * The green tick waits until a stroke has actually moved.
+ *
+ * With a snapped route kept on the map, only a new stroke counts, so Snap does not run again
+ * on nothing. After the rubber (`wiped`), what is left of the green line IS the drawing: its
+ * pieces are counted as snapped, so there is no "new" stroke, but Recalculate must still run on
+ * them. Any piece with two points is enough. (Build 150: this returned false after a wipe, and
+ * Recalculate said "Draw a longer line." on a route several km long.)
+ */
 export function drawReadyToSnap(
   strokes: readonly (readonly OutdoorPoint[])[],
   pencil: readonly OutdoorPoint[] = [],
   snappedCount = 0,
+  wiped = false,
 ): boolean {
   if (copyPoints(pencil).length >= 2) return true;
+  if (wiped) return strokes.some((stroke) => copyPoints(stroke).length >= 2);
   return pendingDrawStrokes(strokes, snappedCount).length > 0;
 }
 

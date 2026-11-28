@@ -106,6 +106,27 @@ describe('Keep drawing joins a kept route', () => {
     expect(drawReadyToSnap([...kept, [end, offset(0, -700)]], [], 1)).toBe(true);
     expect(drawReadyToSnap(kept, [end, offset(0, -700)], 1)).toBe(true);
   });
+
+  it('is ready to Recalculate after the rubber wiped part of a snapped route (build 150 "Draw a longer line.")', () => {
+    // Three kept green pieces, all of them already counted as snapped. Nothing is "new".
+    const a = [origin, offset(0, 1500)];
+    const b = [offset(0, 2000), offset(0, 3500)];
+    const c = [offset(500, 4000), offset(500, 6000)];
+    const left = [a, b, c];
+    expect(drawReadyToSnap(left, [], left.length)).toBe(false);
+    expect(drawReadyToSnap(left, [], left.length, true)).toBe(true);
+    expect(drawReadyToSnap([c], [], 1, true)).toBe(true);
+  });
+
+  it('after a wipe still refuses when nothing with two points is left', () => {
+    expect(drawReadyToSnap([], [], 0, true)).toBe(false);
+    expect(drawReadyToSnap([[origin]], [], 1, true)).toBe(false);
+  });
+
+  it('the Recalculate path passes the wipe flag to the guard', () => {
+    const maker = readFileSync(join(__dirname, '../ui/RouteMaker.tsx'), 'utf8');
+    expect(maker).toContain('drawReadyToSnap(strokesRef.current, [], snappedCountRef.current, erasedSnapRef.current != null)');
+  });
 });
 
 describe('Keep drawing wording and wiring', () => {
@@ -119,7 +140,7 @@ describe('Keep drawing wording and wiring', () => {
     expect(maker).toContain('canKeepDrawing={!craving && fromDraw && plan != null}');
     expect(maker).toContain('attachStrokeToRoute');
     expect(maker).toContain('stitchRoute(previous.points, added.points)');
-    expect(maker).toContain('drawReadyToSnap(strokes, pencil, snappedCount)');
+    expect(maker).toContain('drawReadyToSnap(strokes, pencil, snappedCount, wiped)');
     const chrome = readFileSync(join(__dirname, '../ui/MapChrome.tsx'), 'utf8');
     expect(chrome).toContain('{KEEP_DRAWING}');
     expect(chrome).toContain('canKeepDrawing && onKeepDrawing && !drawing');
