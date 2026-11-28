@@ -5,6 +5,12 @@ import { Platform, Pressable, View } from 'react-native';
 import { useRepository } from '@/data';
 import { shownError } from '@/domain/errors';
 import {
+  PHOTO_SEND_FAILED_LINE,
+  PHOTO_SEND_REMOVE_LABEL,
+  PHOTO_SEND_RETRY_LABEL,
+  mergeSharedPhotoRows,
+} from '@/domain/buddyPhotoSend';
+import {
   SAVED_TO_GRATITUDE,
   SAVED_TO_LIBRARY,
   SCREENSHOT_NOTE,
@@ -16,6 +22,7 @@ import {
   type SharedPhotoCard,
 } from '@/domain/sharedPhotos';
 import { saveJpegToLibrary } from '@/ui/saveSharedPhoto';
+import { usePhotoSendQueue } from '@/ui/PhotoSendQueue';
 import { useAppTheme } from '@/ui/theme';
 import { AutoSaveSwitch } from '@/ui/SharePhotoCard';
 import { Button, Card, ErrorNote, T } from '@/ui/ui';
@@ -23,6 +30,7 @@ import { Button, Card, ErrorNote, T } from '@/ui/ui';
 export function SharedPhotos() {
   const theme = useAppTheme();
   const repo = useRepository();
+  const queue = usePhotoSendQueue();
   const [rows, setRows] = useState<SharedPhotoCard[]>([]);
   const [buddy, setBuddy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,12 +46,15 @@ export function SharedPhotos() {
     }
   }, [repo]);
 
+  const queueState = queue.items.map((item) => `${item.id}:${item.status}`).join('|');
+
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, queueState]);
 
-  const names = [...new Set(rows.flatMap((row) => row.buddyNames))].sort((left, right) => left.localeCompare(right));
-  const filtered = filterSharedPhotos(rows, buddy);
+  const visible = mergeSharedPhotoRows(rows, queue.items);
+  const names = [...new Set(visible.flatMap((row) => row.buddyNames))].sort((left, right) => left.localeCompare(right));
+  const filtered = filterSharedPhotos(visible, buddy);
   const split = splitSharedPhotos(filtered);
 
   async function act(id: string, run: () => Promise<void>) {
@@ -94,7 +105,13 @@ export function SharedPhotos() {
             <T>{photo.caption || (photo.mine ? 'Photo you sent' : `Photo from ${photo.buddyNames[0] ?? 'a buddy'}`)}</T>
             <T variant="muted">{sharedPhotoWhen(photo.createdAt)}</T>
             <T variant="muted">{photo.mine ? `To ${photo.buddyNames.join(', ') || 'a buddy'}` : `From ${photo.buddyNames[0] ?? 'a buddy'}`}</T>
-            {photo.mine ? (
+            {photo.sendStatus === 'failed' ? (
+              <View style={{ gap: 8 }}>
+                <T style={{ fontFamily: theme.font.bodyStrong }}>{PHOTO_SEND_FAILED_LINE}</T>
+                <Button label={PHOTO_SEND_RETRY_LABEL} onPress={() => queue.retry(photo.id)} />
+                <Button label={PHOTO_SEND_REMOVE_LABEL} tone="quiet" onPress={() => queue.remove(photo.id)} />
+              </View>
+            ) : photo.sendStatus === 'sending' ? null : photo.mine ? (
               <Button label="Delete" tone="quiet" pending={pending === photo.id} onPress={() => void act(photo.id, () => repo.deleteSharedPhoto(photo.id))} />
             ) : (
               <View style={{ gap: 8 }}>
@@ -102,8 +119,8 @@ export function SharedPhotos() {
                 <Button label="Report" tone="quiet" pending={pending === `report-${photo.id}`} onPress={() => void act(`report-${photo.id}`, () => repo.reportSharedPhoto(photo.id, 'Shared photo'))} />
               </View>
             )}
-            {buddyMaySave(photo) ? <Button label="Save to Photos" tone="quiet" onPress={() => void save(photo)} /> : <T variant="muted">The sender did not allow Save to Photos.</T>}
-            <Button label="Save to Gratitude" tone="quiet" pending={pending === `gratitude-${photo.id}`} onPress={() => void act(`gratitude-${photo.id}`, () => saveToGratitude(photo))} />
+            {photo.sendStatus ? null : buddyMaySave(photo) ? <Button label="Save to Photos" tone="quiet" onPress={() => void save(photo)} /> : <T variant="muted">The sender did not allow Save to Photos.</T>}
+            {photo.sendStatus ? null : <Button label="Save to Gratitude" tone="quiet" pending={pending === `gratitude-${photo.id}`} onPress={() => void act(`gratitude-${photo.id}`, () => saveToGratitude(photo))} />}
           </Card>
         ))}
       </View>

@@ -129,13 +129,14 @@ describe('Shared Photos folder', () => {
     expect(composer).not.toContain('AsyncStorage.setItem');
     const submitStart = sheet.indexOf('async function submit');
     const submit = sheet.slice(submitStart, sheet.indexOf('return (', submitStart));
-    const sendAt = submit.indexOf('sendSharedPhoto');
+    const sendAt = submit.indexOf('enqueueSharedPhoto');
     const sendFailure = submit.indexOf("Could not send that photo.");
     const librarySave = submit.indexOf('saveJpegToLibrary');
     expect(submit.indexOf('selected.length > 0')).toBeLessThan(sendAt);
     expect(sendFailure).toBeGreaterThan(sendAt);
     expect(librarySave).toBeGreaterThan(sendFailure);
     expect(submit.indexOf('addProfilePhoto')).toBeGreaterThan(sendAt);
+    expect(submit).not.toMatch(/await repo\.sendSharedPhoto/);
     expect(submit).toContain('SENT_NOT_IN_LIBRARY');
     expect(submit.slice(librarySave)).toContain("router.push('/shared-photos'");
     expect(SENT_NOT_IN_LIBRARY).toBe('Sent to your buddies. It was not added to the photo library.');

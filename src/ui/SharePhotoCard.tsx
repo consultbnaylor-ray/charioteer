@@ -32,6 +32,7 @@ import {
 } from '@/domain/sharedPhotos';
 import { encodeProfileCrop, pickProfilePhoto } from '@/ui/prepareProgressPhoto';
 import { PhotoCropper } from '@/ui/PhotoCropper';
+import { usePhotoSendQueue } from '@/ui/PhotoSendQueue';
 import { CAMERA_INK, HEADER_CAMERA_GLYPH, headerCameraTap } from '@/ui/headerCamera';
 import { cardAccent, statsToneColors } from '@/ui/statsPalette';
 import { useAppTheme } from '@/ui/theme';
@@ -132,6 +133,7 @@ function SharePhotoComposer({ onClose, maxHeight }: { onClose: () => void; maxHe
   const theme = useAppTheme();
   const router = useRouter();
   const repo = useRepository();
+  const { enqueue: enqueueSharedPhoto } = usePhotoSendQueue();
   const snap = useSnapshot();
   const me = snap.profile?.id ?? '';
   const buddies = acceptedBuddies(snap, me);
@@ -215,11 +217,12 @@ function SharePhotoComposer({ onClose, maxHeight }: { onClose: () => void; maxHe
     let libraryMissed = false;
     try {
       if (selected.length > 0 && !sentNow) {
-        await repo.sendSharedPhoto({
+        enqueueSharedPhoto({
           caption: buddyPhotoCaption(caption),
           bytes: prepared.bytes,
           previewUri: prepared.previewUri,
           buddyIds: selected,
+          buddyNames: buddies.filter((buddy) => selected.includes(buddy.id)).map((buddy) => buddy.name),
           allowSave,
         });
         sentNow = true;

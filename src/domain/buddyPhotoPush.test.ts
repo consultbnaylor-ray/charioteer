@@ -172,7 +172,7 @@ describe('buddy photo push', () => {
     const sheet = readFileSync('src/ui/SharePhotoCard.tsx', 'utf8');
     const submitStart = sheet.indexOf('async function submit');
     const submit = sheet.slice(submitStart, sheet.indexOf('return (', submitStart));
-    const sendAt = submit.indexOf('sendSharedPhoto');
+    const sendAt = submit.indexOf('enqueueSharedPhoto');
     const guardAt = submit.lastIndexOf('selected.length > 0', sendAt);
     expect(guardAt).toBeGreaterThan(-1);
     expect(submit.slice(guardAt, sendAt)).not.toContain('saveGratitude');
@@ -180,6 +180,7 @@ describe('buddy photo push', () => {
     expect(gratitude).toContain('addGratitudeEntry');
     expect(gratitude).toContain('addGratitudePhoto');
     expect(gratitude).not.toContain('sendSharedPhoto');
+    expect(gratitude).not.toContain('enqueueSharedPhoto');
     expect(gratitude).not.toContain('notify-buddy-photo');
     expect(sheet).not.toContain('notify-buddy-photo');
 

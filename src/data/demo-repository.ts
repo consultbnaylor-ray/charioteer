@@ -2258,7 +2258,7 @@ export class DemoRepository implements Repository {
     return this.demoSharedPhotos().slice();
   }
 
-  async sendSharedPhoto(input: { caption: string; bytes: Uint8Array; previewUri: string; buddyIds: string[]; allowSave: boolean }): Promise<void> {
+  async sendSharedPhoto(input: { caption: string; bytes: Uint8Array; previewUri: string; buddyIds: string[]; allowSave: boolean; photoId?: string }): Promise<void> {
     const me = this.me();
     const accepted = this.db.connections.filter((row) => row.status === 'accepted' && (row.requesterId === me.profile.id || row.addresseeId === me.profile.id));
     const names: string[] = [];
@@ -2271,16 +2271,20 @@ export class DemoRepository implements Repository {
     }
     if (!ids.length) throw new UserFacingError('Choose a buddy who is still connected.', 'generic');
     const rows = this.demoSharedPhotos();
-    rows.unshift({
-      id: randomId(),
-      mine: true,
+    const photoId = input.photoId ?? randomId();
+    const existing = rows.findIndex((row) => row.id === photoId);
+    const entry = {
+      id: photoId,
+      mine: true as const,
       caption: buddyPhotoCaption(input.caption),
-      createdAt: new Date().toISOString(),
+      createdAt: existing >= 0 ? rows[existing]!.createdAt : new Date().toISOString(),
       allowSave: input.allowSave,
       buddyNames: names,
       buddyIds: ids,
       imageUrl: input.previewUri,
-    });
+    };
+    if (existing >= 0) rows[existing] = entry;
+    else rows.unshift(entry);
   }
 
   async deleteSharedPhoto(id: string): Promise<void> {

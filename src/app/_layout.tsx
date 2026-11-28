@@ -14,6 +14,7 @@ import { APP_DISPLAY_NAME, APP_FULL_NAME } from '@/domain/appName';
 import { buddySecretFromUrl, holdBuddySecret, peekBuddySecret, consumeBuddySecret } from '@/domain/buddies';
 import { garminReturnFromUrl, holdOnboardingGarminStep, noteGarminAppReturn } from '@/domain/garminConnect';
 import { RepoProvider, useRepository, useSnapshot } from '@/data';
+import { PhotoSendQueueProvider, PhotoSendToast } from '@/ui/PhotoSendQueue';
 import { catchUpAppleHealthReads } from '@/health/catchUp';
 import { bindNotificationErrorLog, cancelScheduledNotifications, listenForIncomingMessages, listenForMessageOpens, retryMessageNotifications, setAppIconBadge } from '@/notifications/register';
 import { messageUnreadTotal } from '@/domain/liveChat';
@@ -57,7 +58,9 @@ export default function RootLayout() {
   return (
     <RootErrorBoundary>
       <RepoProvider>
-        <ThemedShell />
+        <PhotoSendQueueProvider>
+          <ThemedShell />
+        </PhotoSendQueueProvider>
       </RepoProvider>
     </RootErrorBoundary>
   );
@@ -260,6 +263,7 @@ function Chrome() {
     <>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       <AiLimitOverlay />
+      <PhotoSendToast />
       <MessageIconBadge />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.bg } }} />
       {accountGate ? <AccountLinkNotice gate={accountGate} /> : null}
