@@ -43,6 +43,7 @@ import {
 import { workoutSelectedHeading } from '@/domain/workoutHistoryCharts';
 import { routeSummaryLine, VIEW_ROUTE_MAP, type DeviceWorkout } from '@/domain/workoutRoute';
 import { workoutTypeColor } from '@/domain/workoutTypeColor';
+import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
 import { DailyActivityCharts } from '@/ui/DailyActivity';
 import { MoreInfo } from '@/ui/MoreInfo';
 import { WorkoutHistoryCharts } from '@/ui/WorkoutHistoryCharts';
@@ -196,7 +197,7 @@ function DifficultyChart({
 
   return (
     <View style={{ gap: 8 }}>
-      <T variant="label">Difficulty</T>
+      <ChartSectionHeading>Difficulty</ChartSectionHeading>
       <T variant="muted">{DIFFICULTY_NOTE}</T>
       {axis.mixedNote ? <T>{axis.mixedNote}</T> : null}
       {slots.length === 0 ? <T variant="muted">No workout effort score or average heart rate for these days.</T> : (

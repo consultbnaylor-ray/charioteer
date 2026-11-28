@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { climbLine, elevationTrace, heartRangeLine, heartTrace } from '@/domain/workoutTrace';
 import type { HeartSample, RoutePoint } from '@/domain/workoutRoute';
+import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
 import { numberRangeLine, Sparkline } from '@/ui/gridChrome';
 import { useAppTheme } from '@/ui/theme';
 import { T } from '@/ui/ui';
@@ -13,7 +14,7 @@ function Trace({ title, values, color, label, lines }: { title: string; values: 
   const [width, setWidth] = useState(0);
   return (
     <View style={{ gap: 4 }}>
-      <T variant="label">{title}</T>
+      <ChartSectionHeading>{title}</ChartSectionHeading>
       <View
         accessibilityRole="image"
         accessibilityLabel={label}

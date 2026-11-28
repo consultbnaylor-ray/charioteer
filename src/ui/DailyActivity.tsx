@@ -88,7 +88,7 @@ import { StatPeriodToggle } from '@/ui/StatPeriodToggle';
 import { chartAccent } from '@/ui/statsPalette';
 import { useAppTheme } from '@/ui/theme';
 import { activityTitleIcon } from '@/domain/statIcons';
-import { IconLabel } from '@/ui/statIcons';
+import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
 import { Button, Card, T } from '@/ui/ui';
 
 const BAR_HEIGHT = 88;
@@ -604,7 +604,7 @@ export const MovementCharts = memo(function MovementCharts({
   }
   if (detailsOnly) {
     return (
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: 22 }}>
         {foldDetails.map((chart) => garminCard(chart))}
         {placeholders.map((chart) => garminCard(chart))}
       </View>
@@ -1027,7 +1027,7 @@ function ActivityBars({
 
   const body = (
     <>
-      {icon ? <IconLabel name={icon}>{title}</IconLabel> : <T variant="label">{title}</T>}
+      <ChartSectionHeading icon={icon}>{title}</ChartSectionHeading>
       {distanceSummary ? <T variant="display">{distanceSummary.total}</T> : null}
       {guide?.warning ? <RestingWarning text={guide.cardCare || 'Contact your GP or NHS 111.'} /> : null}
       {showLine ? (
