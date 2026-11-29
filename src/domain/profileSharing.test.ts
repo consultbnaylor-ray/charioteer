@@ -447,7 +447,7 @@ describe('public_profile database function', () => {
     expect(diary).not.toContain('<SharingGroup');
     expect(diary).toContain('gratitudeIds');
     expect(diary).toContain('gratitudePhotoIds');
-    expect(diary).toContain('label="Include photo"');
+    expect(diary).toContain("label={gratitudePhotoShareLabel(index, entry.photos.length)}");
     expect(diary).toContain('label="Share on profile"');
     expect(diary).not.toContain('Share photo');
     expect(diary).not.toMatch(/Share with community|visibility/);

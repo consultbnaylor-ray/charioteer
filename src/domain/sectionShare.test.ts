@@ -147,7 +147,7 @@ describe('section share master', () => {
     expect(home.match(/<ShareOnProfile/g)).toHaveLength(1);
     expect(diary.indexOf('<GratitudeSectionShare')).toBeGreaterThan(-1);
     expect(diary).toContain('label="Share on profile"');
-    expect(diary).toContain('label="Include photo"');
+    expect(diary).toContain("label={gratitudePhotoShareLabel(index, entry.photos.length)}");
     expect(vision.indexOf('<VisionSectionShare')).toBeGreaterThan(-1);
     expect(vision).toContain('visionIds');
     expect(health.indexOf('<HealthSectionShare')).toBeLessThan(health.indexOf('<HealthBoard'));

@@ -1911,16 +1911,17 @@ export class DemoRepository implements Repository {
     this.commit(db);
   }
 
-  async addGratitudePhoto(entryId: string, bytes: Uint8Array): Promise<void> {
+  async addGratitudePhoto(entryId: string, bytes: Uint8Array, photoId?: string): Promise<void> {
     if (bytes.byteLength > GRATITUDE_MAX_BYTES) throw new UserFacingError('That photo is still too large.', 'generic');
     const account = this.me();
     const db = clone(this.db);
     const entry = (db.accounts[account.profile.id].gratitude ?? []).find((item) => item.id === entryId);
     if (!entry) throw new UserFacingError('Could not add that photo.', 'generic');
     const photos = entry.photos ?? [];
+    if (photoId && photos.some((photo) => photo.id === photoId)) return;
     const limit = gratitudePhotoLimitMessage(photos.length);
     if (limit) throw new UserFacingError(limit, 'generic');
-    const id = uid();
+    const id = photoId || uid();
     photos.push({
       id,
       entryId,

@@ -120,6 +120,7 @@ import { randomId } from '@/domain/id';
 import { messageFromRealtime, withIncomingMessage } from '@/domain/liveChat';
 import { subscribeAccountMessages, type MessageRealtime } from '@/data/messageChannel';
 import { isDuplicateWrite, mergeOutgoingMessages, shareInflight } from '@/domain/writes';
+import { isStoredAlready, withSavedGratitudeEntry } from '@/domain/gratitudeSave';
 import { passwordResetRedirect, recoveryLink } from '@/domain/passwordReset';
 import { createUtf8Decoder } from '@/domain/utf8';
 import {
@@ -2456,9 +2457,41 @@ export class SupabaseRepository implements Repository {
     if (inserted.error) throw asUserFacing(inserted.error, 'general');
     const id = inserted.data?.id;
     if (typeof id !== 'string' || !id) throw new UserFacingError('Could not save that line.', 'generic');
-    await this.refresh();
-    await this.shareAddedGratitude({ entryId: id });
+    // The row is saved from here on. Nothing below may throw, or a caller
+    // would think the line failed and save it a second time.
+    await this.refreshAfterSave('gratitude line');
+    const latest = this.snapshot;
+    if (!latest.gratitude.some((item) => item.id === id)) {
+      const stamp = new Date().toISOString();
+      this.emit({
+        ...latest,
+        gratitude: withSavedGratitudeEntry(latest.gratitude, {
+          id,
+          body: plan.body,
+          category: gratitudeCategory(input.category),
+          isFavourite: input.isFavourite,
+          entryDate: plan.entryDate,
+          createdAt: stamp,
+          updatedAt: stamp,
+          photos: [],
+        }),
+      });
+    }
+    try {
+      await this.shareAddedGratitude({ entryId: id });
+    } catch (error) {
+      console.warn('Could not follow sharing for a new gratitude line', error instanceof Error ? error.message : error);
+    }
     return id;
+  }
+
+  /** A reload after a saved write. A failed reload must not turn the saved write into an error. */
+  private async refreshAfterSave(what: string): Promise<void> {
+    try {
+      await this.refresh();
+    } catch (error) {
+      console.warn(`Saved the ${what}, but the reload failed`, error instanceof Error ? error.message : error);
+    }
   }
 
   async updateGratitudeEntry(id: string, input: NewGratitudeEntry): Promise<void> {
@@ -2490,33 +2523,42 @@ export class SupabaseRepository implements Repository {
     await this.refresh();
   }
 
-  async addGratitudePhoto(entryId: string, bytes: Uint8Array): Promise<void> {
+  async addGratitudePhoto(entryId: string, bytes: Uint8Array, clientPhotoId?: string): Promise<void> {
     if (bytes.byteLength > GRATITUDE_MAX_BYTES) throw new UserFacingError('That photo is still too large.', 'generic');
+    // The snapshot can lag a line saved a moment ago. The database still
+    // checks the line is ours and holds at most four photos.
     const entry = this.snapshot.gratitude.find((item) => item.id === entryId);
-    if (!entry) throw new UserFacingError('Could not add that photo.', 'generic');
-    const limit = gratitudePhotoLimitMessage(entry.photos.length);
+    const photoId = clientPhotoId || randomId();
+    if (entry?.photos.some((photo) => photo.id === photoId)) return;
+    const limit = entry ? gratitudePhotoLimitMessage(entry.photos.length) : null;
     if (limit) throw new UserFacingError(limit, 'generic');
     const userId = await this.userId();
-    const photoId = randomId();
     const path = gratitudeStoragePath(userId, photoId);
     const body = stripJpegLocation(bytes);
     const uploaded = await this.client.storage.from(GRATITUDE_BUCKET).upload(path, body, {
       contentType: 'image/jpeg',
       upsert: false,
     });
-    if (uploaded.error) throw asUserFacing(uploaded.error, 'general');
+    // A retry keeps the same photo id, so a file stored by the first try is reused.
+    if (uploaded.error && !isStoredAlready(uploaded.error as { statusCode?: string | number; message?: string })) {
+      throw asUserFacing(uploaded.error, 'general');
+    }
     const inserted = await this.client.from('gratitude_photos').insert({
       id: photoId,
       entry_id: entryId,
       user_id: userId,
       storage_path: path,
     });
-    if (inserted.error) {
+    if (inserted.error && !isDuplicateWrite(inserted.error)) {
       await this.client.storage.from(GRATITUDE_BUCKET).remove([path]);
       throw asUserFacing(inserted.error, 'general');
     }
-    await this.refresh();
-    await this.shareAddedGratitude({ photoId });
+    await this.refreshAfterSave('gratitude photo');
+    try {
+      await this.shareAddedGratitude({ photoId });
+    } catch (error) {
+      console.warn('Could not follow sharing for a new gratitude photo', error instanceof Error ? error.message : error);
+    }
   }
 
   async saveSharedPhotoToGratitude(input: { caption: string; bytes: Uint8Array }): Promise<void> {
