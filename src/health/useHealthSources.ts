@@ -119,6 +119,22 @@ export function reloadHealthSources(): void {
   void refreshHealthSources(lastRepo, lastConsent, true);
 }
 
+/** Same as reloadHealthSources, but resolves once the new rows are in the cache. */
+export function reloadHealthSourcesNow(): Promise<void> {
+  if (!lastRepo) return Promise.resolve();
+  return refreshHealthSources(lastRepo, lastConsent, true);
+}
+
+/** The merged workout list held right now, for before-and-after counts. */
+export function currentMergedWorkouts(): DeviceWorkout[] {
+  return mergeWorkouts(cache.apple, cache.readings.activities);
+}
+
+/** Garmin activity ids held right now. */
+export function currentGarminActivityIds(): string[] {
+  return cache.readings.activities.map((activity) => `garmin:${activity.summaryId}`);
+}
+
 /** Apple Health and Garmin, already merged into the series the charts read. */
 export function useHealthSources(): {
   readings: GarminReadings;

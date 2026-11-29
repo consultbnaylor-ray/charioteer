@@ -10,6 +10,7 @@ import { LOCATION_FIX_MESSAGE, LOCATION_FIX_PENDING, readWhileUsingFix } from '@
 import { useRouteCompletionHistory } from '@/health/useRouteCompletions';
 import { FootpathMap } from '@/ui/FootpathMap';
 import { OutsideFooter } from '@/ui/OutsideFooter';
+import { RecordedRoutesCard } from '@/ui/RecordedRoutesCard';
 import { RouteHistorySummary } from '@/ui/RouteHistory';
 import { SavedRouteCard } from '@/ui/SavedRouteCard';
 import { Button, Card, Choice, ErrorNote, Field, Screen, T } from '@/ui/ui';
@@ -141,6 +142,7 @@ export default function OutsideMap() {
         <T variant="muted">Where I am stays on this page. It does not ask the route service for a line.</T>
       </Card>
       <ErrorNote>{error}</ErrorNote>
+      <RecordedRoutesCard />
       {routes.length > 0 ? <RouteHistorySummary completions={history.all} ready={ready} /> : null}
       {routes.map((route) => (
         <SavedRouteCard
