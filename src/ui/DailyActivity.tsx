@@ -40,6 +40,7 @@ import {
   stepsSeries,
   type AppleDayValue,
   type DailyActivityPoint,
+  sparseLineOnly,
 } from '@/domain/dailyActivity';
 import { ACTIVITY_CHART_DEFINITIONS, type ActivityChartId } from '@/domain/activityChartCopy';
 import {
@@ -69,7 +70,7 @@ import {
   type GarminChartInput,
 } from '@/domain/garminCharts';
 import { garminGetReadingSteps } from '@/domain/garminGetReadings';
-import { buildVo2HealthChart, VO2_APPLE_STEP, VO2_NO_READINGS_LEAD, type Vo2HealthChartInput } from '@/domain/vo2HealthChart';
+import { buildVo2HealthChart, VO2_APPLE_STEP, VO2_NO_READINGS_LEAD, vo2MeaningLines, type Vo2HealthChartInput } from '@/domain/vo2HealthChart';
 import type { MetricContext } from '@/domain/metricRegistry';
 import type { GarminActivityDetail, GarminBloodPressure, GarminBodyComp, GarminDaily, GarminEpoch, GarminHealthSnapshot, GarminHrvSummary, GarminMoveIq, GarminPulseOx, GarminRespiration, GarminSkinTemp, GarminSleep, GarminStressDetail, GarminUserMetric } from '@/domain/garminConnect';
 import type { NutritionGoal, NutritionSex } from '@/domain/nutrition';
@@ -664,7 +665,8 @@ export const MovementCharts = memo(function MovementCharts({
           divider={!framed}
           caption={vo2Health.caption}
           format={(point) => `${Math.round(point.value * 10) / 10}`}
-          garminNote={vo2Health.sourceLine}
+          garminNote={vo2Health.latest ? null : vo2Health.sourceLine}
+          meaningLines={vo2Health.latest ? vo2MeaningLines({ chart: vo2Health, age, sex }) : null}
           lead={vo2Health.latest ? null : VO2_NO_READINGS_LEAD}
           emptySteps={vo2Health.latest ? null : [...garminGetReadingSteps('vo2'), VO2_APPLE_STEP]}
           emptyGarminLink={!vo2Health.latest}
@@ -1019,6 +1021,7 @@ function ActivityBars({
   emptyGarminLink = false,
   caption = null,
   divider = false,
+  meaningLines = null,
   onSelect,
 }: {
   title: string;
@@ -1046,6 +1049,8 @@ function ActivityBars({
   caption?: string | null;
   /** Thin line above the title, for a chart that is not in its own card. */
   divider?: boolean;
+  /** Plain lines that lead "What this data means". They carry their own caveat, so the generic one is left off. */
+  meaningLines?: readonly string[] | null;
   onSelect: (day: string) => void;
 }) {
   const theme = useAppTheme();
@@ -1082,6 +1087,12 @@ function ActivityBars({
   const hasBars = points.some((point) => point.source != null && point.empty !== true);
   const showLine = !rangeBars && span > 1 && points.some((point) => point.value > 0);
   const lineBucket = lineChartBucket(span);
+  /**
+   * A sparse metric over a long span (VO2 max, fitness age, blood pressure, body composition)
+   * would draw a strip of hairlines under its line chart. The line chart already shows every reading.
+   */
+  const sparse = sparseLineOnly(points, span, showLine);
+  const drawBars = hasBars && !sparse;
   const chip = guide?.rating && !guide.rating.pending ? guide.rating.label : null;
   const bandLow = band ? Math.max(0, Math.min(band.low, band.high)) : 0;
   const bandTop = band ? Math.min(Math.max(band.high, bandLow), most) : 0;
@@ -1117,7 +1128,7 @@ function ActivityBars({
           onSelectDay={onSelect}
         />
       ) : null}
-      {hasBars ? (
+      {drawBars ? (
         <View style={{ alignSelf: 'stretch', paddingHorizontal: 2, gap: 2 }}>
           {span <= 7 ? (
             <View style={{ flexDirection: 'row', gap: span > 14 ? 1 : 4 }}>
@@ -1236,7 +1247,7 @@ function ActivityBars({
             })}
           </View>
         </View>
-      ) : (
+      ) : sparse ? null : (
         <EmptyChart />
       )}
       {!hasBars && emptySteps && emptySteps.length > 0 ? <GetReadingsSteps steps={emptySteps} garmin={emptyGarminLink} /> : null}
@@ -1244,6 +1255,7 @@ function ActivityBars({
       {hasBars && rangeBars ? <T variant="muted">{averageLine}</T> : null}
       {hasBars && chip ? <RatingChip label={chip} /> : null}
       <DataMeaning about={title}>
+        {(meaningLines ?? []).map((line) => <T key={line.slice(0, 48)}>{line}</T>)}
         {showLine ? <ChartMeaningCopy bucket={lineBucket} aggregate="mean" /> : null}
         {distanceSummary?.average ? <T variant="muted">{distanceSummary.average}</T> : null}
         {distanceSummary ? <T>{distanceSummary.line}</T> : null}
@@ -1253,7 +1265,7 @@ function ActivityBars({
         {lead ? <T>{lead}</T> : null}
         {chartVerdict(guide) ? <T>{chartVerdict(guide)}</T> : null}
         <MetricRatingLines rating={guide?.rating} />
-        <T variant="muted">Not medical advice. Not a diagnosis.</T>
+        {meaningLines && meaningLines.length > 0 ? null : <T variant="muted">Not medical advice. Not a diagnosis.</T>}
         {(guide?.sections ?? []).map((section) => (
           <View key={section.heading} style={{ gap: 4 }}>
             <T variant="label">{section.heading}</T>

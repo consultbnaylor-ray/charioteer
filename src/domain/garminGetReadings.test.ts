@@ -80,15 +80,15 @@ describe('what to do when a Garmin card has no readings', () => {
     const screen = readFileSync('src/ui/DailyActivity.tsx', 'utf8');
     const bars = screen.slice(screen.indexOf('function ActivityBars'));
     expect(screen).toContain('function EmptyChart');
-    expect(bars).toContain('{hasBars ? (');
+    expect(bars).toContain('{drawBars ? (');
     expect(bars).toContain('<EmptyChart />');
     expect(bars).toContain('<GetReadingsSteps steps={emptySteps} garmin={emptyGarminLink} />');
     expect(bars).not.toContain('<T>{NO_READINGS_YET}</T>');
-    const emptyBranch = bars.slice(bars.indexOf(') : (\n        <EmptyChart />'), bars.indexOf('<GetReadingsSteps'));
+    const emptyBranch = bars.slice(bars.indexOf(') : sparse ? null : (\n        <EmptyChart />'), bars.indexOf('<GetReadingsSteps'));
     expect(emptyBranch).not.toContain('goodZoneBand');
     expect(emptyBranch).not.toContain('borderColor: theme.colors.ink');
     const band = bars.indexOf('goodZoneBand(theme.scheme)');
-    expect(band).toBeGreaterThan(bars.indexOf('{hasBars ? ('));
+    expect(band).toBeGreaterThan(bars.indexOf('{drawBars ? ('));
     expect(band).toBeLessThan(bars.indexOf('<EmptyChart />'));
     expect(bars).toContain('{hasBars && chip ? <RatingChip label={chip} /> : null}');
     expect(screen).toContain('emptySteps={chart.steps ?? garminGetReadingSteps(chart.id)}');

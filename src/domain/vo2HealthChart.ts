@@ -10,6 +10,8 @@
 import { currentVo2Max } from '@/domain/currentVo2';
 import type { DailyActivityPoint } from '@/domain/dailyActivity';
 import { chartVo2Readings } from '@/domain/goalProgress';
+import { cardioAgeBand, publishedCardioBand } from '@/domain/fitnessSnapshot';
+import type { NutritionSex } from '@/domain/nutrition';
 import { chartDays } from '@/domain/workoutDay';
 
 export const VO2_CHART_MIN_DAYS = 90;
@@ -108,4 +110,72 @@ function shortDay(iso: string, endDay?: string): string {
   const text = `${date ?? 1} ${MONTHS[(month ?? 1) - 1] ?? ''}`.trim();
   if (endDay && iso.slice(0, 4) !== endDay.slice(0, 4)) return `${text} ${year}`;
   return text;
+}
+
+export const VO2_WHAT_LINE = 'VO2 max estimates how much oxygen your body can use at full effort, in ml/kg/min. Higher usually means fitter heart and lungs.';
+export const VO2_RAISE_LINE = 'It tends to rise with regular easy zone 2 sessions plus some interval training. Garmin updates it after outdoor runs or walks with GPS and heart rate.';
+export const VO2_DIFFER_LINE = 'Garmin and Apple Watch work it out differently, so their figures can differ by a few points.';
+export const VO2_CLOSING_LINE = 'This is an approximation. Not medical advice.';
+export const VO2_SET_PROFILE_LINE = 'Set your age and sex in your profile to see how this compares with people of your age and sex.';
+
+/** "What this data means" for the Health Stats VO2 max chart, from the person's own readings. */
+export function vo2MeaningLines(input: { chart: Vo2HealthChart; age: number | null; sex: NutritionSex | null }): string[] {
+  const latest = input.chart.latest;
+  if (!latest) return [];
+  const lines = [VO2_WHAT_LINE];
+  lines.push(ratingLine(latest.value, input.age, input.sex));
+  const trend = trendLine(input.chart);
+  if (trend) lines.push(trend);
+  lines.push(VO2_RAISE_LINE);
+  lines.push(sourceLine(input.chart));
+  lines.push(VO2_DIFFER_LINE);
+  lines.push(VO2_CLOSING_LINE);
+  return lines;
+}
+
+function ratingLine(value: number, age: number | null, sex: NutritionSex | null): string {
+  const band = publishedCardioBand(age, sex);
+  const ages = age == null ? null : cardioAgeBand(age);
+  if (!band || !ages || !sex) return `${figure(value)} ml/kg/min. ${VO2_SET_PROFILE_LINE}`;
+  const label = value >= band.low ? 'Good' : value >= band.low * 0.85 ? 'Fair' : 'Poor';
+  const place = value >= band.high
+    ? 'in about the top quarter'
+    : value >= band.low
+      ? 'inside the middle half'
+      : 'below the middle half';
+  const group = `${sex === 'female' ? 'women' : 'men'} aged ${ages.min}–${ages.max}`;
+  return `${figure(value)} is ${label} for ${group}, ${place}. The middle half for that group is ${figure(band.low)} to ${figure(band.high)} (Kaminsky and others, 2015).`;
+}
+
+function trendLine(chart: Vo2HealthChart): string | null {
+  const readings = chart.points.filter((point) => point.source != null && point.empty !== true);
+  if (readings.length === 0) return null;
+  if (readings.length === 1) return `Only one reading in the last ${chart.days} days, so there is no trend yet.`;
+  const first = readings[0]!;
+  const last = readings[readings.length - 1]!;
+  let low = first;
+  let high = first;
+  for (const point of readings) {
+    if (point.value < low.value) low = point;
+    if (point.value > high.value) high = point;
+  }
+  const span = `Over the last ${chart.days} days`;
+  if (low.day < last.day && last.value > low.value) {
+    const up = `up ${figure(last.value - low.value)} since the low`;
+    if (first.day === low.day) {
+      return `${span} it rose from ${figure(low.value)} on ${shortDay(low.day)} to ${figure(last.value)} on ${shortDay(last.day)}, ${up}.`;
+    }
+    return `${span} it went from ${figure(first.value)} on ${shortDay(first.day)} down to a low of ${figure(low.value)} on ${shortDay(low.day)}, and is now ${figure(last.value)} (${shortDay(last.day)}), ${up}.`;
+  }
+  if (last.value < high.value) {
+    return `${span} it is down from a high of ${figure(high.value)} on ${shortDay(high.day)} to ${figure(last.value)} on ${shortDay(last.day)}, down ${figure(high.value - last.value)}.`;
+  }
+  return `${span} it has stayed at about ${figure(last.value)}.`;
+}
+
+function sourceLine(chart: Vo2HealthChart): string {
+  const sources = new Set(chart.points.filter((point) => point.source != null && point.empty !== true).map((point) => point.source));
+  if (sources.has('garmin') && sources.has('apple')) return 'Source: Garmin running VO2 max, with Apple Health on days Garmin has none.';
+  if (sources.has('apple') || chart.latest?.source === 'apple') return 'Source: Apple Health VO2 max.';
+  return 'Source: Garmin running VO2 max.';
 }
