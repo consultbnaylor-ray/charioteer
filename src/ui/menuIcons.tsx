@@ -107,6 +107,12 @@ export function MenuGlyph({ name, color, size = 18 }: { name: MenuIcon; color: s
           <Path d="M7 11h10v8H7v-8z" stroke={color} {...stroke} />
         </>
       ) : null}
+      {name === 'card' ? (
+        <>
+          <Path d="M4 7h16v10H4V7z" stroke={color} {...stroke} />
+          <Path d="M4 10.5h16M7 14.2h3.5" stroke={color} {...stroke} />
+        </>
+      ) : null}
       {name === 'help' ? (
         <>
           <Circle cx={12} cy={12} r={8} stroke={color} strokeWidth={1.6} />

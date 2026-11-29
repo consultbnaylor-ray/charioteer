@@ -13,7 +13,7 @@ import { interestChipRemovable, interestChipVisible } from '@/domain/interests';
 import { planCustomInterest } from '@/domain/privacy';
 import { PRIVACY_POLICY_URL } from '@/domain/privacyPolicy';
 import { AiCreditLine } from '@/ui/AiCreditLine';
-import { SubscriptionRow } from '@/ui/SubscriptionRow';
+import { paywallEnabled } from '@/domain/subscription';
 import { toggleShareId } from '@/domain/profileSharing';
 import { quoteById, quoteCredit } from '@/domain/stoicQuotes';
 import { planReasons, reasonOverLimit } from '@/domain/reasons';
@@ -274,7 +274,12 @@ export default function Profile() {
       )}
     >
       <YouSectionShare />
-      <SubscriptionRow />
+      {paywallEnabled() ? (
+        <Card accessibilityLabel="Open Subscription: your plan, upgrades and Apple billing" onPress={() => router.push('/subscription' as never)}>
+          <T style={{ fontFamily: theme.font.bodyStrong }}>Subscription: your plan and upgrades</T>
+          <T variant="muted">Also in the menu under Account.</T>
+        </Card>
+      ) : null}
       <AiCreditLine />
       <Card
         accessibilityLabel="View my public profile"

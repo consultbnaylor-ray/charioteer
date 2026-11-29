@@ -247,7 +247,7 @@ function Chrome() {
       router.replace(`/buddies?token=${encodeURIComponent(buddySecret)}` as never);
       return;
     }
-    // A subscribed person opens /paywall from Profile to change plan. Purchase and
+    // A subscribed person opens /paywall from the Subscription section to change plan. Purchase and
     // restore leave that screen themselves. Do not send it home from here.
     if (authRoute || onboarding || pathname === '/consent' || pathname === '/') router.replace('/home');
   }, [entitlement.enabled, entitlement.entitled, entitlement.loading, snap.ready, snap.session, snap.profile?.onboardingComplete, snap.consents, pathname, router]);
