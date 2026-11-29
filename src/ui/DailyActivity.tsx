@@ -68,6 +68,7 @@ import {
   type ChartGuide,
   type GarminChartInput,
 } from '@/domain/garminCharts';
+import { garminGetReadingSteps } from '@/domain/garminGetReadings';
 import type { MetricContext } from '@/domain/metricRegistry';
 import type { GarminActivityDetail, GarminBloodPressure, GarminBodyComp, GarminDaily, GarminEpoch, GarminHealthSnapshot, GarminHrvSummary, GarminMoveIq, GarminPulseOx, GarminRespiration, GarminSkinTemp, GarminSleep, GarminStressDetail, GarminUserMetric } from '@/domain/garminConnect';
 import type { NutritionGoal, NutritionSex } from '@/domain/nutrition';
@@ -89,6 +90,7 @@ import { chartAccent } from '@/ui/statsPalette';
 import { useAppTheme } from '@/ui/theme';
 import { activityTitleIcon } from '@/domain/statIcons';
 import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
+import { GetReadingsSteps } from '@/ui/GetReadingsSteps';
 import { Button, Card, T } from '@/ui/ui';
 
 const BAR_HEIGHT = 88;
@@ -597,6 +599,8 @@ export const MovementCharts = memo(function MovementCharts({
         garminNote="Garmin"
         guide={chart.guide}
         lead={chart.note}
+        emptySteps={chart.steps ?? garminGetReadingSteps(chart.id)}
+        emptyGarminLink
         cumulative={chart.id === 'epoch_minutes' || chart.id === 'move_iq' || chart.id === 'activity_detail' || chart.id === 'body_battery_charged' || chart.id === 'body_battery_drained'}
         onSelect={setSelected}
       />
@@ -768,6 +772,8 @@ export const MovementCharts = memo(function MovementCharts({
           garminNote={GARMIN_HRV_SOURCE}
           guide={hrvPlaceholder.guide}
           lead={hrvPlaceholder.note ?? GARMIN_HRV_EMPTY}
+          emptySteps={garminGetReadingSteps('hrv')}
+          emptyGarminLink
           cumulative={false}
           onSelect={setSelected}
         />
@@ -941,6 +947,30 @@ function MinuteTypeChart({
   );
 }
 
+/** A calm empty box in place of the bars: no range band, no guide lines, no selected-day outline. */
+function EmptyChart() {
+  const theme = useAppTheme();
+  return (
+    <View
+      accessibilityLabel={NO_READINGS_YET}
+      style={{
+        alignSelf: 'stretch',
+        minHeight: 56,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderStyle: 'dashed',
+        borderColor: theme.colors.line,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+      }}
+    >
+      <T variant="muted">{NO_READINGS_YET}</T>
+    </View>
+  );
+}
+
 function ActivityBars({
   title,
   points,
@@ -955,6 +985,8 @@ function ActivityBars({
   lead = null,
   cumulative = true,
   rangeBars = false,
+  emptySteps = null,
+  emptyGarminLink = false,
   onSelect,
 }: {
   title: string;
@@ -974,6 +1006,10 @@ function ActivityBars({
   lead?: string | null;
   /** Draw the workout-history range: one slim bar per day, no companion line. */
   rangeBars?: boolean;
+  /** What to do to get readings. Shown on the card face only when the chart is empty. */
+  emptySteps?: readonly string[] | null;
+  /** Offer an Open Garmin Connect link under the empty steps. */
+  emptyGarminLink?: boolean;
   onSelect: (day: string) => void;
 }) {
   const theme = useAppTheme();
@@ -1044,132 +1080,132 @@ function ActivityBars({
           onSelectDay={onSelect}
         />
       ) : null}
-      <View style={{ alignSelf: 'stretch', paddingHorizontal: 2, gap: 2 }}>
-        {span <= 7 ? (
-          <View style={{ flexDirection: 'row', gap: span > 14 ? 1 : 4 }}>
-            {points.map((point) => {
-              const missing = point.empty || (point.value === 0 && point.source == null);
-              const showValue = !missing && (point.value > 0 || point.source != null);
-              return (
-                <View key={point.day} style={{ flex: 1, minHeight: 12, alignItems: 'center' }}>
-                  {showValue ? (
-                    <T numberOfLines={1} style={{ fontSize: 10, lineHeight: 12, textAlign: 'center' }}>{format ? format(point) : `${point.value} ${unit}`}</T>
-                  ) : null}
-                </View>
-              );
-            })}
-          </View>
-        ) : null}
-        <View style={{ height: BAR_HEIGHT, position: 'relative' }}>
-          {band && bandTop > bandBottom ? (
-            <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                zIndex: 0,
-                left: 0,
-                right: 0,
-                bottom: (bandBottom / most) * BAR_HEIGHT,
-                height: Math.max(2, ((bandTop - bandBottom) / most) * BAR_HEIGHT),
-                backgroundColor: goodZoneBand(theme.scheme),
-              }}
-            />
+      {hasBars ? (
+        <View style={{ alignSelf: 'stretch', paddingHorizontal: 2, gap: 2 }}>
+          {span <= 7 ? (
+            <View style={{ flexDirection: 'row', gap: span > 14 ? 1 : 4 }}>
+              {points.map((point) => {
+                const missing = point.empty || (point.value === 0 && point.source == null);
+                const showValue = !missing && (point.value > 0 || point.source != null);
+                return (
+                  <View key={point.day} style={{ flex: 1, minHeight: 12, alignItems: 'center' }}>
+                    {showValue ? (
+                      <T numberOfLines={1} style={{ fontSize: 10, lineHeight: 12, textAlign: 'center' }}>{format ? format(point) : `${point.value} ${unit}`}</T>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
           ) : null}
-          {dividers.size > 0 ? points.map((point, index) => (
-            dividers.has(index) ? (
+          <View style={{ height: BAR_HEIGHT, position: 'relative' }}>
+            {band && bandTop > bandBottom ? (
               <View
-                key={`tick-${point.day}`}
                 pointerEvents="none"
                 style={{
                   position: 'absolute',
-                  zIndex: 1,
-                  top: 0,
-                  bottom: 0,
-                  width: 1,
-                  left: `${((index + 0.5) / points.length) * 100}%`,
-                  backgroundColor: theme.colors.line,
+                  zIndex: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: (bandBottom / most) * BAR_HEIGHT,
+                  height: Math.max(2, ((bandTop - bandBottom) / most) * BAR_HEIGHT),
+                  backgroundColor: goodZoneBand(theme.scheme),
                 }}
               />
-            ) : null
-          )) : null}
-          {!hasBars ? (
-            <View pointerEvents="none" style={{ position: 'absolute', zIndex: 3, left: 8, right: 8, top: 8 }}>
-              <T>{NO_READINGS_YET}</T>
-            </View>
-          ) : null}
-          {own != null ? <View pointerEvents="none" style={{ ...guideLine(own), zIndex: 1 }} /> : null}
-          {target != null ? <View pointerEvents="none" style={{ ...guideLine(target), zIndex: 1 }} /> : null}
-          <View style={{ zIndex: 2, flexDirection: 'row', alignItems: 'flex-end', height: BAR_HEIGHT, gap: span > 14 ? 1 : 4 }}>
-            {points.map((point) => {
-              const chosen = point.day === selected;
-              const missing = point.empty || (point.value === 0 && point.source == null);
-              return (
-                <Pressable
-                  key={point.day}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${point.day === today ? 'Today so far. ' : ''}${point.label}. Select this day.`}
-                  accessibilityState={{ selected: chosen }}
-                  onPress={() => onSelect(point.day)}
-                  style={{ flex: 1, height: BAR_HEIGHT, justifyContent: 'flex-end' }}
-                >
-                  <View
-                    style={{
-                      height: BAR_HEIGHT,
-                      alignSelf: 'stretch',
-                      justifyContent: 'flex-end',
-                      marginHorizontal: 1,
-                      borderWidth: chosen ? 1 : 0,
-                      borderColor: theme.colors.ink,
-                      backgroundColor: chosen ? theme.colors.emphasisSoft : 'transparent',
-                    }}
+            ) : null}
+            {dividers.size > 0 ? points.map((point, index) => (
+              dividers.has(index) ? (
+                <View
+                  key={`tick-${point.day}`}
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    zIndex: 1,
+                    top: 0,
+                    bottom: 0,
+                    width: 1,
+                    left: `${((index + 0.5) / points.length) * 100}%`,
+                    backgroundColor: theme.colors.line,
+                  }}
+                />
+              ) : null
+            )) : null}
+            {own != null ? <View pointerEvents="none" style={{ ...guideLine(own), zIndex: 1 }} /> : null}
+            {target != null ? <View pointerEvents="none" style={{ ...guideLine(target), zIndex: 1 }} /> : null}
+            <View style={{ zIndex: 2, flexDirection: 'row', alignItems: 'flex-end', height: BAR_HEIGHT, gap: span > 14 ? 1 : 4 }}>
+              {points.map((point) => {
+                const chosen = point.day === selected;
+                const missing = point.empty || (point.value === 0 && point.source == null);
+                return (
+                  <Pressable
+                    key={point.day}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${point.day === today ? 'Today so far. ' : ''}${point.label}. Select this day.`}
+                    accessibilityState={{ selected: chosen }}
+                    onPress={() => onSelect(point.day)}
+                    style={{ flex: 1, height: BAR_HEIGHT, justifyContent: 'flex-end' }}
                   >
-                    {missing ? null : point.value === 0 ? (
-                      <View style={{ height: 2, alignSelf: rangeBars ? 'center' : 'stretch', width: rangeBars ? '70%' : '100%', maxWidth: rangeBars ? 16 : undefined, backgroundColor: theme.colors.ink }} />
-                    ) : (
-                      <View style={{ height: Math.max(2, Math.min(BAR_HEIGHT, (point.value / most) * BAR_HEIGHT)), alignSelf: rangeBars ? 'center' : 'stretch', width: rangeBars ? '70%' : '100%', maxWidth: rangeBars ? 16 : undefined, backgroundColor: accent ?? (point.day === today ? theme.colors.line : theme.colors.ink), opacity: accent && viewedDayHeading(point.day, today) === 'Today so far' ? 0.35 : point.day === today ? 0.55 : 1 }} />
-                    )}
-                  </View>
-                </Pressable>
+                    <View
+                      style={{
+                        height: BAR_HEIGHT,
+                        alignSelf: 'stretch',
+                        justifyContent: 'flex-end',
+                        marginHorizontal: 1,
+                        borderWidth: chosen ? 1 : 0,
+                        borderColor: theme.colors.ink,
+                        backgroundColor: chosen ? theme.colors.emphasisSoft : 'transparent',
+                      }}
+                    >
+                      {missing ? null : point.value === 0 ? (
+                        <View style={{ height: 2, alignSelf: rangeBars ? 'center' : 'stretch', width: rangeBars ? '70%' : '100%', maxWidth: rangeBars ? 16 : undefined, backgroundColor: theme.colors.ink }} />
+                      ) : (
+                        <View style={{ height: Math.max(2, Math.min(BAR_HEIGHT, (point.value / most) * BAR_HEIGHT)), alignSelf: rangeBars ? 'center' : 'stretch', width: rangeBars ? '70%' : '100%', maxWidth: rangeBars ? 16 : undefined, backgroundColor: accent ?? (point.day === today ? theme.colors.line : theme.colors.ink), opacity: accent && viewedDayHeading(point.day, today) === 'Today so far' ? 0.35 : point.day === today ? 0.55 : 1 }} />
+                      )}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+          <View style={{ height: 14, position: 'relative' }}>
+            {span <= 7 ? points.map((point, index) => (
+              <View key={point.day} style={{ position: 'absolute', left: `${(index / points.length) * 100}%`, width: `${100 / points.length}%`, alignItems: 'center' }}>
+                <T numberOfLines={1} style={{ fontSize: 9, lineHeight: 12, textAlign: 'center', color: point.day === selected ? theme.colors.ink : theme.colors.muted }}>{axis.labels[index] ?? ''}</T>
+              </View>
+            )) : axis.labels.map((label, index) => {
+              if (!label) return null;
+              const nearStart = index <= 1;
+              const nearEnd = index >= points.length - 2;
+              const width = Math.max(18, label.length * 6 + 4);
+              return (
+                <T
+                  key={points[index]?.day ?? index}
+                  numberOfLines={1}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    width,
+                    fontSize: 9,
+                    lineHeight: 12,
+                    textAlign: nearStart ? 'left' : nearEnd ? 'right' : 'center',
+                    color: points[index]?.day === selected ? theme.colors.ink : theme.colors.muted,
+                    left: nearEnd ? undefined : nearStart ? `${(index / points.length) * 100}%` : `${((index + 0.5) / points.length) * 100}%`,
+                    right: nearEnd ? `${((points.length - 1 - index) / points.length) * 100}%` : undefined,
+                    marginLeft: nearStart || nearEnd ? 0 : -width / 2,
+                  }}
+                >
+                  {label}
+                </T>
               );
             })}
           </View>
         </View>
-        <View style={{ height: 14, position: 'relative' }}>
-          {span <= 7 ? points.map((point, index) => (
-            <View key={point.day} style={{ position: 'absolute', left: `${(index / points.length) * 100}%`, width: `${100 / points.length}%`, alignItems: 'center' }}>
-              <T numberOfLines={1} style={{ fontSize: 9, lineHeight: 12, textAlign: 'center', color: point.day === selected ? theme.colors.ink : theme.colors.muted }}>{axis.labels[index] ?? ''}</T>
-            </View>
-          )) : axis.labels.map((label, index) => {
-            if (!label) return null;
-            const nearStart = index <= 1;
-            const nearEnd = index >= points.length - 2;
-            const width = Math.max(18, label.length * 6 + 4);
-            return (
-              <T
-                key={points[index]?.day ?? index}
-                numberOfLines={1}
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  width,
-                  fontSize: 9,
-                  lineHeight: 12,
-                  textAlign: nearStart ? 'left' : nearEnd ? 'right' : 'center',
-                  color: points[index]?.day === selected ? theme.colors.ink : theme.colors.muted,
-                  left: nearEnd ? undefined : nearStart ? `${(index / points.length) * 100}%` : `${((index + 0.5) / points.length) * 100}%`,
-                  right: nearEnd ? `${((points.length - 1 - index) / points.length) * 100}%` : undefined,
-                  marginLeft: nearStart || nearEnd ? 0 : -width / 2,
-                }}
-              >
-                {label}
-              </T>
-            );
-          })}
-        </View>
-      </View>
-      {rangeBars && chosenPoint ? <T>{chosenPoint.label}</T> : null}
-      {rangeBars ? <T variant="muted">{averageLine}</T> : null}
-      {chip ? <RatingChip label={chip} /> : null}
+      ) : (
+        <EmptyChart />
+      )}
+      {!hasBars && emptySteps && emptySteps.length > 0 ? <GetReadingsSteps steps={emptySteps} garmin={emptyGarminLink} /> : null}
+      {hasBars && rangeBars && chosenPoint ? <T>{chosenPoint.label}</T> : null}
+      {hasBars && rangeBars ? <T variant="muted">{averageLine}</T> : null}
+      {hasBars && chip ? <RatingChip label={chip} /> : null}
       <DataMeaning about={title}>
         {showLine ? <ChartMeaningCopy bucket={lineBucket} aggregate="mean" /> : null}
         {distanceSummary?.average ? <T variant="muted">{distanceSummary.average}</T> : null}

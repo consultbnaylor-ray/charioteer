@@ -30,6 +30,7 @@ import type {
   GarminUserMetric,
 } from '@/domain/garminConnect';
 import { publishedCardioBand } from '@/domain/fitnessSnapshot';
+import { garminGetReadingSteps } from '@/domain/garminGetReadings';
 import { GARMIN_EPOCH_EXPLAIN, readingFor, type MetricContext, type MetricReading } from '@/domain/metricRegistry';
 import type { NutritionGoal, NutritionSex } from '@/domain/nutrition';
 import type { RestingFitnessComment, RestingInfoSection } from '@/domain/restingFitness';
@@ -150,6 +151,8 @@ export type GarminDetailChart = {
   guide: ChartGuide;
   /** One plain sentence on the card when the chart has no readings yet. */
   note?: string;
+  /** What to do to get readings. Shown on the card face only while it is empty. */
+  steps?: readonly string[];
 };
 
 export const NO_READINGS_YET = 'No readings yet';
@@ -949,10 +952,15 @@ export const GARMIN_CARD_CATALOGUE: readonly { id: string; title: string; unit: 
   { id: 'activity_detail', title: 'Activity detail', unit: 'min', line: 'Activity detail is the length Garmin stored for a recorded activity. The route track is used only for the route map of that workout.' },
 ];
 
+/** One empty card for both blood pressure numbers. They come from the same reading, so two empty boxes would be a duplicate. */
+export const BLOOD_PRESSURE_EMPTY_LINE =
+  'Blood pressure is the top (systolic) and bottom (diastolic) number from a Garmin cuff reading or one you add in Garmin Connect. Each gets its own chart once a reading syncs.';
+
 /** Empty cards for Garmin metrics that have not arrived. Each one is a real chart, rated from the registry. */
 export function garminPlaceholderCharts(input: GarminChartInput, shownIds: ReadonlySet<string>): GarminDetailChart[] {
   const ctx = detailContext(input, null);
-  return GARMIN_CARD_CATALOGUE.filter((spec) => !shownIds.has(spec.id)).map((spec) => {
+  const bothPressuresMissing = !shownIds.has('blood_pressure') && !shownIds.has('diastolic');
+  return GARMIN_CARD_CATALOGUE.filter((spec) => !shownIds.has(spec.id) && !(bothPressuresMissing && spec.id === 'diastolic')).map((spec) => {
     const points = seriesFrom(input.endDay, input.period, new Map(), spec.title, spec.unit, oneDecimal, false, GARMIN_SOURCE, spec.signed === true);
     return {
       id: spec.id,
@@ -960,8 +968,9 @@ export function garminPlaceholderCharts(input: GarminChartInput, shownIds: Reado
       unit: spec.unit,
       points,
       includeZero: spec.id === 'stress' || spec.id.startsWith('body_battery'),
-      note: spec.line,
+      note: bothPressuresMissing && spec.id === 'blood_pressure' ? BLOOD_PRESSURE_EMPTY_LINE : spec.line,
       guide: withMetric(advised(spec.line), spec.id, null, ctx),
+      steps: garminGetReadingSteps(spec.id),
     };
   });
 }

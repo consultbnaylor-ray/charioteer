@@ -291,7 +291,7 @@ describe('metric registry', () => {
       pulseOx: [],
       hrv: [],
     } as unknown as GarminChartInput, new Set());
-    expect(charts.map((chart) => chart.id)).toEqual(GARMIN_CARD_CATALOGUE.map((spec) => spec.id));
+    expect(charts.map((chart) => chart.id)).toEqual(GARMIN_CARD_CATALOGUE.map((spec) => spec.id).filter((id) => id !== 'diastolic'));
     for (const chart of charts) {
       expect(chart.points, chart.id).toHaveLength(7);
       expect(chart.points.every((point) => point.empty), chart.id).toBe(true);
