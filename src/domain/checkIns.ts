@@ -1,5 +1,5 @@
 import { moodOnTen } from '../../supabase/functions/_shared/mood';
-import { isoDay } from './dates';
+import { formatUkCompact, isoDay } from './dates';
 import { isTransientNetworkError, shownError, UserFacingError } from './errors';
 import { londonDay } from './healthInsights';
 
@@ -195,4 +195,39 @@ export function planCheckInGratitudeSync(
       fresh: true,
     },
   };
+}
+
+/** How many check-ins the Recent list shows before See more. */
+export const RECENT_CHECK_IN_COUNT = 5;
+
+export type CheckInWeekGroup<T> = { weekStart: string; heading: string; items: T[] };
+
+/** Monday of the local week that holds this instant, as an ISO day. */
+export function checkInWeekStart(value: string): string {
+  const date = new Date(value);
+  const local = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const offset = (local.getDay() + 6) % 7;
+  local.setDate(local.getDate() - offset);
+  return isoDay(local);
+}
+
+/**
+ * The latest few check-ins, then the older ones grouped by week.
+ * Newest first everywhere: newest week first, newest entry first within each week.
+ * Display only. Nothing is changed or dropped.
+ */
+export function splitRecentCheckIns<T extends { createdAt: string }>(
+  checkIns: readonly T[],
+  shown = RECENT_CHECK_IN_COUNT,
+): { recent: T[]; older: CheckInWeekGroup<T>[] } {
+  const sorted = [...checkIns].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const recent = sorted.slice(0, shown);
+  const older: CheckInWeekGroup<T>[] = [];
+  for (const item of sorted.slice(shown)) {
+    const weekStart = checkInWeekStart(item.createdAt);
+    const last = older[older.length - 1];
+    if (last && last.weekStart === weekStart) last.items.push(item);
+    else older.push({ weekStart, heading: `Week of ${formatUkCompact(weekStart)}`, items: [item] });
+  }
+  return { recent, older };
 }

@@ -25,6 +25,7 @@ import { formatReadingSpan, readingSpan } from '@/domain/readingSpan';
 import type { StatsTone } from '@/domain/statsOverview';
 import { chartFigureLabel, completedDayStats, londonToday, NUTRITION_CHART_PERIODS, paceJudgement, periodDayCount, periodHeading, periodPhrase, proteinPace, rollingWindow, type StatPeriod } from '@/domain/statWindow';
 import { useStatPeriod } from '@/health/useStatPeriod';
+import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
 import { CompareBars, ProgressRing } from '@/ui/DistanceCharts';
 import { ProcessedFoodList } from '@/ui/ProcessedFoodList';
 import { MoreInfo } from '@/ui/MoreInfo';
@@ -137,13 +138,13 @@ export function NutritionBoard({
             period={period}
           />
         </View>
-        <T variant="label">Protein, carbohydrate and fat</T>
+        <ChartSectionHeading divider>Protein, carbohydrate and fat</ChartSectionHeading>
         <MacroBars slices={picture.macros.slices} caption={picture.macros.caption} />
-        <T variant="label">Fats</T>
+        <ChartSectionHeading divider>Fats</ChartSectionHeading>
         <FatBar unsaturated={picture.fats.unsaturated} other={picture.fats.other} caption={picture.fats.line} />
         {picture.quality ? (
           <ScrollTarget id="quality">
-            <T variant="label">Food quality</T>
+            <ChartSectionHeading divider>Food quality</ChartSectionHeading>
             <T style={{ fontFamily: theme.font.bodyStrong }}>{picture.quality.heading}</T>
             <T variant="muted">{picture.quality.period}</T>
             <View accessibilityLabel={picture.quality.caption}>
@@ -167,7 +168,7 @@ export function NutritionBoard({
         ) : (
           <T variant="muted">{trend.caption}</T>
         )}
-        <T variant="label">Logging</T>
+        <ChartSectionHeading divider>Logging</ChartSectionHeading>
         <LoggingCalendar dots={picture.dots} caption={picture.dotsCaption} />
         {progressSwitch}
       </Card>
@@ -222,7 +223,7 @@ function RingFigure({ label, ring, mark, period }: { label: string; ring: TodayR
   const unit = ring.unit === 'g protein' ? 'g' : ring.unit;
   return (
     <View style={{ alignItems: 'center', gap: 4, flexGrow: 1, flexBasis: 140 }}>
-      <T variant="label">{label}</T>
+      <ChartSectionHeading compact>{label}</ChartSectionHeading>
       <ProgressRing
         centre={ring.centre}
         unit={unit}
@@ -389,8 +390,8 @@ function LoggedSeries({
   const window = rollingWindow(today, period);
   const points = loggedNutritionChart(days, pick);
   return (
-    <View accessibilityLabel={`${title} chart`} style={{ gap: 6 }}>
-      <T variant="label">{title}</T>
+    <View accessibilityLabel={`${title} chart`} style={{ gap: 8 }}>
+      <ChartSectionHeading divider>{title}</ChartSectionHeading>
       <ReadingChart
         points={points}
         start={window.start}

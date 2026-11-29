@@ -141,7 +141,7 @@ export function FootpathMap({
   draw?: {
     enabled: boolean;
     onChange: (points: OutdoorPoint[]) => void;
-    onEnd: (points: OutdoorPoint[]) => void;
+    onEnd: (points: OutdoorPoint[], joinM?: number) => void;
   } | null;
   pin?: OutdoorPoint | null;
   onToggleDraw?: () => void;

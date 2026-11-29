@@ -98,6 +98,7 @@ export default function Health() {
   const stepSeries = useMemo(() => appleDayValues(snap.health, 'steps'), [snap.health]);
   const restingSeries = useMemo(() => appleDayValues(snap.health, 'resting_heart_rate'), [snap.health]);
   const hrvSeries = useMemo(() => appleDayValues(snap.health, 'hrv_sdnn'), [snap.health]);
+  const vo2Samples = useMemo(() => healthSamples.filter((row) => row.kind === 'vo2_max'), [healthSamples]);
   const garminActivity = useMemo(() => readings.dailies.map((day) => ({
     day: day.calendarDate,
     moderateMinutes: day.moderateMinutes,
@@ -371,6 +372,7 @@ export default function Health() {
         goal={snap.nutrition.goal}
         showVo2Chart={false}
         showIntensity={false}
+        healthVo2Samples={vo2Samples}
       />
       <HealthVisibility
         report={visibility}

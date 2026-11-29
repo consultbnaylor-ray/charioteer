@@ -17,6 +17,13 @@ export const REFRESH_ROUTES_PENDING = 'Checking Garmin and Apple Health';
 
 export const REFRESH_GARMIN = 'Refresh Garmin';
 export const REFRESH_GARMIN_PENDING = 'Checking Garmin';
+/** Shown on the Garmin connected card while the refresh runs. */
+export const REFRESH_GARMIN_RUNNING = 'Refreshing…';
+
+/** Updated 18:25. Local time, 24-hour. */
+export function refreshedAtLine(time: string): string {
+  return `Updated ${time}`;
+}
 
 export const REFRESH_UP_TO_DATE = 'Up to date';
 

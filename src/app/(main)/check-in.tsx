@@ -12,10 +12,12 @@ import {
   gratefulForLine,
   MOOD_SCORES,
   planCheckInGratitude,
+  splitRecentCheckIns,
 } from '@/domain/checkIns';
 import { formatUkWhen, isoDay } from '@/domain/dates';
 import { randomId } from '@/domain/id';
 import { moodStreakCount } from '@/domain/profileSharing';
+import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
 import { CheckInWeek } from '@/ui/CheckInWeek';
 import { ScrollTarget } from '@/ui/ScrollTarget';
 import { CheckInSectionShare } from '@/ui/SectionShare';
@@ -30,6 +32,19 @@ function SavedBanner() {
   return (
     <Card style={{ backgroundColor: good.bg, borderColor: good.ink }}>
       <T style={{ color: good.ink }}>{CHECK_IN_SAVED_BANNER}</T>
+    </Card>
+  );
+}
+
+/** One past check-in: when, the three scores, the note, and any Grateful for line. */
+function RecentCheckInCard({ item, gratitude }: { item: CheckIn; gratitude: readonly { checkInId?: string | null; body: string }[] }) {
+  const gratefulLine = gratefulForLine(gratitude.find((entry) => entry.checkInId === item.id)?.body ?? '');
+  return (
+    <Card>
+      <T>{formatUkWhen(item.createdAt)}</T>
+      <T variant="muted">Mood {item.mood}/10 · sleep {item.sleepHours}h · craving {item.craving}/10</T>
+      {item.note ? <T>{item.note}</T> : null}
+      {gratefulLine ? <T variant="muted">{gratefulLine}</T> : null}
     </Card>
   );
 }
@@ -60,6 +75,8 @@ export default function CheckIn() {
     if (snap.checkIns.some((item) => item.id === loggedNow.id)) return snap.checkIns;
     return [loggedNow, ...snap.checkIns];
   }, [loggedNow, snap.checkIns]);
+  const { recent, older } = useMemo(() => splitRecentCheckIns(checkIns), [checkIns]);
+  const [showOlder, setShowOlder] = useState(false);
   const savedToday = checkInCoversDay(checkIns, todayKey);
   const saveView = checkInSaveView({ dirty, pending, failed, savedToday, flashed });
 
@@ -216,19 +233,23 @@ export default function CheckIn() {
         <CheckInWeek checkIns={checkIns} ranged />
       </Card>
       <ScrollTarget id="recent">
-      <T variant="label">Recent</T>
+      <ChartSectionHeading divider>Recent</ChartSectionHeading>
       {checkIns.length === 0 ? <T variant="muted">No check-ins yet.</T> : null}
-      {checkIns.slice(0, 8).map((item) => {
-        const gratefulLine = gratefulForLine(snap.gratitude.find((entry) => entry.checkInId === item.id)?.body ?? '');
-        return (
-          <Card key={item.id}>
-            <T>{formatUkWhen(item.createdAt)}</T>
-            <T variant="muted">Mood {item.mood}/10 · sleep {item.sleepHours}h · craving {item.craving}/10</T>
-            {item.note ? <T>{item.note}</T> : null}
-            {gratefulLine ? <T variant="muted">{gratefulLine}</T> : null}
-          </Card>
-        );
-      })}
+      {recent.map((item) => <RecentCheckInCard key={item.id} item={item} gratitude={snap.gratitude} />)}
+      {older.length > 0 ? (
+        <Button
+          label={showOlder ? 'Show fewer' : 'See more'}
+          tone="quiet"
+          accessibilityLabel={showOlder ? 'Show fewer check-ins' : 'See more check-ins, grouped by week'}
+          onPress={() => setShowOlder((open) => !open)}
+        />
+      ) : null}
+      {showOlder ? older.map((week) => (
+        <View key={week.weekStart} accessibilityLabel={week.heading} style={{ gap: 12 }}>
+          <ChartSectionHeading divider>{week.heading}</ChartSectionHeading>
+          {week.items.map((item) => <RecentCheckInCard key={item.id} item={item} gratitude={snap.gratitude} />)}
+        </View>
+      )) : null}
       </ScrollTarget>
     </Screen>
   );

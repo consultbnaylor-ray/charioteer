@@ -69,6 +69,7 @@ import {
   type GarminChartInput,
 } from '@/domain/garminCharts';
 import { garminGetReadingSteps } from '@/domain/garminGetReadings';
+import { buildVo2HealthChart, VO2_APPLE_STEP, VO2_NO_READINGS_LEAD, type Vo2HealthChartInput } from '@/domain/vo2HealthChart';
 import type { MetricContext } from '@/domain/metricRegistry';
 import type { GarminActivityDetail, GarminBloodPressure, GarminBodyComp, GarminDaily, GarminEpoch, GarminHealthSnapshot, GarminHrvSummary, GarminMoveIq, GarminPulseOx, GarminRespiration, GarminSkinTemp, GarminSleep, GarminStressDetail, GarminUserMetric } from '@/domain/garminConnect';
 import type { NutritionGoal, NutritionSex } from '@/domain/nutrition';
@@ -475,6 +476,7 @@ export const MovementCharts = memo(function MovementCharts({
   showVo2Chart = true,
   detailsOnly = false,
   showHealthStats = true,
+  healthVo2Samples,
 }: {
   endDay: string;
   /** Set on Workouts, where that screen's 7 or 30 day control is the one the other charts use. */
@@ -511,6 +513,11 @@ export const MovementCharts = memo(function MovementCharts({
    * heart rate variability, fitness age, and the More Garmin Stats link stay on Health Stats.
    */
   showHealthStats?: boolean;
+  /**
+   * Health Stats VO2 max chart. Apple Health rows (and merged Garmin rows) for vo2_max.
+   * Garmin running VO2 max comes from userMetrics. Unset leaves the chart off.
+   */
+  healthVo2Samples?: Vo2HealthChartInput['samples'];
 }) {
   const theme = useAppTheme();
   const router = useRouter();
@@ -585,6 +592,9 @@ export const MovementCharts = memo(function MovementCharts({
   const placeholders = missingGarmin.filter((chart) => chart.id !== 'hrv' && chart.id !== 'fitness_age');
   const foldDetails = details.filter((chart) => chart.id !== 'fitness_age');
   const sdnnPoints = hrvSdnnSeries(endDay, chartWindow.days, appleHrvSdnn);
+  const vo2Health = healthVo2Samples && showHealthStats && !detailsOnly
+    ? buildVo2HealthChart({ endDay, periodDays: chartWindow.days, garmin: userMetrics, samples: healthVo2Samples })
+    : null;
   const green = statsToneColors(theme.scheme).good.ink;
   function garminCard(chart: (typeof foldDetails)[number] | NonNullable<typeof fitnessChart>) {
     return (
@@ -638,6 +648,26 @@ export const MovementCharts = memo(function MovementCharts({
             dailyAverage(stepPoints, londonToday()),
             minuteCtx,
           )}
+          onSelect={setSelected}
+        />
+      ) : null}
+      {vo2Health ? (
+        <ActivityBars
+          framed={framed}
+          title="VO2 max"
+          points={vo2Health.points}
+          span={vo2Health.days}
+          unit="ml/kg/min"
+          selected={selected}
+          scale={null}
+          cumulative={false}
+          divider={!framed}
+          caption={vo2Health.caption}
+          format={(point) => `${Math.round(point.value * 10) / 10}`}
+          garminNote={vo2Health.sourceLine}
+          lead={vo2Health.latest ? null : VO2_NO_READINGS_LEAD}
+          emptySteps={vo2Health.latest ? null : [...garminGetReadingSteps('vo2'), VO2_APPLE_STEP]}
+          emptyGarminLink={!vo2Health.latest}
           onSelect={setSelected}
         />
       ) : null}
@@ -987,6 +1017,8 @@ function ActivityBars({
   rangeBars = false,
   emptySteps = null,
   emptyGarminLink = false,
+  caption = null,
+  divider = false,
   onSelect,
 }: {
   title: string;
@@ -1010,6 +1042,10 @@ function ActivityBars({
   emptySteps?: readonly string[] | null;
   /** Offer an Open Garmin Connect link under the empty steps. */
   emptyGarminLink?: boolean;
+  /** One short line on the card face under the title, e.g. the latest reading and how far back the chart looks. */
+  caption?: string | null;
+  /** Thin line above the title, for a chart that is not in its own card. */
+  divider?: boolean;
   onSelect: (day: string) => void;
 }) {
   const theme = useAppTheme();
@@ -1063,7 +1099,8 @@ function ActivityBars({
 
   const body = (
     <>
-      <ChartSectionHeading icon={icon}>{title}</ChartSectionHeading>
+      <ChartSectionHeading icon={icon} divider={divider}>{title}</ChartSectionHeading>
+      {caption ? <T variant="muted">{caption}</T> : null}
       {distanceSummary ? <T variant="display">{distanceSummary.total}</T> : null}
       {guide?.warning ? <RestingWarning text={guide.cardCare || 'Contact your GP or NHS 111.'} /> : null}
       {showLine ? (

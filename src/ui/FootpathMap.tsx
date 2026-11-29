@@ -2,7 +2,8 @@ import { useEffect, useImperativeHandle, useRef, useState, type ComponentType, t
 import { View } from 'react-native';
 
 import { mapPressPoint, viaPointCollection } from '@/domain/routeAdjust';
-import { clampDrawZoom, freshOverlayMeasure, nextOverlayMeasure, pageScrollsWhileDrawing } from '@/domain/drawStroke';
+import { clampDrawZoom, freshOverlayMeasure, nextOverlayMeasure, pageScrollsWhileDrawing, smoothStroke } from '@/domain/drawStroke';
+import { joinRadiusMetres } from '@/domain/drawJoin';
 import { panViewport, type PanDirection } from '@/domain/drawStroke';
 import { DrawCapture, DrawViewControls, DrawZoomButtons } from '@/ui/DrawCapture';
 import { RUBBER_RADIUS_PX, rubberRadiusMetres, type DrawTool } from '@/domain/drawErase';
@@ -145,7 +146,8 @@ export function FootpathMap({
   draw?: {
     enabled: boolean;
     onChange: (points: OutdoorPoint[]) => void;
-    onEnd: (points: OutdoorPoint[]) => void;
+    /** The finished stroke, and how far its ends may be from a loose end and still join it. */
+    onEnd: (points: OutdoorPoint[], joinM?: number) => void;
     /** 'rubber' turns a drag into a wipe. The pen is the default. */
     tool?: DrawTool;
     /** The rubber's drag path, and how far it reaches on the ground at the current zoom. */
@@ -346,7 +348,8 @@ function NativeCanvas({
   draw: {
     enabled: boolean;
     onChange: (points: OutdoorPoint[]) => void;
-    onEnd: (points: OutdoorPoint[]) => void;
+    /** The finished stroke, and how far its ends may be from a loose end and still join it. */
+    onEnd: (points: OutdoorPoint[], joinM?: number) => void;
     /** 'rubber' turns a drag into a wipe. The pen is the default. */
     tool?: DrawTool;
     /** The rubber's drag path, and how far it reaches on the ground at the current zoom. */
@@ -617,7 +620,8 @@ function NativeCanvas({
             current.onErase?.(points, radiusM);
             return;
           }
-          current?.onEnd(points);
+          // Rounded off, and with the reach for joining a wiped gap's loose ends at this zoom.
+          current?.onEnd(smoothStroke(points), joinRadiusMetres(held.current.latitude, held.current.zoom));
         }}
         onView={showDrawnView}
       />

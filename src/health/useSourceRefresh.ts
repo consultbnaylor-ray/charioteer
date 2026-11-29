@@ -13,6 +13,8 @@ export type SourceRefreshState = {
   result: string | null;
   error: string | null;
   permission: boolean;
+  /** When the last refresh finished without an error. */
+  updatedAt: Date | null;
   run: () => void;
 };
 
@@ -32,6 +34,7 @@ export function useSourceRefresh(options: {
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [permission, setPermission] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const busy = useRef(false);
   const { apple, garmin, noun, keys } = options;
   const consent = Boolean(snap.profile?.consentHealth);
@@ -75,6 +78,7 @@ export function useSourceRefresh(options: {
           setError(failed);
         } else {
           setResult([refreshResultLine({ added, noun, garminAsked }), note].filter(Boolean).join(' '));
+          setUpdatedAt(new Date());
         }
       } catch {
         setError(REFRESH_ROUTES_FAILED);
@@ -85,5 +89,5 @@ export function useSourceRefresh(options: {
     })();
   }, [apple, consent, garmin, keys, noun, repo]);
 
-  return { refreshing, result, error, permission, run };
+  return { refreshing, result, error, permission, updatedAt, run };
 }

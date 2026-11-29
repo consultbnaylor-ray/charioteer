@@ -150,6 +150,7 @@ export const ACTIVITY_BAR_TITLES: Record<string, string> = {
   'Exercise minutes': 'exercise',
   'Active calories': 'active_energy',
   'Heart rate variability': 'hrv',
+  'VO2 max': 'vo2_max',
 };
 
 const PALUCH = 'Paluch and colleagues, Lancet Public Health, 2022 (doi:10.1016/S2468-2667(21)00302-9)';
