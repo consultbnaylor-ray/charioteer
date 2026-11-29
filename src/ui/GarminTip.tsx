@@ -1,17 +1,22 @@
 import { GARMIN_CONNECT_BUTTON, GARMIN_CONNECT_HINT, GARMIN_CONNECTED_LABEL, GARMIN_DISCONNECT_NOTE } from '@/domain/garminTip';
+import { REFRESH_GARMIN_RUNNING } from '@/domain/recordedRoutes';
 import { GarminPermissionNotice } from '@/ui/GarminPermissionNotice';
+import { GarminRefreshButton } from '@/ui/GarminRefreshCard';
 import { Explain, MoreInfo } from '@/ui/MoreInfo';
 import { useGarminConnect } from '@/ui/useGarminConnect';
 import { Button, Card, ErrorNote, T } from '@/ui/ui';
 
 /** Health and fitness card. Always visible, in the same monochrome cards as the rest of the screen. */
 export function GarminTip() {
-  const { connected, pending, error, connect, disconnect } = useGarminConnect();
+  const { connected, pending, error, connect, disconnect, reload } = useGarminConnect();
 
   return (
     <Card>
       {connected ? (
-        <T>{GARMIN_CONNECTED_LABEL}</T>
+        <>
+          <T>{GARMIN_CONNECTED_LABEL}</T>
+          <GarminRefreshButton connected tone="primary" pendingLabel={REFRESH_GARMIN_RUNNING} onRefreshed={reload} />
+        </>
       ) : (
         <Button
           label={GARMIN_CONNECT_BUTTON}
