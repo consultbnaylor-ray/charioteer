@@ -25,7 +25,7 @@ describe('chart section headings', () => {
     expect(reading).toContain('<ChartSectionHeading>{title}</ChartSectionHeading>');
     expect(reading).not.toContain('<T variant="label">{title}</T>');
 
-    expect(activity).toContain('<ChartSectionHeading icon={icon}>{title}</ChartSectionHeading>');
+    expect(activity).toContain('<ChartSectionHeading icon={icon} divider={divider}>{title}</ChartSectionHeading>');
     expect(activity).not.toContain('<IconLabel name={icon}>{title}</IconLabel>');
     expect(activity).toContain('activityTitleIcon(title)');
     expect(activity).toMatch(/if \(detailsOnly\)[\s\S]*gap: 22/);
