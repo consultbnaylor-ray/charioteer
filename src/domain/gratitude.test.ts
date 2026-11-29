@@ -266,6 +266,7 @@ describe('gratitude diary wiring', () => {
       'Stoic & Classical Wisdom',
       'Library',
       'You',
+      'Subscription',
       'Notifications',
       'Privacy & consent',
       'Help & crisis lines',
@@ -301,7 +302,7 @@ describe('gratitude diary wiring', () => {
     expect(layout).toContain('TAB_SECTIONS');
     expect(layout).not.toContain("label: 'Library'");
     const drawer = readFileSync('src/ui/SectionDrawer.tsx', 'utf8');
-    expect(drawer).toContain('APP_SECTIONS');
+    expect(drawer).toContain('menuSections(');
     expect(drawer).toContain('MENU_GROUPS');
     expect(drawer).toContain('accessibilityLabel="Close menu"');
     expect(drawer).toContain('width: 44, height: 44');

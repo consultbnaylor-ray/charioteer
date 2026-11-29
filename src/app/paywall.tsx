@@ -32,6 +32,7 @@ import {
   yearlySavingLabel,
 } from '@/domain/subscription';
 import { tierIncludedLine } from '@/domain/tierLimits';
+import { restoreSubscription } from '@/ui/restorePurchases';
 import { rememberEntitlement } from '@/ui/useEntitlement';
 import { stroke, useAppTheme } from '@/ui/theme';
 import { Button, Card, ErrorNote, Field, Screen, T } from '@/ui/ui';
@@ -213,20 +214,13 @@ export default function PaywallScreen() {
     setNote(null);
     setError(null);
     try {
-      const iap = await import('expo-iap');
-      await iap.initConnection();
-      await iap.restorePurchases();
-      const purchases = await iap.getAvailablePurchases({ onlyIncludeActiveItemsIOS: true });
-      const match = purchases.find((purchase) => isSubscriptionProduct(purchase.productId));
-      const picked = match ? storeKitJwsFromPurchase(match) : { kind: 'ignore' as const };
-      if (picked.kind !== 'jws') {
+      const result = await restoreSubscription((jws) => repo.verifyOwnSubscription(jws), snap.session?.userId);
+      if (result === 'empty') {
         setPhase(plans.length ? 'ready' : 'unavailable');
         setNote(RESTORE_EMPTY);
         return;
       }
-      const saved = await repo.verifyOwnSubscription(picked.jws);
-      if (snap.session?.userId) rememberEntitlement(snap.session.userId, saved);
-      if (!entitlementActive(saved)) {
+      if (result === 'inactive') {
         setPhase('ready');
         setNote(NOT_ACTIVE);
         return;
