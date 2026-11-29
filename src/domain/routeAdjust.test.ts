@@ -417,7 +417,7 @@ describe('route adjusting', () => {
     const snap = maker.slice(maker.indexOf('async function snapDrawn'), maker.indexOf('function undoDraw'));
     expect(maker).toContain('function holdStroke');
     expect(maker).toContain('commitDrawStroke');
-    expect(maker).toContain('onEnd: (points) => { holdStroke(points); }');
+    expect(maker).toContain('onEnd: (points, joinM) => { holdStroke(points, joinM); }');
     expect(snap).toContain('combineDrawStrokes');
     expect(snap).not.toContain('setDrawing(false)');
     expect(snap).not.toContain('commitDrawStroke');

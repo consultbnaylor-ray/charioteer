@@ -9,6 +9,8 @@ import {
   applyDrawPointers,
   clampDrawZoom,
   createFrameBatcher,
+  easeFinger,
+  fingerGapMetres,
   fingerInOverlay,
   finishDrawSession,
   sliderFraction,
@@ -66,6 +68,9 @@ export function DrawCapture({
 }) {
   const session = useRef<DrawSession>(startDrawSession());
   const pinch = useRef<PinchStart | null>(null);
+  // The eased finger, and the last raw sample (so the stroke still ends under the finger).
+  const eased = useRef<OutdoorPoint | null>(null);
+  const lastRaw = useRef<OutdoorPoint | null>(null);
   const changeRef = useRef(onChange);
   changeRef.current = onChange;
   const preview = useRef(createFrameBatcher<OutdoorPoint[]>(
@@ -148,9 +153,13 @@ export function DrawCapture({
       return;
     }
     const touch = touchList(event)[0];
-    const point = touch ? strokePointFromTouch(touch, frame) : null;
-    if (!point) return;
-    const next = applyDrawPointers(session.current, 1, point);
+    const raw = touch ? strokePointFromTouch(touch, frame) : null;
+    if (!raw) return;
+    // Ease each sample toward the finger, and keep samples a few screen pixels apart at any zoom.
+    lastRaw.current = raw;
+    const point = easeFinger(eased.current, raw);
+    eased.current = point;
+    const next = applyDrawPointers(session.current, 1, point, fingerGapMetres(frame.centre.latitude, frame.zoom));
     if (next.points.length === session.current.points.length) return;
     session.current = next;
     preview.current.push(next.points);
@@ -159,6 +168,12 @@ export function DrawCapture({
   function finish() {
     preview.current.cancel();
     onFinger?.(false);
+    // The eased line trails the finger by a sample or two. End it where the finger lifted.
+    if (lastRaw.current && session.current.points.length > 0) {
+      session.current = applyDrawPointers(session.current, 1, lastRaw.current, 0.1);
+    }
+    eased.current = null;
+    lastRaw.current = null;
     const finished = finishDrawSession(session.current);
     session.current = startDrawSession();
     pinch.current = null;
@@ -177,6 +192,8 @@ export function DrawCapture({
       onResponderGrant={(event) => {
         prepare?.();
         session.current = startDrawSession();
+        eased.current = null;
+        lastRaw.current = null;
         pinch.current = null;
         onFinger?.(true);
         follow(event);

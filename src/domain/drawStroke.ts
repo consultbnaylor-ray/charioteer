@@ -1001,10 +1001,76 @@ export function applyDrawPointers(
   session: DrawSession,
   pointerCount: number,
   point: OutdoorPoint | null,
+  minMetres = FINGER_GAP_M,
 ): DrawSession {
   if (pointerCount >= 2 || session.cancelled) return { cancelled: true, points: [] };
   if (pointerCount !== 1 || !point) return session;
-  return { cancelled: false, points: appendFingerPoint(session.points, point, FINGER_GAP_M) };
+  return { cancelled: false, points: appendFingerPoint(session.points, point, minMetres) };
+}
+
+/**
+ * Smoothing the finger (Ben, build 156: "the line was very juddery").
+ *
+ * A finger on glass wobbles by a pixel or two between samples, and the phone samples at up
+ * to 120 a second. Every wobble was kept, because the only filter was a fixed 2 m gap: zoomed
+ * out that is under a pixel, so the jitter showed as a jagged line; zoomed right in to redraw
+ * a wiped bit it is 10 to 20 pixels, so the line came out as coarse straight steps.
+ *
+ * Now the gap is measured on the screen (a few pixels, whatever the zoom), each sample is
+ * eased toward the finger (a light running average), and the finished stroke is rounded off
+ * with Chaikin corner cutting. The stroke still starts and ends exactly under the finger.
+ */
+export const FINGER_MIN_PX = 3;
+/** How far each new sample moves the smoothed point toward the finger. 1 is no smoothing. */
+export const FINGER_EASE = 0.5;
+/** The ground gap never goes below this, however far in the map is zoomed. */
+export const FINGER_GAP_MIN_M = 0.25;
+/** Chaikin passes on a finished stroke. */
+export const STROKE_SMOOTH_PASSES = 2;
+
+/** The gap between kept finger samples, in metres, for a few pixels at this zoom. */
+export function fingerGapMetres(latitude: number, zoom: number, px = FINGER_MIN_PX): number {
+  if (!Number.isFinite(latitude) || !Number.isFinite(zoom)) return FINGER_GAP_M;
+  const lat = Math.max(-85, Math.min(85, latitude));
+  const perPixel = (2 * Math.PI * 6_371_008.8 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom);
+  if (!Number.isFinite(perPixel) || !(perPixel > 0)) return FINGER_GAP_M;
+  return Math.max(FINGER_GAP_MIN_M, perPixel * px);
+}
+
+/** The next eased finger point. The first sample of a stroke is used as it is. */
+export function easeFinger(previous: OutdoorPoint | null, raw: OutdoorPoint, ease = FINGER_EASE): OutdoorPoint {
+  if (!previous) return { latitude: raw.latitude, longitude: raw.longitude };
+  const t = Math.max(0, Math.min(1, ease));
+  return {
+    latitude: previous.latitude + (raw.latitude - previous.latitude) * t,
+    longitude: previous.longitude + (raw.longitude - previous.longitude) * t,
+  };
+}
+
+/**
+ * Chaikin corner cutting. Each pass replaces every corner with two points a quarter of the
+ * way along its sides, which rounds off wobble without moving the line far. The first and
+ * last points stay where they are, so the stroke still joins what it was drawn to.
+ */
+export function smoothStroke(points: readonly OutdoorPoint[], passes = STROKE_SMOOTH_PASSES): OutdoorPoint[] {
+  let line = copyFinger(points.map((point) => fingerPoint(point)).filter((point): point is OutdoorPoint => point != null));
+  if (line.length < 3) return line;
+  // Long strokes get one pass, so the point count stays modest.
+  const rounds = line.length > 600 ? Math.min(1, passes) : passes;
+  for (let pass = 0; pass < rounds; pass += 1) {
+    const next: OutdoorPoint[] = [line[0] as OutdoorPoint];
+    for (let index = 0; index < line.length - 1; index += 1) {
+      const a = line[index] as OutdoorPoint;
+      const b = line[index + 1] as OutdoorPoint;
+      const q = { latitude: a.latitude * 0.75 + b.latitude * 0.25, longitude: a.longitude * 0.75 + b.longitude * 0.25 };
+      const r = { latitude: a.latitude * 0.25 + b.latitude * 0.75, longitude: a.longitude * 0.25 + b.longitude * 0.75 };
+      if (index > 0) next.push(q);
+      if (index < line.length - 2) next.push(r);
+    }
+    next.push(line[line.length - 1] as OutdoorPoint);
+    line = next;
+  }
+  return line;
 }
 
 /**
