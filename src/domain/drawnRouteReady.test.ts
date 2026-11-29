@@ -7,7 +7,10 @@ import {
   REPLACE_DRAWN_ROUTE,
   ROUTE_READY_FULL_SCREEN,
   ROUTE_READY_SAVE,
+  USE_THIS_ROUTE,
+  USE_THIS_ROUTE_HINT,
   drawnRouteShowing,
+  routeTickVisible,
   savePrompt,
 } from '@/domain/drawnRouteReady';
 
@@ -61,7 +64,7 @@ describe('Route ready: name and save it', () => {
 
   it('asks for a save once any route is made: drawn, recalculated or from the settings', () => {
     expect(ROUTE_READY_SAVE).toBe('Route ready. Scroll down to name and save it.');
-    expect(ROUTE_READY_FULL_SCREEN).toBe('Route ready. Close the map, then scroll down to name and save it.');
+    expect(ROUTE_READY_FULL_SCREEN).toBe('Route ready. Tap the green tick to name and save it.');
     expect(savePrompt(made)).toBe('save');
   });
 
@@ -94,5 +97,57 @@ describe('Route ready: name and save it', () => {
     expect(maker.slice(maker.indexOf("tipEvent({ kind: 'snapped' })"), maker.indexOf('const snapNote'))).toContain('setSaved(false)');
     const make = maker.slice(maker.indexOf('async function make'), maker.indexOf('async function save'));
     expect(make).toContain('setSaved(false)');
+  });
+});
+
+describe('Full-screen green tick once the route is ready (Ben, 29 Nov)', () => {
+  const ready = { expanded: true, drawing: false, pending: false, recalculate: false, ready: true };
+
+  it('names the tick plainly', () => {
+    expect(USE_THIS_ROUTE).toBe('Use this route');
+    expect(USE_THIS_ROUTE_HINT).toBe('Closes the map and goes to the route name and the Save button.');
+    expect(ROUTE_READY_FULL_SCREEN).toContain('green tick');
+  });
+
+  it('shows on the full-screen map once a route is ready, after the first snap or a Recalculate', () => {
+    expect(routeTickVisible(ready)).toBe(true);
+  });
+
+  it('hides while drawing, while snapping, while a wipe still needs Recalculate, and off full screen', () => {
+    expect(routeTickVisible({ ...ready, drawing: true })).toBe(false);
+    expect(routeTickVisible({ ...ready, pending: true })).toBe(false);
+    expect(routeTickVisible({ ...ready, recalculate: true })).toBe(false);
+    expect(routeTickVisible({ ...ready, ready: false })).toBe(false);
+    expect(routeTickVisible({ ...ready, expanded: false })).toBe(false);
+  });
+
+  it('comes back after rubber, redraw and Recalculate: it follows the save prompt, not a one-off flag', () => {
+    // Rubber: the drawing is stale, so the prompt is 'changed' and there is no tick.
+    const afterRubber = savePrompt({ hasPlan: true, saved: false, stale: true, snapFailed: false });
+    expect(routeTickVisible({ ...ready, drawing: true, ready: afterRubber === 'save' })).toBe(false);
+    // Recalculate snaps again: no longer stale and not saved, so the prompt is 'save' and the tick returns.
+    const afterRecalc = savePrompt({ hasPlan: true, saved: false, stale: false, snapFailed: false });
+    expect(routeTickVisible({ ...ready, ready: afterRecalc === 'save' })).toBe(true);
+    // A failed snap shows no tick.
+    const failed = savePrompt({ hasPlan: true, saved: false, stale: false, snapFailed: true });
+    expect(routeTickVisible({ ...ready, ready: failed === 'save' })).toBe(false);
+  });
+
+  it('is wired from the save prompt to the map, closes the map, then scrolls to the save card', () => {
+    const maker = readFileSync('src/ui/RouteMaker.tsx', 'utf8');
+    expect(maker).toContain('onUseRoute={scrollToSave}');
+    expect(maker).toContain("canUseRoute={prompt === 'save'}");
+    const chrome = readFileSync('src/ui/MapChrome.tsx', 'utf8');
+    expect(chrome).toContain('accessibilityLabel={USE_THIS_ROUTE}');
+    expect(chrome).toContain('pending: confirmPending');
+    expect(chrome).toContain('recalculate: showRecalculate');
+    const finish = chrome.slice(chrome.indexOf('function finishWithRoute'), chrome.indexOf('useEffect(', chrome.indexOf('function finishWithRoute')));
+    expect(finish).toContain('goToSave.current = true');
+    expect(finish).toContain('collapse()');
+    expect(chrome).toContain('onUseRoute={onUseRoute ? finishWithRoute : undefined}');
+    expect(chrome).toContain('requestAnimationFrame(() => onUseRoute?.())');
+    for (const file of ['src/ui/FootpathMap.tsx', 'src/ui/FootpathMap.web.tsx']) {
+      expect(readFileSync(file, 'utf8')).toContain('onUseRoute={onUseRoute}');
+    }
   });
 });
