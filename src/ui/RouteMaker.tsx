@@ -1305,6 +1305,8 @@ export function RouteMaker({ purpose }: { purpose: 'find' | 'craving' }) {
           onConfirmDraw={craving ? undefined : () => { void confirmDraw(); }}
           onKeepDrawing={craving ? undefined : keepDrawing}
           canKeepDrawing={!craving && fromDraw && plan != null}
+          onUseRoute={scrollToSave}
+          canUseRoute={prompt === 'save'}
           onExitDraw={exitDraw}
           canUndoDraw={pencil.length > 0 || strokes.length > 0 || drawStack.length > 0}
           canClearDraw={drawCloseEnabled({ drawing, hasSketch: pencil.length > 0 || strokes.length > 0, fromDraw })}

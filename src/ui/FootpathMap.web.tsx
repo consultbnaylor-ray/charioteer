@@ -95,6 +95,8 @@ export function FootpathMap({
   onConfirmDraw,
   onKeepDrawing,
   canKeepDrawing = false,
+  onUseRoute,
+  canUseRoute = false,
   onExitDraw,
   canUndoDraw = false,
   canClearDraw = false,
@@ -150,6 +152,9 @@ export function FootpathMap({
   onConfirmDraw?: () => void;
   onKeepDrawing?: () => void;
   canKeepDrawing?: boolean;
+  /** The full-screen green tick once a route is ready: closes the map, then this runs. */
+  onUseRoute?: () => void;
+  canUseRoute?: boolean;
   /** Leaves draw mode and keeps the sketch, when the full-screen map closes. */
   onExitDraw?: () => void;
   canUndoDraw?: boolean;
@@ -270,6 +275,8 @@ export function FootpathMap({
       onConfirmDraw={onConfirmDraw}
       onKeepDrawing={onKeepDrawing}
       canKeepDrawing={canKeepDrawing}
+      onUseRoute={onUseRoute}
+      canUseRoute={canUseRoute}
       onExitDraw={onExitDraw}
       canUndoDraw={canUndoDraw}
       canClearDraw={canClearDraw}

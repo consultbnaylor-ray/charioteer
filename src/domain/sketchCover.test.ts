@@ -143,6 +143,6 @@ describe('Keep drawing wording and wiring', () => {
     expect(maker).toContain('drawReadyToSnap(strokes, pencil, snappedCount, wiped)');
     const chrome = readFileSync(join(__dirname, '../ui/MapChrome.tsx'), 'utf8');
     expect(chrome).toContain('{KEEP_DRAWING}');
-    expect(chrome).toContain('canKeepDrawing && onKeepDrawing && !drawing');
+    expect(chrome).toContain('const showKeepDrawing = canKeepDrawing && onKeepDrawing != null && !drawing');
   });
 });

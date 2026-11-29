@@ -655,6 +655,13 @@ function axisLabelBox(mark: ActivityAxisMark, count: number): { left: number; ri
 }
 
 /** One source. The peak line's own "(Apple Health)" is dropped when the chart caption already names a source. */
+/** Fewer readings than a third of the days, over more than two weeks, with the line chart drawn. */
+export function sparseLineOnly(points: readonly DailyActivityPoint[], span: number, showLine: boolean): boolean {
+  if (!showLine || span <= 14) return false;
+  const filled = points.filter((point) => point.source != null && point.empty !== true).length;
+  return filled * 3 < points.length;
+}
+
 export function activityScaleLine(scale: string | null, note: string | null): string | null {
   const left = scale?.trim() ?? '';
   const right = note?.trim() ?? '';

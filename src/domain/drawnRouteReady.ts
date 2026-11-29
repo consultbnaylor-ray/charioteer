@@ -9,8 +9,33 @@
  * It replaces the older drawn-only line, so there is one wording, not two.
  */
 export const ROUTE_READY_SAVE = 'Route ready. Scroll down to name and save it.';
-/** The same prompt on the full-screen map, where the save card is behind the map. */
-export const ROUTE_READY_FULL_SCREEN = 'Route ready. Close the map, then scroll down to name and save it.';
+/**
+ * The same prompt on the full-screen map, where the save card is behind the map. It points at
+ * the green tick, which closes the map and goes straight to the name and Save button.
+ * NEW WORDING (#171): not yet approved by Ben.
+ */
+export const ROUTE_READY_FULL_SCREEN = 'Route ready. Tap the green tick to name and save it.';
+/** The green tick on the full-screen map once a route is ready. NEW WORDING (#171). */
+export const USE_THIS_ROUTE = 'Use this route';
+/** NEW WORDING (#171). */
+export const USE_THIS_ROUTE_HINT = 'Closes the map and goes to the route name and the Save button.';
+
+/**
+ * The full-screen green tick. Before #171 the only green tick on the map was "Snap to nearest
+ * paths", which only shows while drawing, so once a route had snapped (first time, or after the
+ * rubber and Recalculate) there was nothing on the full-screen map to finish with. This shows the
+ * finishing tick whenever the route is ready to save, and hides it while drawing, while a snap or
+ * route is being made, and while a wiped drawing still needs Recalculate.
+ */
+export function routeTickVisible(input: {
+  expanded: boolean;
+  drawing: boolean;
+  pending: boolean;
+  recalculate: boolean;
+  ready: boolean;
+}): boolean {
+  return input.expanded && input.ready && !input.drawing && !input.pending && !input.recalculate;
+}
 export const ROUTE_READY_SAVE_HINT = 'Scrolls down to the route name and the Save button.';
 /** Kept for the #140 wording check. It is now the shared prompt. */
 export const DRAWN_ROUTE_READY = ROUTE_READY_SAVE;

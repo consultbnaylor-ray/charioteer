@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -12,6 +12,7 @@ import {
   fullScreenPanelMaxHeight,
 } from '@/domain/fullScreenMap';
 import { drawCloseLabel } from '@/domain/drawStroke';
+import { USE_THIS_ROUTE, USE_THIS_ROUTE_HINT, routeTickVisible } from '@/domain/drawnRouteReady';
 import { RUBBER_TIP, RUBBER_TIP_DISMISS, RUBBER_WORD } from '@/domain/rubberTip';
 import { RECALCULATE_HINT, RECALCULATE_ROUTE, RUBBER_LABEL, RUBBER_ON_LABEL, type DrawTool } from '@/domain/drawErase';
 import { MAP_CREDIT, type MapScheme } from '@/domain/outdoorRoute';
@@ -333,6 +334,8 @@ export function MapShell({
   onConfirmDraw,
   onKeepDrawing,
   canKeepDrawing = false,
+  onUseRoute,
+  canUseRoute = false,
   canUndoDraw = false,
   canClearDraw = false,
   canConfirmDraw = false,
@@ -366,6 +369,10 @@ export function MapShell({
   onConfirmDraw?: () => void;
   onKeepDrawing?: () => void;
   canKeepDrawing?: boolean;
+  /** The full-screen green tick: closes the map and goes to the name and Save button. */
+  onUseRoute?: () => void;
+  /** A made route is ready to save. The tick shows only full screen, and not while drawing or snapping. */
+  canUseRoute?: boolean;
   canUndoDraw?: boolean;
   canClearDraw?: boolean;
   canConfirmDraw?: boolean;
@@ -393,6 +400,14 @@ export function MapShell({
   // The pen and the rubber are one choice: only the tool in use is highlighted.
   const penOn = drawing && drawTool !== 'rubber';
   const showRecalculate = canRecalculate && onRecalculate != null;
+  const showUseRoute = onUseRoute != null && routeTickVisible({
+    expanded,
+    drawing,
+    pending: confirmPending,
+    recalculate: showRecalculate,
+    ready: canUseRoute,
+  });
+  const showKeepDrawing = canKeepDrawing && onKeepDrawing != null && !drawing;
   const base = mapLabel?.trim() || 'Map with footpaths';
   const [panelHeight, setPanelHeight] = useState(0);
   const showPanel = expanded && panel != null && panel !== false;
@@ -502,31 +517,75 @@ export function MapShell({
             </Pressable>
           </View>
         ) : null}
-        {canKeepDrawing && onKeepDrawing && !drawing ? (
-          <View pointerEvents={'box-none'} style={{ position: 'absolute', left: 0, right: 0, bottom: (showRecalculate ? 140 : 72) + lift, alignItems: 'center', zIndex: 7 }}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={KEEP_DRAWING}
-              accessibilityHint="Adds to the route already on the map, without losing it."
-              onPress={onKeepDrawing}
-              hitSlop={6}
-              style={{
-                minHeight: 56,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8,
-                paddingHorizontal: 20,
-                borderRadius: 28,
-                backgroundColor: DRAW_TICK_GREEN,
-                borderWidth: 2,
-                borderColor: '#FFFFFF',
-              }}
-            >
-              <Pencil color="#FFFFFF" />
-              <T maxFontSizeMultiplier={1.6} style={{ color: '#FFFFFF', fontSize: 18, lineHeight: 22, fontFamily: theme.font.bodyStrong }}>
-                {KEEP_DRAWING}
-              </T>
-            </Pressable>
+        {showKeepDrawing || showUseRoute ? (
+          <View
+            pointerEvents={'box-none'}
+            style={{
+              position: 'absolute',
+              left: 8,
+              right: 8,
+              bottom: (showRecalculate ? 140 : 72) + lift,
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              gap: 10,
+              zIndex: 7,
+            }}
+          >
+            {showKeepDrawing ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={KEEP_DRAWING}
+                accessibilityHint="Adds to the route already on the map, without losing it."
+                onPress={onKeepDrawing}
+                hitSlop={6}
+                style={{
+                  minHeight: 56,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  paddingHorizontal: 20,
+                  borderRadius: 28,
+                  // Beside the green tick, Keep drawing steps back so the tick is the clear finish.
+                  backgroundColor: showUseRoute ? '#FFFFFF' : DRAW_TICK_GREEN,
+                  borderWidth: 2,
+                  borderColor: showUseRoute ? DRAW_TICK_GREEN : '#FFFFFF',
+                }}
+              >
+                <Pencil color={showUseRoute ? DRAW_TICK_GREEN : '#FFFFFF'} />
+                <T
+                  maxFontSizeMultiplier={1.6}
+                  style={{ color: showUseRoute ? DRAW_TICK_GREEN : '#FFFFFF', fontSize: 18, lineHeight: 22, fontFamily: theme.font.bodyStrong }}
+                >
+                  {KEEP_DRAWING}
+                </T>
+              </Pressable>
+            ) : null}
+            {showUseRoute ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={USE_THIS_ROUTE}
+                accessibilityHint={USE_THIS_ROUTE_HINT}
+                onPress={onUseRoute}
+                hitSlop={6}
+                style={{
+                  minHeight: 56,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  paddingHorizontal: 20,
+                  borderRadius: 28,
+                  backgroundColor: DRAW_TICK_GREEN,
+                  borderWidth: 2,
+                  borderColor: '#FFFFFF',
+                }}
+              >
+                <TickIcon />
+                <T maxFontSizeMultiplier={1.6} style={{ color: '#FFFFFF', fontSize: 18, lineHeight: 22, fontFamily: theme.font.bodyStrong }}>
+                  {USE_THIS_ROUTE}
+                </T>
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
         {drawing && canConfirmDraw && onConfirmDraw && !showRecalculate ? (
@@ -613,6 +672,8 @@ export function MapFrame({
   onConfirmDraw,
   onKeepDrawing,
   canKeepDrawing = false,
+  onUseRoute,
+  canUseRoute = false,
   onExitDraw,
   canUndoDraw,
   canClearDraw,
@@ -647,6 +708,9 @@ export function MapFrame({
   onConfirmDraw?: () => void;
   onKeepDrawing?: () => void;
   canKeepDrawing?: boolean;
+  /** Called once the full-screen map has closed after the green tick, to go to the save card. */
+  onUseRoute?: () => void;
+  canUseRoute?: boolean;
   /** Leaves draw mode and keeps the sketch. Called when the full-screen map closes. */
   onExitDraw?: () => void;
   canUndoDraw?: boolean;
@@ -670,10 +734,17 @@ export function MapFrame({
   const fullHeight = fullScreenMapHeight(window.height, insets.top, insets.bottom);
   const modalVisible = fullScreenModalVisible(phase);
   const showNativeMap = fullScreenShowsNativeMap(phase);
+  // Set by the green tick so the page goes to the save card once the inline map is back.
+  const goToSave = useRef(false);
   function collapse() {
     // The inline map's page would stay locked if draw mode carried on after closing.
     if (drawing) onExitDraw?.();
     setPhase((current) => nextFullScreenPhase(current, 'unmount-map'));
+  }
+  function finishWithRoute() {
+    // Closes at once; no reload. The scroll waits for the page to be showing again.
+    goToSave.current = true;
+    collapse();
   }
   useEffect(() => {
     if (phase !== 'opening' && phase !== 'closing') return undefined;
@@ -684,9 +755,14 @@ export function MapFrame({
       }
       setPhase((current) => nextFullScreenPhase(current, 'hide-modal'));
       onRestore();
+      if (goToSave.current) {
+        goToSave.current = false;
+        // One more frame so the page has its layout back before it is measured.
+        requestAnimationFrame(() => onUseRoute?.());
+      }
     });
     return () => cancelAnimationFrame(frame);
-  }, [phase, onRestore]);
+  }, [phase, onRestore, onUseRoute]);
   const shell = (expanded: boolean, viewHeight: number, mountMap: boolean, panel: ReactNode = null) => (
     <MapShell
       here={here}
@@ -708,6 +784,8 @@ export function MapFrame({
       onConfirmDraw={onConfirmDraw}
       onKeepDrawing={onKeepDrawing}
       canKeepDrawing={canKeepDrawing}
+      onUseRoute={onUseRoute ? finishWithRoute : undefined}
+      canUseRoute={canUseRoute}
       canUndoDraw={canUndoDraw}
       canClearDraw={canClearDraw}
       canConfirmDraw={canConfirmDraw}
