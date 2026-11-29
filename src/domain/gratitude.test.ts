@@ -331,7 +331,7 @@ describe('gratitude diary wiring', () => {
     expect(diary.indexOf('dismissSheetBeforePhotoPicker(Platform.OS)')).toBeGreaterThan(-1);
     expect(diary.indexOf('pickProgressPhoto(source)')).toBeGreaterThan(diary.indexOf('dismissSheetBeforePhotoPicker(Platform.OS)'));
     expect(diary).toContain('label="Share on profile"');
-    expect(diary).toContain('label="Include photo"');
+    expect(diary).toContain("label={gratitudePhotoShareLabel(index, entry.photos.length)}");
     expect(diary).toContain("toggleShareId(sharing, 'gratitudeIds'");
     expect(diary).toContain("toggleShareId(sharing, 'gratitudePhotoIds'");
     expect(diary).toContain('Saving photo…');
