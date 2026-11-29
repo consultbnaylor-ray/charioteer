@@ -7,3 +7,6 @@ export function backgroundModesForBuild(
   modes: readonly string[],
   gatePassed: boolean,
 ): string[];
+export const SPOKEN_LOCATION_PHRASE: string;
+export const SILENT_LOCATION_PHRASE: string;
+export function locationPurposeForBuild<T>(profile: string | undefined, text: T, gatePassed: boolean): T;

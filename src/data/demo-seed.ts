@@ -161,8 +161,83 @@ function demoHealth(now: Date): HealthSample[] {
     sample('weight_kg', 74.6, 'kg', 7),
     sample('weight_kg', 74.8, 'kg', 14),
   );
+  rows.push(...demoHealthHistory(now, sample));
   return rows;
 }
+
+/** A small repeatable wobble, so the sample history is the same on every run. */
+function wobble(day: number, salt: number): number {
+  const x = Math.sin(day * 12.9898 + salt * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/**
+ * About 90 days of history behind the last fortnight, for the 30, 60 and 90 day charts in screenshots.
+ * Steps and sleep improve towards today, resting heart rate eases down and VO2 max creeps up,
+ * the way the first weeks off alcohol often look. Days already in the fortnight are left alone.
+ */
+function demoHealthHistory(
+  now: Date,
+  sample: (kind: HealthSample['kind'], value: number, unit: string, daysAgo: number) => HealthSample,
+): HealthSample[] {
+  void now;
+  const rows: HealthSample[] = [];
+  const restingDone = new Set([0, 1, 3, 55, 62]);
+  const hrvDone = new Set([0, 1, 2, 4, 6]);
+  for (let day = 14; day < 90; day += 1) {
+    const age = day / 89;
+    rows.push(sample('steps', Math.round(7600 - 2600 * age + 1800 * wobble(day, 1)), 'steps', day));
+    rows.push(sample('sleep_hours', Math.round((6.9 - 0.9 * age + 0.8 * wobble(day, 2)) * 10) / 10, 'h', day));
+  }
+  for (let day = 2; day < 90; day += 1) {
+    const age = day / 89;
+    if (!restingDone.has(day)) rows.push(sample('resting_heart_rate', Math.round(61 + 9 * age + 3 * wobble(day, 3)), 'bpm', day));
+    if (!hrvDone.has(day) && day > 6) rows.push(sample('hrv_sdnn', Math.round(47 - 12 * age + 6 * wobble(day, 4)), 'ms', day));
+  }
+  for (let day = 28; day < 90; day += 7) rows.push(sample('vo2_max', Math.round((40 - 2.5 * ((day - 28) / 61)) * 10) / 10, 'ml/kg/min', day));
+  for (let day = 21; day < 90; day += 7) rows.push(sample('weight_kg', Math.round((74.8 + 2.6 * ((day - 14) / 75)) * 10) / 10, 'kg', day));
+  for (let day = 9; day < 90; day += 1) {
+    if (day % 7 === 1 || day % 7 === 4) rows.push(sample('workout_minutes', 25 + Math.round(20 * wobble(day, 5)), 'min', day));
+    if (day % 14 === 6) rows.push(sample('walking_heart_rate', Math.round(98 + 8 * (day / 89)), 'bpm', day));
+  }
+  return rows;
+}
+
+/** One Garmin run with a GPS track, so Workout History and the route map have something to show. */
+export const DEMO_GARMIN_RUN_ID = 'demo-garmin-run-1';
+
+/**
+ * The sample Garmin readings: connected, with one recorded run two days ago.
+ * Everything else stays empty, so the Apple Health sample data still drives the charts.
+ */
+export function demoGarminReadings(now = new Date()): import('../../supabase/functions/_shared/garmin').GarminReadings {
+  const started = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 2, 7, 40, 0);
+  return {
+    connected: true,
+    connectedAt: new Date(now.getTime() - 30 * 86_400_000).toISOString(),
+    dailies: [],
+    activities: [{
+      summaryId: DEMO_GARMIN_RUN_ID,
+      activityType: 'RUNNING',
+      activityName: 'Morning run',
+      startedAt: started.toISOString(),
+      durationSeconds: 31 * 60 + 20,
+      averageHeartRateBpm: 148,
+      trainingEffect: 3.1,
+      anaerobicEffect: 1.2,
+    }],
+    sleep: [],
+    userMetrics: [],
+    respiration: [],
+    pulseOx: [],
+    hrv: [],
+    needsPermissions: false,
+    missingPermissions: [],
+    lastPushAt: new Date(now.getTime() - 3 * 3_600_000).toISOString(),
+    historyRefusedAt: null,
+  };
+}
+
 
 function profile(
   id: string,
@@ -298,6 +373,25 @@ function alexVision(userId: string): VisionItem[] {
   ];
 }
 
+/** Three more weeks of check-ins, so Recent check-ins has older weeks behind See more. */
+function olderCheckIns(ago: (hours: number) => string): CheckIn[] {
+  const notes = ['Gym before work.', '', 'Busy day, early night.', 'Long walk with my sister.', '', 'Cooked a proper dinner.', 'Tired but steady.', ''];
+  const rows: CheckIn[] = [];
+  for (let day = 6; day <= 26; day += 1) {
+    if (day % 5 === 3) continue;
+    const mood = Math.min(10, Math.max(3, Math.round(5 + 3 * (1 - day / 26) + 2 * (wobble(day, 7) - 0.5)))) as CheckIn['mood'];
+    rows.push({
+      id: `c6c6c6c6-c6c6-4c6c-8c6c-${day.toString(16).padStart(12, '0')}`,
+      mood,
+      sleepHours: Math.round((6 + 1.5 * (1 - day / 26) + wobble(day, 8)) * 2) / 2,
+      craving: Math.min(9, Math.max(0, Math.round(2 + 5 * (day / 26) + 2 * (wobble(day, 9) - 0.5)))),
+      note: notes[day % notes.length],
+      createdAt: ago(day * 24 - 4),
+    });
+  }
+  return rows;
+}
+
 export function createDemoDb(now = new Date()): DemoDb {
   const started = new Date(now.getTime() - (47 * 24 + 6) * 60 * 60 * 1000).toISOString();
   const ago = (hours: number) => new Date(now.getTime() - hours * 60 * 60 * 1000).toISOString();
@@ -314,6 +408,7 @@ export function createDemoDb(now = new Date()): DemoDb {
     { id: 'c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c3', mood: 4, sleepHours: 5, craving: 8, note: 'The urge was loud after work. I stayed in.', createdAt: ago(68) },
     { id: 'c4c4c4c4-c4c4-4c4c-8c4c-c4c4c4c4c4c4', mood: 8, sleepHours: 8, craving: 1, note: 'Slept properly for once.', createdAt: ago(92) },
     { id: 'c5c5c5c5-c5c5-4c5c-8c5c-c5c5c5c5c5c5', mood: 6, sleepHours: 7, craving: 3, note: '', createdAt: ago(116) },
+    ...olderCheckIns(ago),
   ];
 
   const health = demoHealth(now);

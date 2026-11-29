@@ -109,11 +109,12 @@ if (existsSync(speechPath) && existsSync(sheetPath) && existsSync(reviewPath)) {
     process.exit(1);
   }
   if (storeTarget && !gatePassed) {
-    console.error('Store profile target: speech stays off and the audio background mode is omitted until APP_STORE_SPEECH_DUCK_GATE_PASSED is true. EXPO_PUBLIC_BUILD_PROFILE is ' + profile + '.');
-    process.exit(1);
+    // The store archive ships without speech: no spoken choice, no audio background mode,
+    // and a location purpose that does not mention spoken updates (see app.config.ts).
+    console.log('Store profile target: speech is off, the spoken choice is hidden, the audio background mode is omitted and the location purpose does not mention spoken updates. EXPO_PUBLIC_BUILD_PROFILE is ' + profile + '.');
   }
   if (!gatePassed) {
-    console.log('NOTE: App Store submission is blocked until a real phone passes the speech ducking test. EXPO_PUBLIC_BUILD_PROFILE=testflight keeps speech and the audio background mode. A missing or unknown profile exits 1 and behaves as the store profile. A store profile exits 1 while the gate is false.');
+    console.log('NOTE: Speech in an App Store build is blocked until a real phone passes the speech ducking test. EXPO_PUBLIC_BUILD_PROFILE=testflight keeps speech and the audio background mode. A missing or unknown profile exits 1. A store profile builds without speech while the gate is false.');
   }
 }
 

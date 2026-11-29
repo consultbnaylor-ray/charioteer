@@ -24,17 +24,21 @@ import {
   orderedPlanIds,
   paywallEnabled,
   paywallOpeningNote,
-  planOfferLine,
+  planPriceLine,
+  PRICES_LOADING_NOTE,
   purchaseOutcome,
-  renewalDisclosure,
+  selectedPlanDisclosure,
   storeKitJwsFromPurchase,
+  storeSavingLine,
+  TIER_SUMMARY,
+  tierAllowanceLines,
   trialButtonLabel,
-  yearlySavingLabel,
 } from '@/domain/subscription';
-import { tierIncludedLine } from '@/domain/tierLimits';
+import { TIER_LIMITS } from '@/domain/tierLimits';
+import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
 import { restoreSubscription } from '@/ui/restorePurchases';
 import { rememberEntitlement } from '@/ui/useEntitlement';
-import { stroke, useAppTheme } from '@/ui/theme';
+import { useAppTheme } from '@/ui/theme';
 import { Button, Card, ErrorNote, Field, Screen, T } from '@/ui/ui';
 
 type StorePlan = {
@@ -85,6 +89,70 @@ function planName(id: string): string {
   if (id === PRO_PRODUCT_ID) return PRO_DISPLAY_NAME;
   if (id === UNLIMITED_PRODUCT_ID) return UNLIMITED_DISPLAY_NAME;
   return 'Subscription';
+}
+
+/** One plan inside a tier card. The selected one has the accent edge, a filled marker and the word Selected. */
+function PlanOption({
+  name,
+  price,
+  trial,
+  badge,
+  extra,
+  chosen,
+  onPress,
+}: {
+  name: string;
+  price: string;
+  trial: boolean;
+  badge: string | null;
+  extra: string | null;
+  chosen: boolean;
+  onPress: () => void;
+}) {
+  const theme = useAppTheme();
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ selected: chosen, checked: chosen }}
+      accessibilityLabel={`${name}, ${price}${trial ? ', 1-week free trial' : ''}${chosen ? ', selected' : ''}`}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        alignSelf: 'stretch',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 14,
+        minHeight: 64,
+        paddingVertical: 14,
+        paddingHorizontal: 16,
+        borderRadius: 12,
+        borderWidth: chosen ? 2.5 : 1,
+        borderColor: chosen ? theme.colors.accent : theme.colors.line,
+        backgroundColor: theme.colors.surface,
+        opacity: pressed ? 0.86 : 1,
+      })}
+    >
+      <View
+        style={{
+          width: 22,
+          height: 22,
+          borderRadius: 11,
+          borderWidth: 2,
+          borderColor: chosen ? theme.colors.accent : theme.colors.muted,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {chosen ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: theme.colors.accent }} /> : null}
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        {badge ? <T variant="label">{badge}</T> : null}
+        <T style={{ fontFamily: theme.font.bodyStrong }}>{name}</T>
+        <T>{trial ? `1-week free trial, then ${price}` : price}</T>
+        {extra ? <T variant="muted">{extra}</T> : null}
+      </View>
+      {chosen ? <T variant="label">Selected</T> : null}
+    </Pressable>
+  );
 }
 
 export default function PaywallScreen() {
@@ -178,10 +246,11 @@ export default function PaywallScreen() {
   const yearly = plans.find((plan) => plan.id === YEARLY_PRODUCT_ID) ?? null;
   const monthly = plans.find((plan) => plan.id === MONTHLY_PRODUCT_ID) ?? null;
   const saving = yearly && monthly
-    ? yearlySavingLabel({
+    ? storeSavingLine({
       yearlyAmount: yearly.amount,
       monthlyAmount: monthly.amount,
-      currency: yearly.currency ?? monthly.currency,
+      monthlyDisplayPrice: monthly.displayPrice,
+      currency: monthly.currency ?? yearly.currency,
     })
     : null;
 
@@ -235,47 +304,56 @@ export default function PaywallScreen() {
   }
 
   const freeTrial = selected?.paymentMode === 'free-trial';
+  const selectedName = selected ? planName(selected.id) : null;
 
   return (
-    <Screen eyebrow="Subscription" title="Charioteer" intro="A subscription keeps these available.">
+    <Screen eyebrow="Subscription" title="Charioteer" intro="Pick a plan. Every plan has the full app; they differ in how much the AI coach can do each day.">
       <Card>
+        <ChartSectionHeading>What you get</ChartSectionHeading>
         {SUBSCRIPTION_BENEFITS.map((benefit) => <T key={benefit}>{benefit}</T>)}
         {phase === 'loading' ? <T variant="muted">Loading the subscription.</T> : null}
-        <View style={{ gap: 14, alignSelf: 'stretch' }}>
-          {([
-            ['Standard', 'standard', [YEARLY_PRODUCT_ID, MONTHLY_PRODUCT_ID]],
-            ['Pro', 'pro', [PRO_PRODUCT_ID]],
-            ['Max', 'max', [UNLIMITED_PRODUCT_ID]],
-          ] as const).map(([title, tier, ids]) => {
-            const section = ids.map((id) => plans.find((plan) => plan.id === id)).filter((plan): plan is StorePlan => plan != null);
-            if (!section.length) return null;
-            return (
-              <View key={tier} style={{ gap: 10, alignSelf: 'stretch' }}>
-                <T variant="label">{title}</T>
-                <T variant="muted">{tierIncludedLine(tier)}</T>
-                {section.map((plan) => {
-                  const chosen = plan.id === selected?.id;
-                  const trial = plan.paymentMode === 'free-trial';
-                  return (
-                    <Card
-                      key={plan.id}
-                      featured={chosen}
-                      accessibilityLabel={planName(plan.id)}
-                      onPress={() => setSelectedId(plan.id)}
-                      style={{ alignSelf: 'stretch', borderWidth: chosen ? stroke.featured : stroke.card, borderColor: chosen ? theme.colors.accent : theme.colors.line }}
-                    >
-                      {plan.id === YEARLY_PRODUCT_ID ? <T variant="label">Best value</T> : null}
-                      <T style={{ fontFamily: theme.font.bodyStrong }}>{planName(plan.id)}</T>
-                      <T>{planOfferLine(plan.displayPrice, plan.periodUnit, trial)}</T>
-                      {plan.id === YEARLY_PRODUCT_ID && saving ? <T variant="muted">{saving}</T> : null}
-                    </Card>
-                  );
-                })}
-              </View>
-            );
-          })}
-        </View>
-        {selected ? <T variant="muted">{renewalDisclosure(selected.displayPrice, selected.periodUnit, freeTrial)}</T> : null}
+        {phase !== 'loading' && !plans.length ? <T variant="muted">{PRICES_LOADING_NOTE}</T> : null}
+      </Card>
+      {([
+        ['Standard', 'standard', [YEARLY_PRODUCT_ID, MONTHLY_PRODUCT_ID]],
+        ['Pro', 'pro', [PRO_PRODUCT_ID]],
+        ['Max', 'max', [UNLIMITED_PRODUCT_ID]],
+      ] as const).map(([title, tier, ids]) => {
+        const section = ids.map((id) => plans.find((plan) => plan.id === id)).filter((plan): plan is StorePlan => plan != null);
+        if (!section.length && plans.length) return null;
+        return (
+          <Card key={tier}>
+            <ChartSectionHeading>{title}</ChartSectionHeading>
+            <T variant="muted">{TIER_SUMMARY[tier]}</T>
+            <View style={{ gap: 4, alignSelf: 'stretch' }}>
+              {tierAllowanceLines(TIER_LIMITS[tier]).map((line) => <T key={line}>{line}</T>)}
+            </View>
+            {section.map((plan) => (
+              <PlanOption
+                key={plan.id}
+                name={planName(plan.id)}
+                price={planPriceLine(plan.displayPrice, plan.periodUnit)}
+                trial={plan.paymentMode === 'free-trial'}
+                badge={plan.id === YEARLY_PRODUCT_ID ? 'Best value' : null}
+                extra={plan.id === YEARLY_PRODUCT_ID ? saving : null}
+                chosen={plan.id === selected?.id}
+                onPress={() => setSelectedId(plan.id)}
+              />
+            ))}
+          </Card>
+        );
+      })}
+      <Card>
+        <ChartSectionHeading>Your plan</ChartSectionHeading>
+        {selected && selectedName ? (
+          <>
+            <T style={{ fontFamily: theme.font.bodyStrong }}>{selectedName}</T>
+            <T>{planPriceLine(selected.displayPrice, selected.periodUnit)}</T>
+            <T variant="muted">
+              {selectedPlanDisclosure({ planName: selectedName, displayPrice: selected.displayPrice, periodUnit: selected.periodUnit, freeTrial })}
+            </T>
+          </>
+        ) : null}
         {note ? <T variant="muted">{note}</T> : null}
         <Button
           label={trialButtonLabel(selected?.paymentMode)}
@@ -292,18 +370,20 @@ export default function PaywallScreen() {
           disabled={Platform.OS !== 'ios' || phase === 'purchasing' || phase === 'restoring'}
           onPress={() => void restore()}
         />
+        <View style={{ gap: 8, alignSelf: 'stretch' }}>
+          <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(TERMS_URL)}>
+            <T style={{ textDecorationLine: 'underline' }}>Terms of Use</T>
+          </Pressable>
+          <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}>
+            <T style={{ textDecorationLine: 'underline' }}>Privacy Policy</T>
+          </Pressable>
+          <Pressable accessibilityRole="link" onPress={() => router.push('/help' as never)}>
+            <T style={{ textDecorationLine: 'underline' }}>Help and crisis lines</T>
+          </Pressable>
+        </View>
       </Card>
-      <View style={{ gap: 8 }}>
-        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(TERMS_URL)}>
-          <T style={{ textDecorationLine: 'underline' }}>Terms</T>
-        </Pressable>
-        <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}>
-          <T style={{ textDecorationLine: 'underline' }}>Privacy Policy</T>
-        </Pressable>
-        <Pressable accessibilityRole="link" onPress={() => router.push('/help' as never)}>
-          <T style={{ textDecorationLine: 'underline' }}>Help and crisis lines</T>
-        </Pressable>
-      </View>
+      <Card>
+        <ChartSectionHeading>Account</ChartSectionHeading>
       <Field label="Type DELETE to remove the account" value={confirm} onChangeText={setConfirm} />
       <Button
         label="Delete account and data"
@@ -319,6 +399,7 @@ export default function PaywallScreen() {
         }}
       />
       <Button label="Sign out" tone="quiet" onPress={() => void repo.signOut().catch((err: unknown) => setError(shownError(err, 'Could not sign out.')))} />
+      </Card>
       <ErrorNote>{error}</ErrorNote>
     </Screen>
   );

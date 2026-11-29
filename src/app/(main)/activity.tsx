@@ -4,7 +4,7 @@ import { Platform, Switch, useWindowDimensions, View } from 'react-native';
 
 import { clearMadeRoute, copyMadeRoute, guideAsRoutes, madeRouteToken, takeMadeRoute, type MadeRouteGuide } from '@/activity/madeRouteGuide';
 import { claimLive, releaseLive } from '@/activity/oneSession';
-import { speakIfGated, stopSpeaking } from '@/activity/speakLine';
+import { speakIfGated, stopSpeaking, TESTFLIGHT_SPEECH_ON } from '@/activity/speakLine';
 import { readActivityUpdates, type ActivityUpdateChoice } from '@/activity/updateDefaults';
 import { saveActivitySummary, deleteActivitySummary } from '@/activity/summaries';
 import { dropFinishOnLeave, noteFinishSaved, readFinishHold, setFinishHold } from '@/activity/finishHold';
@@ -429,7 +429,7 @@ function ActivityScreen() {
       if (gone) return;
       setUpdatesOn(choice.enabled);
       setIntervalMin(choice.intervalMin);
-      setSpoken(choice.spoken);
+      setSpoken(choice.spoken && TESTFLIGHT_SPEECH_ON);
     }).catch(() => undefined);
     return () => {
       gone = true;
@@ -502,7 +502,7 @@ function ActivityScreen() {
       track: [],
       splits: [],
       intervalMin: updatesOn ? intervalMin : 0,
-      spoken: updatesOn ? spoken : false,
+      spoken: updatesOn && TESTFLIGHT_SPEECH_ON ? spoken : false,
       movingMs: 0,
       distanceM: 0,
       anchor: null,
@@ -827,13 +827,17 @@ function ActivityScreen() {
             ] as const).map(([value, label]) => (
               <Choice key={label} label={label} selected={intervalMin === value} onPress={() => setIntervalMin(value)} />
             ))}
-            <Choice label="Spoken and on screen" selected={spoken} onPress={() => setSpoken(true)} />
-            <Choice label="On screen only" selected={!spoken} onPress={() => setSpoken(false)} />
+            {TESTFLIGHT_SPEECH_ON ? (
+              <>
+                <Choice label="Spoken and on screen" selected={spoken} onPress={() => setSpoken(true)} />
+                <Choice label="On screen only" selected={!spoken} onPress={() => setSpoken(false)} />
+              </>
+            ) : null}
           </>
         ) : <T variant="muted">Off for this outing. The default on You stays as it is.</T>}
         <T variant="muted">The lines are written on this phone. Pace and time are filled in here. Nothing is sent.</T>
-        {updatesOn && spoken ? <T variant="muted">{AUDIO_DUCK_LINE}</T> : null}
-        {updatesOn && spoken ? <T variant="muted">{SPEECH_GATE_NOTE}</T> : null}
+        {updatesOn && spoken && TESTFLIGHT_SPEECH_ON ? <T variant="muted">{AUDIO_DUCK_LINE}</T> : null}
+        {updatesOn && spoken && TESTFLIGHT_SPEECH_ON ? <T variant="muted">{SPEECH_GATE_NOTE}</T> : null}
       </Card>
       <Card>
         <T>{beforeStartLine()}</T>
