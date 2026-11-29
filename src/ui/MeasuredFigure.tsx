@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import type { HealthFigure, MeasureBars, MeasureRing, MeasureSplit, MeasureZone } from '@/domain/measureFigures';
 import type { StatIcon } from '@/domain/statIcons';
+import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
 import { CompareBars, ProgressRing, RangeTrack } from '@/ui/DistanceCharts';
 import { IconLabel } from '@/ui/statIcons';
 import { statsToneColors } from '@/ui/statsPalette';
@@ -9,11 +10,15 @@ import { useAppTheme } from '@/ui/theme';
 import { T } from '@/ui/ui';
 
 /** Ring, note, and the plain-words line. The same arrangement as Energy today. */
-export function MeasureRingView({ label, ring, detail, icon }: { label: string; ring: MeasureRing; detail?: string; icon?: StatIcon }) {
+export function MeasureRingView({ label, ring, detail, icon, divider = false }: { label: string; ring: MeasureRing; detail?: string; icon?: StatIcon; divider?: boolean }) {
   const caption = detail ? `${ring.centre} ${ring.unit}. ${ring.status}. ${detail}` : undefined;
   return (
     <View style={{ alignItems: 'center', gap: 4, alignSelf: 'stretch' }}>
-      {icon ? <IconLabel name={icon}>{label}</IconLabel> : <T variant="label">{label}</T>}
+      {icon ? <IconLabel name={icon}>{label}</IconLabel> : (
+        <View style={{ alignSelf: 'stretch' }}>
+          <ChartSectionHeading divider={divider}>{label}</ChartSectionHeading>
+        </View>
+      )}
       <ProgressRing
         centre={ring.centre}
         unit={ring.unit}
@@ -33,10 +38,10 @@ export function MeasureRingView({ label, ring, detail, icon }: { label: string; 
 }
 
 /** Labelled horizontal bars. The value sits in the label, then one sentence. */
-export function MeasureBarsView({ label, bars }: { label?: string; bars: MeasureBars }) {
+export function MeasureBarsView({ label, bars, divider = false }: { label?: string; bars: MeasureBars; divider?: boolean }) {
   return (
     <View accessibilityLabel={bars.caption} style={{ gap: 8, alignSelf: 'stretch' }}>
-      {label && bars.bars.length > 0 ? <T variant="label">{label}</T> : null}
+      {label && bars.bars.length > 0 ? <ChartSectionHeading divider={divider}>{label}</ChartSectionHeading> : null}
       {bars.bars.length > 0 ? <CompareBars layout="row" max={bars.max} bars={bars.bars} /> : null}
       <T variant="muted">{bars.caption}</T>
     </View>
@@ -62,7 +67,7 @@ export function MeasureZoneView({ zone }: { zone: MeasureZone }) {
 }
 
 /** Two parts of one total, with a word on each side and one sentence under it. */
-export function MeasureSplitView({ label, split }: { label: string; split: MeasureSplit }) {
+export function MeasureSplitView({ label, split, divider = false }: { label: string; split: MeasureSplit; divider?: boolean }) {
   const theme = useAppTheme();
   const colors = statsToneColors(theme.scheme);
   const total = split.left + split.right;
@@ -71,7 +76,7 @@ export function MeasureSplitView({ label, split }: { label: string; split: Measu
   const spoken = split.caption || `${split.leftLabel}. ${split.rightLabel}`;
   return (
     <View accessibilityLabel={spoken} style={{ gap: 8, alignSelf: 'stretch' }}>
-      <T variant="label">{label}</T>
+      <ChartSectionHeading divider={divider}>{label}</ChartSectionHeading>
       <View style={{ height: 16, borderRadius: 8, backgroundColor: theme.colors.line, overflow: 'hidden', flexDirection: 'row' }}>
         {total > 0 ? (
           <>

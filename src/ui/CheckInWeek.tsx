@@ -21,6 +21,7 @@ import { moodCravingBars, moodFigure } from '@/domain/measureFigures';
 import { periodHeading, periodPhrase } from '@/domain/statWindow';
 import type { WorkoutHistoryPeriod } from '@/domain/workoutHistoryCharts';
 import { useStatPeriod } from '@/health/useStatPeriod';
+import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
 import { MeasureBarsView, MeasureRingView, MeasureSplitView } from '@/ui/MeasuredFigure';
 import { MoreInfo } from '@/ui/MoreInfo';
 import { ReadingChart } from '@/ui/ReadingChart';
@@ -76,9 +77,9 @@ export function CheckInWeek({
       <MeasureSplitView label={splitLabel} split={checkInLoggedSplit(logged, span)} />
       {latest?.mood != null ? (
         <>
-          <MeasureRingView label="Mood" ring={moodFigure(latest.mood)} />
+          <MeasureRingView label="Mood" ring={moodFigure(latest.mood)} divider />
           {latest.craving != null ? (
-            <MeasureBarsView label="Mood and craving" bars={moodCravingBars(latest.mood, latest.craving)} />
+            <MeasureBarsView label="Mood and craving" divider bars={moodCravingBars(latest.mood, latest.craving)} />
           ) : null}
         </>
       ) : null}
@@ -170,8 +171,8 @@ function Series({
     previous: previous ? previous.map((day) => ({ day: day.day, value: pick(day) })) : null,
   });
   return (
-    <View accessibilityLabel={`${label} chart`} style={{ gap: 6 }}>
-      <T variant="label">{label}</T>
+    <View accessibilityLabel={`${label} chart`} style={{ gap: 8 }}>
+      <ChartSectionHeading divider>{label}</ChartSectionHeading>
       {average ? <T variant="muted">{average}</T> : null}
       {start && end ? (
         <ReadingChart

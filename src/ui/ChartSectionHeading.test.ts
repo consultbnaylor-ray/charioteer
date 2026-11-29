@@ -37,4 +37,30 @@ describe('chart section headings', () => {
     expect(traces).toContain('<ChartSectionHeading>{title}</ChartSectionHeading>');
     expect(traces).not.toContain('<T variant="label">{title}</T>');
   });
+
+  it('uses the shared heading with a divider above Check-in, Nutrition and Health graphs', () => {
+    const heading = readFileSync('src/ui/ChartSectionHeading.tsx', 'utf8');
+    const figures = readFileSync('src/ui/MeasuredFigure.tsx', 'utf8');
+    const checkIn = readFileSync('src/ui/CheckInWeek.tsx', 'utf8');
+    const nutrition = readFileSync('src/ui/NutritionCharts.tsx', 'utf8');
+    const health = readFileSync('src/ui/HealthBoard.tsx', 'utf8');
+
+    expect(heading).toContain('borderTopWidth: 1');
+    expect(heading).toContain('borderTopColor: theme.colors.line');
+    expect(heading).toContain('paddingTop: 20');
+
+    expect(figures).not.toContain('<T variant="label">{label}</T>');
+    expect(figures).toContain('<ChartSectionHeading divider={divider}>{label}</ChartSectionHeading>');
+
+    expect(checkIn).toContain('<ChartSectionHeading divider>{label}</ChartSectionHeading>');
+    expect(checkIn).toContain('<MeasureRingView label="Mood" ring={moodFigure(latest.mood)} divider />');
+    expect(checkIn).toContain('<MeasureBarsView label="Mood and craving" divider');
+
+    expect(nutrition).toContain('<ChartSectionHeading divider>Protein, carbohydrate and fat</ChartSectionHeading>');
+    expect(nutrition).toContain('<ChartSectionHeading divider>{title}</ChartSectionHeading>');
+    expect(nutrition).toContain('<ChartSectionHeading compact>{label}</ChartSectionHeading>');
+
+    expect(health).toContain('<ChartSectionHeading divider>Waist</ChartSectionHeading>');
+    expect(health).toContain('<ChartSectionHeading divider={measurements != null}>{label}</ChartSectionHeading>');
+  });
 });

@@ -37,6 +37,7 @@ import {
 import { healthFigure } from '@/domain/measureFigures';
 import { periodDayCount } from '@/domain/statWindow';
 import { useStatPeriod } from '@/health/useStatPeriod';
+import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
 import { ReadingChart } from '@/ui/ReadingChart';
 import { DateField } from '@/ui/DateField';
 import { GuidanceRange } from '@/ui/GuidanceRange';
@@ -276,7 +277,7 @@ function MetricCard({
   return (
     <Card>
       {measurements}
-      <T variant="label">{label}</T>
+      <ChartSectionHeading divider={measurements != null}>{label}</ChartSectionHeading>
       {latest ? (
         <T>
           {`Latest ${formatHealthValue(kind, latest.value)}`}
@@ -452,8 +453,8 @@ function WaistHistory({
 }) {
   const history = waistWindow(rows, today, windowDays);
   return (
-    <View style={{ gap: 4 }}>
-      <T variant="label">Waist</T>
+    <View style={{ gap: 8 }}>
+      <ChartSectionHeading divider>Waist</ChartSectionHeading>
       {history.points.length === 0 ? (
         <T variant="muted">{`No waist readings in the last ${windowDays} days.`}</T>
       ) : (
