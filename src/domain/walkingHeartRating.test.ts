@@ -35,9 +35,9 @@ describe('walking heart rate rating', () => {
   it('rates a low heart rate Good when resting heart rate and VO2 max are strong', () => {
     const rated = rateWalkingHeart(71, { ...fit, vo2: 50, restingHr: 48 });
     expect(rated.label).toBe('Good');
-    expect(rated.where).toContain('Rated Good from the latest reading, 71 bpm, because your resting heart rate and VO2 max are strong.');
-    expect(rated.where).toContain('A low walking heart rate usually means an efficient heart.');
-    expect(rated.where).toContain('Below the moderate zone');
+    expect(rated.where).toContain('Rated Good from the latest reading, 71 bpm. Your resting heart rate (48 bpm) and VO2 max (50) are strong, which points to a fit heart, so a low walking heart rate fits that.');
+    expect(rated.where).toContain('That is below the moderate exercise zone of 114 to 136 bpm, which is normal for everyday walking.');
+    expect(rated.where).not.toContain('Below the moderate zone.');
     expect(rated.where).toContain('This is an approximation.');
     expect(rated.where).toContain('Not medical advice.');
     expect(rated.factors).toEqual(['resting heart rate', 'VO2 max']);
@@ -48,7 +48,7 @@ describe('walking heart rate rating', () => {
     const rated = rateWalkingHeart(71, { ...fit, vo2: 50, restingHr: 48, stepsPerDay: 9000, windowDays: 7 });
     expect(rated.label).toBe('Excellent');
     expect(rated.where).toContain('Rated Excellent from the latest reading, 71 bpm');
-    expect(rated.where).toContain('recent steps are strong');
+    expect(rated.where).toContain('recent steps (9,000 a day) are strong');
     expect(rated.factors).toEqual(['resting heart rate', 'VO2 max', 'recent steps']);
   });
 
@@ -57,8 +57,9 @@ describe('walking heart rate rating', () => {
     expect(rated.label).toBe('Fair');
     expect(rated.where).toContain('Rated Fair from the latest reading, 71 bpm.');
     expect(rated.where).toContain('No other fitness data was available, so this stays a cautious rating.');
-    expect(rated.where).toContain('easy walk or a fitter heart');
-    expect(rated.where).not.toContain('efficient heart');
+    expect(rated.where).toContain('A resting heart rate or VO2 max reading from Apple Health or Garmin would show which.');
+    expect(rated.where).not.toContain('fitter heart');
+    expect(rated.where).not.toContain('fit heart, so');
     expect(rated.where).not.toContain('gentle effort');
     expect(rated.factors).toEqual([]);
   });
@@ -66,25 +67,23 @@ describe('walking heart rate rating', () => {
   it('stays cautious when the other markers are poor', () => {
     const rated = rateWalkingHeart(71, { ...fit, vo2: 25, restingHr: 95 });
     expect(rated.label).toBe('Fair');
-    expect(rated.where).toContain('below the usual range for your age and sex');
-    expect(rated.where).toContain('outside the fit range');
+    expect(rated.where).toContain('Your resting heart rate (95 bpm) is outside the fit range and your VO2 max (25) is below the usual range for your age and sex');
+    expect(rated.where).toContain('more likely reflects an easy pace than a fit heart');
     expect(rated.where).toContain('cautious rating');
-    expect(rated.where).not.toContain('efficient heart');
+    expect(rated.where).not.toContain('No other fitness data');
   });
 
   it('stays cautious when strong and poor markers disagree', () => {
     const rated = rateWalkingHeart(71, { ...fit, vo2: 50, restingHr: 95 });
     expect(rated.label).toBe('Fair');
-    expect(rated.where).toContain('Your VO2 max is strong');
-    expect(rated.where).toContain('resting heart rate is outside the fit range');
-    expect(rated.where).toContain('cautious rating');
-    expect(rated.where).not.toContain('efficient heart');
+    expect(rated.where).toContain('Your VO2 max (50) is strong, but your resting heart rate (95 bpm) is outside the fit range, so this stays a cautious rating.');
+    expect(rated.where).not.toContain('points to a fit heart');
   });
 
   it('does not treat empty vigorous minutes as a poor marker', () => {
     const rated = rateWalkingHeart(71, { ...fit, vo2: 50, restingHr: 48, vigorousMinutes: 0, windowDays: 7 });
     expect(rated.label).toBe('Good');
-    expect(rated.where).toContain('because your resting heart rate and VO2 max are strong');
+    expect(rated.where).toContain('Your resting heart rate (48 bpm) and VO2 max (50) are strong');
     expect(rated.where).not.toContain('vigorous');
   });
 
@@ -93,8 +92,8 @@ describe('walking heart rate rating', () => {
     expect(high.label).toBe('Fair');
     expect(high.where).toContain('Rated Fair from the latest reading, 150 bpm.');
     expect(high.where).toContain('Inside the vigorous zone');
-    expect(high.where).not.toContain('efficient heart');
-    expect(high.where).not.toContain('because your');
+    expect(high.where).not.toContain('fit heart');
+    expect(high.where).not.toContain('Your resting');
     expect(high.factors).toEqual([]);
     expect(high.tips[0]).toContain('slow the pace');
 
@@ -102,14 +101,17 @@ describe('walking heart rate rating', () => {
     expect(inside.label).toBe('Good');
     expect(inside.where).toContain('Rated Good from the latest reading, 120 bpm.');
     expect(inside.where).toContain('Inside the approximate moderate zone');
-    expect(inside.where).not.toContain('because your');
+    expect(inside.where).not.toContain('Your VO2');
   });
 
   it('does not use a VO2 max it cannot place, and prefers Garmin HRV over a low Apple SDNN', () => {
-    expect(rateWalkingHeart(71, { ...fit, sex: null, vo2: 60 }).where).toContain('No other fitness data was available');
+    const unplaced = rateWalkingHeart(71, { ...fit, sex: null, vo2: 60 });
+    expect(unplaced.label).toBe('Fair');
+    expect(unplaced.where).toContain('Your VO2 max (60) was not used because your sex is not set in your profile.');
+    expect(unplaced.where).not.toContain('No other fitness data was available');
     const hrv = rateWalkingHeart(71, { ...fit, hrvRmssd: 60, hrvSdnn: 20 });
     expect(hrv.label).toBe('Good');
-    expect(hrv.where).toContain('your heart rate variability is strong');
+    expect(hrv.where).toContain('Your heart rate variability (60 ms overnight) is strong');
     expect(hrv.where).not.toContain('heart rate variability is low');
   });
 
@@ -145,7 +147,7 @@ describe('walking heart rate rating', () => {
     if (tile.visual.kind === 'zone') expect(tile.visual.status).toBe(tile.status);
     expect(tile.status).toContain('Rated Fair from the latest reading, 71 bpm.');
     expect(tile.status).not.toContain('78');
-    expect(tile.status).toContain('Below the moderate zone');
+    expect(tile.status).toContain('below the moderate exercise zone');
     expect(tile.status).toContain('This is an approximation.');
   });
 
@@ -160,18 +162,47 @@ describe('walking heart rate rating', () => {
       userMetrics: [{ calendarDate: '2026-11-20', vo2Max: 55 }],
     }));
     expect(garmin.rating?.label).toBe('Good');
-    expect(garmin.status).toContain('because your resting heart rate and VO2 max are strong');
+    expect(garmin.status).toContain('Your resting heart rate (48 bpm) and VO2 max (55) are strong');
 
     const apple = walking(board({ samples }));
     expect(apple.rating?.label).toBe('Fair');
-    expect(apple.status).toContain('VO2 max is below the usual range');
-    expect(apple.status).not.toContain('efficient heart');
+    expect(apple.status).toContain('VO2 max (28) is below the usual range');
+    expect(apple.status).not.toContain('points to a fit heart');
 
     const stale = walking(board({
       samples,
       userMetrics: [{ calendarDate: '2026-08-01', vo2Max: 55 }],
     }));
     expect(stale.rating?.label).toBe('Fair');
+  });
+
+  it('keeps the fitness context when the latest walking reading is older than the period', () => {
+    const stale = walking(board({
+      today: '2026-11-29',
+      goalAge: 45,
+      samples: [
+        { kind: 'walking_heart_rate', value: 71, recordedOn: '2026-11-22' },
+        { kind: 'resting_heart_rate', value: 59, recordedOn: '2026-11-27' },
+      ],
+      userMetrics: [{ calendarDate: '2026-11-20', vo2Max: 45 }],
+    }));
+    expect(stale.valueText).toContain('Latest 71 bpm');
+    expect(stale.rating?.label).toBe('Good');
+    expect(stale.rating?.where).toContain('Rated Good from the latest reading, 71 bpm. Your resting heart rate (59 bpm) and VO2 max (45) are strong, which points to a fit heart, so a low walking heart rate fits that.');
+    expect(stale.rating?.where).not.toContain('No other fitness data');
+  });
+
+  it('reads workouts over the last 30 days when the period is a week', () => {
+    const samples = [
+      { kind: 'walking_heart_rate', value: 71, recordedOn: '2026-11-28' },
+      ...['2026-11-03', '2026-11-06', '2026-11-10', '2026-11-13', '2026-11-17', '2026-11-20', '2026-11-24', '2026-11-27'].map(
+        (day) => ({ kind: 'workout_minutes', value: 60, recordedOn: day }),
+      ),
+      ...['2026-11-01', '2026-11-08'].map((day) => ({ kind: 'cardio_minutes', value: 45, recordedOn: day })),
+    ];
+    const tile = walking(board({ today: '2026-11-29', goalAge: 45, samples }));
+    expect(tile.rating?.label).toBe('Good');
+    expect(tile.rating?.where).toContain('Your recent workouts (10 days in the last 30) are in a healthy range');
   });
 
   it('names the rating in the explanation without prefixing the badge twice', () => {

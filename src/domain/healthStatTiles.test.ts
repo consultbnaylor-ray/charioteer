@@ -264,7 +264,7 @@ describe('health stat tiles', () => {
     expect(walking.valueText).toBe('96');
     expect(walking.hasGuideline).toBe(true);
     expect(walking.tone).toBe('info');
-    expect(walking.status).toContain('Below the moderate zone');
+    expect(walking.status).toContain('below the moderate exercise zone');
     expect(walking.status).toContain('This is an approximation.');
     expect(walking.status).not.toContain('gentle effort');
     if (walking.visual.kind === 'zone') {

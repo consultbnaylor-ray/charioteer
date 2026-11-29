@@ -561,6 +561,8 @@ function decorateHealthTile(tile: HealthStatTile, input: HealthStatBoardInput): 
   };
   const latest = readings.length ? readings[readings.length - 1] : null;
   const walking = tile.id === 'walking_heart_rate' && !tile.empty;
+  /** A walking reading older than the period still gets the fitness context, so the badge does not drop to a no-data Fair. */
+  const walkingRated = tile.id === 'walking_heart_rate' && (walking || parsed != null);
   const chartLatest = walking
     ? chartPlot({
       points: tile.readings,
@@ -570,7 +572,7 @@ function decorateHealthTile(tile: HealthStatTile, input: HealthStatBoardInput): 
       aggregate: 'mean',
     }).points.at(-1)?.value ?? null
     : null;
-  const walkingContext = walking
+  const walkingContext = walkingRated
     ? collectWalkingContext({
       today: input.today,
       windowStart: windowStart(input.today, period),
@@ -597,6 +599,7 @@ function decorateHealthTile(tile: HealthStatTile, input: HealthStatBoardInput): 
       workoutDays: walkingContext.workoutDays,
       windowVigorousMinutes: walkingContext.vigorousMinutes,
       windowActiveMinutes: walkingContext.activeMinutes,
+      windowDays: walkingContext.windowDays ?? base.windowDays,
     }
     : base);
   const next: HealthStatTile = { ...tile, rating };
