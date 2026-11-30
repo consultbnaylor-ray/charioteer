@@ -45,7 +45,6 @@ import { routeSummaryLine, VIEW_ROUTE_MAP, type DeviceWorkout } from '@/domain/w
 import { workoutTypeColor } from '@/domain/workoutTypeColor';
 import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
 import { DailyActivityCharts } from '@/ui/DailyActivity';
-import { MoreInfo } from '@/ui/MoreInfo';
 import { WorkoutHistoryCharts } from '@/ui/WorkoutHistoryCharts';
 import { HowItFelt } from '@/ui/HowItFelt';
 import { StatGlyph, workoutStatIcon, type StatIcon } from '@/ui/statIcons';
@@ -437,6 +436,7 @@ export function WorkoutList({
   exercisePermissionMissing?: boolean;
 }) {
   const theme = useAppTheme();
+  const router = useRouter();
   const today = londonDay(new Date());
   const [day, setDay] = useState(today);
   const [historyDay, setHistoryDay] = useState<string | null>(null);
@@ -469,9 +469,28 @@ export function WorkoutList({
   return (
     <Card>
       <T variant="label">Workout History</T>
-      <MoreInfo title="About routes" about="workout routes">
-        <T variant="muted">A route stays on this iPhone. It is not uploaded or shared.</T>
-      </MoreInfo>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel="View your routes"
+        onPress={() => router.push('/outside' as never)}
+        style={({ pressed }) => ({
+          alignSelf: 'stretch',
+          minHeight: 44,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          paddingHorizontal: 12,
+          paddingVertical: 10,
+          borderWidth: stroke.control,
+          borderColor: theme.colors.line,
+          borderRadius: radius.md,
+          backgroundColor: pressed ? theme.colors.emphasisSoft : 'transparent',
+        })}
+      >
+        <T style={{ flex: 1, fontFamily: theme.font.bodyStrong }}>View your routes</T>
+        <T>→</T>
+      </Pressable>
+      <T variant="muted">A route stays on this iPhone. It is not uploaded or shared.</T>
       {day !== today ? (
         <Pressable
           accessibilityRole="button"
