@@ -42,11 +42,12 @@ describe('meditation track list', () => {
     expect(findTrack(MUSIC_OFF)).toBeNull();
   });
 
-  it('lists Achieving Your Goal and Deep Jungle Reflection after Tribal Warrior', () => {
+  it('lists Achieving Your Goal, Deep Jungle Reflection and Lake Sunrise after Tribal Warrior', () => {
     expect(MEDITATION_TRACKS.map((track) => track.id)).toEqual([
       'tribal-warrior',
       'achieving-your-goal',
       'deep-jungle-reflection',
+      'lake-sunrise',
     ]);
     expect(findTrack('achieving-your-goal')?.title).toBe('Achieving Your Goal');
     expect(findTrack('achieving-your-goal')?.file).toBe('achieving-your-goal.m4a');
@@ -54,6 +55,9 @@ describe('meditation track list', () => {
     expect(findTrack('deep-jungle-reflection')?.title).toBe('Deep Jungle Reflection');
     expect(findTrack('deep-jungle-reflection')?.file).toBe('deep-jungle-reflection.m4a');
     expect(findTrack('deep-jungle-reflection')?.durationMs).toBe(261_280);
+    expect(findTrack('lake-sunrise')?.title).toBe('Lake Sunrise');
+    expect(findTrack('lake-sunrise')?.file).toBe('lake-sunrise.m4a');
+    expect(findTrack('lake-sunrise')?.durationMs).toBe(233_280);
   });
 
   it('offers Off first, then every track, for the Music choice', () => {
@@ -99,9 +103,10 @@ describe('loop and fade timing', () => {
     expect(passesFor(track, null)).toBeNull();
   });
 
-  it('loops Achieving Your Goal and Deep Jungle Reflection three times to fill 10 minutes', () => {
+  it('loops Achieving Your Goal, Deep Jungle Reflection and Lake Sunrise three times to fill 10 minutes', () => {
     expect(passesFor(findTrack('achieving-your-goal')!, LISTEN_TEN_MINUTES_MS)).toBe(3);
     expect(passesFor(findTrack('deep-jungle-reflection')!, LISTEN_TEN_MINUTES_MS)).toBe(3);
+    expect(passesFor(findTrack('lake-sunrise')!, LISTEN_TEN_MINUTES_MS)).toBe(3);
   });
 
   it('ramps a stop down to nothing', () => {
