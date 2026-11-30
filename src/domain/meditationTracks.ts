@@ -23,6 +23,8 @@ export const MEDITATION_TRACKS: readonly MeditationTrack[] = [
   { id: 'achieving-your-goal', title: 'Achieving Your Goal', file: 'achieving-your-goal.m4a', durationMs: 246_260 },
   // Suno-made, supplied by Ben on 28 Nov 2026.
   { id: 'deep-jungle-reflection', title: 'Deep Jungle Reflection', file: 'deep-jungle-reflection.m4a', durationMs: 261_280 },
+  // Suno-made, supplied by Ben on 30 Nov 2026.
+  { id: 'lake-sunrise', title: 'Lake Sunrise', file: 'lake-sunrise.m4a', durationMs: 233_280 },
 ];
 
 export type MusicChoice = 'off' | MeditationTrack['id'];
