@@ -31,7 +31,24 @@ function backgroundModesForBuild(profile, modes, gatePassed) {
   return kept;
 }
 
+/** The phrase in the location purpose that only a speaking build can keep. */
+const SPOKEN_LOCATION_PHRASE = 'to track distance and give you spoken updates,';
+const SILENT_LOCATION_PHRASE = 'to track your distance and time,';
+
+/**
+ * The location purpose for this build. A build that cannot speak must not promise spoken updates,
+ * so the store build says it tracks distance and time instead. Everything else in the text stays.
+ */
+function locationPurposeForBuild(profile, text, gatePassed) {
+  if (typeof text !== 'string') return text;
+  if (speechOnForProfile(profile, gatePassed)) return text;
+  return text.replace(SPOKEN_LOCATION_PHRASE, SILENT_LOCATION_PHRASE);
+}
+
 module.exports = {
+  SPOKEN_LOCATION_PHRASE,
+  SILENT_LOCATION_PHRASE,
+  locationPurposeForBuild,
   STORE_PROFILES,
   normalizeBuildProfile,
   isTestFlightProfile,

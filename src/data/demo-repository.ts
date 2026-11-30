@@ -98,7 +98,8 @@ import { nutritionAimChanged } from '@/domain/targetWeight';
 import { GOAL_PROGRESS_MAX_BYTES, goalProgressStoragePath } from '@/domain/goalProgress';
 import { analysisSectionsFromText, localStatsVerdict, sanitizeStatsAnalysis } from '@/domain/statsAnalysis';
 import { isPlannedSessionType, plannedEffortFrom, withPlannedMinutes, type PlannedSession, type PlannedSessionDraft } from '@/domain/plannedSession';
-import { PEOPLE, createDemoDb, type DemoAccount, type DemoDb } from '@/data/demo-seed';
+import { sampleGarminTrack } from '@/domain/workoutTrace';
+import { DEMO_GARMIN_RUN_ID, PEOPLE, createDemoDb, demoGarminReadings, type DemoAccount, type DemoDb } from '@/data/demo-seed';
 import { activityTypeFromKind } from '@/domain/fitnessSnapshot';
 import type {
   AppSnapshot,
@@ -2183,7 +2184,7 @@ export class DemoRepository implements Repository {
   }
 
   async loadGarmin(): Promise<GarminReadings> {
-    return emptyGarminReadings();
+    return this.snapshot.session ? demoGarminReadings() : emptyGarminReadings();
   }
 
   async startGarminConnect(): Promise<string> {
@@ -2194,8 +2195,8 @@ export class DemoRepository implements Repository {
     return;
   }
 
-  async garminActivityTrack(_summaryId: string): Promise<GarminActivityTrack | null> {
-    return null;
+  async garminActivityTrack(summaryId: string): Promise<GarminActivityTrack | null> {
+    return summaryId === DEMO_GARMIN_RUN_ID ? sampleGarminTrack() : null;
   }
 
   async refreshGarmin(): Promise<{ ok: true; garmin: 'off' | 'asked' | 'recent'; code?: 'history' } | { ok: false; message: string; code?: 'permission' | 'rate' }> {

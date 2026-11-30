@@ -155,3 +155,23 @@ export function garminDetailIds(summaryId: string): string[] {
   const base = summaryId.replace(/^garmin:/, '').replace(/-detail$/, '');
   return base ? [base, `${base}-detail`] : [];
 }
+
+/**
+ * A synthetic 5 km loop for the sample Garmin run in the demo account, stored the way the account stores a Garmin track:
+ * [seconds from start, latitude, longitude, elevation, heart rate]. The loop is drawn, not recorded.
+ */
+export function sampleGarminTrack(now = new Date()): { track: { startedAt: string; points: number[][] }; elevationGainMetres: number; elevationLossMetres: number } {
+  const started = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 2, 7, 40, 0);
+  const centre = { latitude: 51.4745, longitude: -2.6205 };
+  const total = 31 * 60 + 20;
+  const points: number[][] = [];
+  for (let t = 0; t <= total; t += 10) {
+    const angle = (t / total) * Math.PI * 2;
+    const latitude = centre.latitude + 0.0072 * Math.sin(angle) + 0.0004 * Math.sin(angle * 5);
+    const longitude = centre.longitude + 0.0115 * Math.cos(angle) + 0.0005 * Math.cos(angle * 3);
+    const elevation = 60 + 18 * Math.sin(angle + 0.6) + 4 * Math.sin(angle * 4);
+    const heart = Math.round(132 + 22 * Math.min(1, t / 300) + 6 * Math.sin(angle * 2));
+    points.push([t, Math.round(latitude * 1e6) / 1e6, Math.round(longitude * 1e6) / 1e6, Math.round(elevation * 10) / 10, heart]);
+  }
+  return { track: { startedAt: started.toISOString(), points }, elevationGainMetres: 52, elevationLossMetres: 52 };
+}
