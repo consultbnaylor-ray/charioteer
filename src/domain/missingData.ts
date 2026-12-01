@@ -132,7 +132,7 @@ export function healthGapNotices(gaps: readonly { type: string; title: string }[
       heart = true;
       notices.push({
         id: 'B5',
-        sentence: 'No heart or HRV readings were found in Apple Health. They may be switched off for IronFire, or none were recorded.',
+        sentence: 'No heart or HRV readings were found in Apple Health. They may be switched off in Apple Health for IronFire, or none were recorded. Check Apple Health Privacy and Sharing Settings.',
         steps: [...healthPermissionSteps('Resting Heart Rate and Heart Rate Variability'), 'Wear Apple Watch, including overnight.'],
         refresh: true,
       });

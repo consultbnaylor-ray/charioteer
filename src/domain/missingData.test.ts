@@ -77,6 +77,9 @@ describe('missing data messages', () => {
       { type: 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN', title: 'Heart rate variability' },
       { type: 'HKCategoryTypeIdentifierSleepAnalysis', title: 'Sleep' },
     ]);
+    expect(joined[0].sentence).toBe(
+      'No heart or HRV readings were found in Apple Health. They may be switched off in Apple Health for IronFire, or none were recorded. Check Apple Health Privacy and Sharing Settings.',
+    );
     expect(joined.map((row) => row.id)).toEqual(['B5', 'B:HKCategoryTypeIdentifierSleepAnalysis']);
   });
 
