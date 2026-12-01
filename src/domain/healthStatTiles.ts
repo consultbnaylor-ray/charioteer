@@ -6,6 +6,7 @@
  * and keep a spark, not a fake NHS band.
  */
 
+import { healthStatDataSource, type CardSource } from '@/domain/cardSource';
 import { currentVo2Max } from '@/domain/currentVo2';
 import { completedDayStats } from '@/domain/statWindow';
 import { targetWeightStatusLine } from '@/domain/targetWeight';
@@ -406,6 +407,8 @@ export type HealthStatTile = {
   weeklyLine: string | null;
   /** Older readings exist, but none fall in the chosen period. */
   empty: boolean;
+  /** Where the figures on this tile come from. */
+  dataSource: CardSource;
   status: string;
   tone: StatsTone;
   mark: string;
@@ -1568,8 +1571,11 @@ function weeklyTile(item: CatalogItem, input: HealthStatBoardInput): HealthStatT
   const sourceLine = garminOnly ? ACTIVE_MINUTES_GARMIN_LINE : ACTIVE_MINUTES_WORKOUT_LINE;
   const averageLine = weeklyLineFor(period, rounded);
   const scaleMax = Math.max(target * 2, rounded + 20);
+  const workoutOnly = counted.length > 0 && counted.every((point) => point.source === 'workout');
+  const activeSource: CardSource = garminOnly ? 'garmin' : workoutOnly ? 'apple' : 'both';
   return finish(item, {
     title: 'Active minutes',
+    dataSource: activeSource,
     valueText: whole(rounded),
     unit: 'min',
     period: periodLabel(period),
@@ -1646,7 +1652,7 @@ function plainReading(
   about: string,
   meaning: string,
   period: string,
-): Omit<HealthStatTile, 'id' | 'section' | 'title' | 'mark'> {
+): Omit<HealthStatTile, 'id' | 'section' | 'title' | 'mark' | 'dataSource'> {
   return {
     valueText: oneText(value),
     unit,
@@ -1670,12 +1676,13 @@ function plainReading(
 
 function finish(
   item: CatalogItem,
-  tile: Omit<HealthStatTile, 'id' | 'section' | 'title' | 'mark' | 'weeklyLine' | 'empty' | 'readings'> & {
+  tile: Omit<HealthStatTile, 'id' | 'section' | 'title' | 'mark' | 'weeklyLine' | 'empty' | 'readings' | 'dataSource'> & {
     title?: string;
     weeklyLine?: string | null;
     empty?: boolean;
     mark?: string;
     readings?: DayValue[];
+    dataSource?: CardSource;
   },
 ): HealthStatTile {
   return {
@@ -1687,6 +1694,7 @@ function finish(
     empty: false,
     ...tile,
     readings: tile.readings ?? [],
+    dataSource: tile.dataSource ?? healthStatDataSource(item.id),
   };
 }
 

@@ -404,6 +404,10 @@ export default function Health() {
           'workouts',
           'weekly_active_minutes',
           'active_energy',
+          // Already shown, and labelled, in the MovementCharts cards above.
+          'steps',
+          'resting_heart_rate',
+          'hrv_sdnn',
         ]}
         skipChartIds={['steps', 'resting_heart_rate', 'hrv_sdnn']}
         today={isoDay(new Date())}

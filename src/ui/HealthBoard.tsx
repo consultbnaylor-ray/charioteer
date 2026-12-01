@@ -45,6 +45,7 @@ import { MoreInfo } from '@/ui/MoreInfo';
 import { HealthFigureView } from '@/ui/MeasuredFigure';
 import { HrvExplainer } from '@/ui/HrvExplainer';
 import { ShareOnProfile } from '@/ui/ShareOnProfile';
+import { emptyReadingsLine } from '@/domain/cardSource';
 import { HealthChart } from '@/ui/HealthChart';
 import { ScrollTarget } from '@/ui/ScrollTarget';
 import { IconLabel } from '@/ui/statIcons';
@@ -277,14 +278,14 @@ function MetricCard({
   return (
     <Card>
       {measurements}
-      <ChartSectionHeading divider={measurements != null}>{label}</ChartSectionHeading>
+      <ChartSectionHeading divider={measurements != null} source="apple">{label}</ChartSectionHeading>
       {latest ? (
         <T>
           {`Latest ${formatHealthValue(kind, latest.value)}`}
           {latest.day === today ? '' : ` · ${formatUkCompactDay(latest.day)}`}
         </T>
       ) : (
-        <T variant="muted">No readings yet</T>
+        <T variant="muted">{emptyReadingsLine('apple')}</T>
       )}
       <HealthChart kind={kind} shape={chart} today={today} windowDays={range} points={points} />
       {figure ? (
