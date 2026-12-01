@@ -31,7 +31,7 @@ describe('workout calendar event', () => {
   it('builds a title, start, and end, and leaves health data out', () => {
     const input = workoutCalendarEventInput(session(), { on: true, offsets: ['1d', '30m'] });
     expect(input).not.toBeNull();
-    expect(input?.title).toBe('Charioteer: Run/Walk (outdoor)');
+    expect(input?.title).toBe('IronFire: Run/Walk (outdoor)');
     expect(input?.startDate.toISOString()).toBe('2026-10-25T14:00:00.000Z');
     expect(input?.endDate.toISOString()).toBe('2026-10-25T14:30:00.000Z');
     expect(input?.alarms).toEqual([{ relativeOffset: -1440 }, { relativeOffset: -30 }]);
@@ -40,7 +40,7 @@ describe('workout calendar event', () => {
     expect(JSON.stringify(input)).not.toMatch(/heart rate|weight|80kg|easy|note/i);
 
     const quiet = workoutCalendarEventInput(session({ sessionType: 'boxing', durationMinutes: 45 }), { on: false, offsets: ['1h'] });
-    expect(quiet?.title).toBe('Charioteer: Boxing');
+    expect(quiet?.title).toBe('IronFire: Boxing');
     expect(quiet?.endDate.toISOString()).toBe('2026-10-25T14:45:00.000Z');
     expect(quiet).not.toHaveProperty('alarms');
     expect(workoutCalendarEventInput(session(), null)).not.toHaveProperty('alarms');
@@ -53,7 +53,7 @@ describe('workout calendar event', () => {
     const input = workoutCalendarEventInput(session(), { on: true, offsets: ['30m'] });
     const ics = workoutCalendarIcs(input!, 'session-1', new Date('2026-10-25T06:00:00.000Z'));
     const event = ics.slice(ics.indexOf('BEGIN:VEVENT'), ics.indexOf('BEGIN:VALARM'));
-    expect(ics).toContain('SUMMARY:Charioteer: Run/Walk (outdoor)');
+    expect(ics).toContain('SUMMARY:IronFire: Run/Walk (outdoor)');
     expect(ics).toContain('DTSTART:20261025T140000Z');
     expect(ics).toContain('DTEND:20261025T143000Z');
     expect(ics).toContain('TRIGGER:-PT30M');
@@ -74,7 +74,7 @@ describe('workout calendar event', () => {
     expect(app.expo.ios.buildNumber).toMatch(/^\d+$/);
     expect(Number(app.expo.ios.buildNumber)).toBeGreaterThanOrEqual(71);
     expect(calendar?.[1]).toEqual({
-      calendarPermission: "Charioteer only opens Apple's add-event sheet when you tap Add to Calendar. It never reads your calendar.",
+      calendarPermission: "IronFire only opens Apple's add-event sheet when you tap Add to Calendar. It never reads your calendar.",
       remindersPermission: false,
     });
     expect(JSON.stringify(app)).not.toMatch(/NSReminders|READ_CALENDAR|WRITE_CALENDAR|Allow \$\(PRODUCT_NAME\) to access your/);

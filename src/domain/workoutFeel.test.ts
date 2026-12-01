@@ -67,7 +67,7 @@ describe('a dropped call after a successful load', () => {
   it('stays quiet the first time and shows the warning only when it keeps failing', () => {
     noteServerReached();
     expect(shownError(new Error('The request timed out'), 'Could not save.')).toBe('');
-    expect(shownError(new Error('Network request failed'), 'Could not save.')).toMatch(/reach Charioteer/i);
+    expect(shownError(new Error('Network request failed'), 'Could not save.')).toMatch(/reach IronFire/i);
     noteServerReached(Date.now() - 16 * 60 * 1000);
     expect(offlineShouldShow()).toBe(true);
   });

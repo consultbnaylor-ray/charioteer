@@ -77,7 +77,7 @@ Dragging must not spend those calls one finger-move at a time.
 
 A via-point is another coordinate in the route request. It is the same kind of data as the start and the destination. HeiGIT's transparency statement, already recorded for those two, applies to these points as well: the full request for 7 days, then coordinates rounded to about 1 km with no end date. This design does not change that.
 
-The Charioteer function still must not log the coordinates, and must not write them to `outdoor_route_requests`. That table stays the person and the time. Error text must not echo a coordinate. The same rule already strips coordinates out of a failure message.
+The IronFire function still must not log the coordinates, and must not write them to `outdoor_route_requests`. That table stays the person and the time. Error text must not echo a coordinate. The same rule already strips coordinates out of a failure message.
 
 Saving the route still stores the line on the account, because Save already does that. The via-points are not stored as their own list. The outing path is still not sent. Start a walk, run, or cycle does not send the line.
 
@@ -85,7 +85,7 @@ Ben approved the location purpose string, the consent line, and the privacy sent
 
 Approved purpose string. This is the whole sentence:
 
-"Charioteer uses your location while you are on a walk, run or cycle to track distance and give you spoken updates, including when the screen is locked or you are using other apps. Your route stays on your phone and is not sent anywhere. The same permission shows where you are while the map is open. A route is sent to the route service only if you turn route finding on. That request is the start, the destination, and any points you add on the map. It is not the outing path."
+"IronFire uses your location while you are on a walk, run or cycle to track distance and give you spoken updates, including when the screen is locked or you are using other apps. Your route stays on your phone and is not sent anywhere. The same permission shows where you are while the map is open. A route is sent to the route service only if you turn route finding on. That request is the start, the destination, and any points you add on the map. It is not the outing path."
 
 Approved consent line. It replaces "The start point and the destination are sent to our route service (OpenRouteService, built on OpenStreetMap data) to make the route."
 

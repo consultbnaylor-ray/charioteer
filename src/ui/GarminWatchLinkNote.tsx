@@ -13,7 +13,7 @@ import { MoreInfo } from '@/ui/MoreInfo';
 import { garminWatchLinkHidden, hideGarminWatchLink } from '@/ui/garminWatchLinkStore';
 import { Button, T } from '@/ui/ui';
 
-/** Watch-to-Garmin Connect has gone quiet. A missing Charioteer link is a different note. */
+/** Watch-to-Garmin Connect has gone quiet. A missing IronFire link is a different note. */
 export function GarminWatchLinkNote({
   connected,
   lastPushAt,

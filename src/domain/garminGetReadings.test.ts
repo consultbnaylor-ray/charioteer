@@ -39,7 +39,7 @@ describe('what to do when a Garmin card has no readings', () => {
     expect(garminGetReadingSteps('not_a_card')).toEqual([]);
   });
 
-  it('only points at sources Charioteer actually reads for these cards', () => {
+  it('only points at sources IronFire actually reads for these cards', () => {
     const skin = garminGetReadingSteps('skin_temp').join(' ');
     expect(skin).toMatch(/Venu 3|fēnix 8|Forerunner 570/);
     expect(skin).toContain('vívoactive watches cannot');

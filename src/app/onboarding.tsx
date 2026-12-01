@@ -296,7 +296,7 @@ export default function Onboarding() {
         {step > 0 ? <View style={{ flex: 1 }}><Button label="Back" tone="quiet" onPress={() => { setError(null); setStep((value) => value - 1); }} /></View> : null}
         <View style={{ flex: 1 }}>
           <Button
-            label={step === STEPS - 1 ? 'Enter Charioteer' : 'Continue'}
+            label={step === STEPS - 1 ? 'Enter IronFire' : 'Continue'}
             pending={pending}
             disabled={step === 1 && adult !== true}
             onPress={() => {

@@ -142,7 +142,7 @@ describe('Map a Route phase 1', () => {
       locationWhenInUsePermission: LOCATION_WHEN_IN_USE,
       locationAlwaysAndWhenInUsePermission: false,
       locationAlwaysPermission: false,
-      motionUsagePermission: "Charioteer does not use your motion or fitness data. The map component in the app can reference motion sensors, so Apple requires this note.",
+      motionUsagePermission: "IronFire does not use your motion or fitness data. The map component in the app can reference motion sensors, so Apple requires this note.",
       isIosBackgroundLocationEnabled: true,
       isAndroidBackgroundLocationEnabled: false,
       isAndroidForegroundServiceEnabled: false,
@@ -174,7 +174,7 @@ describe('Map a Route phase 1', () => {
     expect(readFileSync('docs/privacy.html', 'utf8')).toContain('while the map is open');
     expect(readFileSync('docs/dpia-location.md', 'utf8')).toContain('while using');
     expect(readFileSync('docs/store-privacy-labels.md', 'utf8')).toContain('Precise Location');
-    const motionNote = "Charioteer does not use your motion or fitness data. The map component in the app can reference motion sensors, so Apple requires this note.";
+    const motionNote = "IronFire does not use your motion or fitness data. The map component in the app can reference motion sensors, so Apple requires this note.";
     expect(readFileSync('docs/privacy.md', 'utf8')).toContain(motionNote);
     expect(readFileSync('docs/store-privacy-labels.md', 'utf8')).toContain(motionNote);
     expect(readFileSync('docs/store-privacy-labels.md', 'utf8')).toContain('never reads motion or fitness-activity data');

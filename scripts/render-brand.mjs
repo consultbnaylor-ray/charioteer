@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { Resvg } from '@resvg/resvg-js';
 
 const root = resolve(import.meta.dirname, '..');
@@ -33,9 +34,12 @@ function png(svg, width) {
     fitTo: { mode: 'width', value: width },
     background: 'rgba(0,0,0,0)',
     font: {
-      fontFiles: [resolve(root, 'node_modules/@expo-google-fonts/oswald/700Bold/Oswald_700Bold.ttf')],
+      fontFiles: [
+        resolve(root, 'node_modules/@expo-google-fonts/oswald/700Bold/Oswald_700Bold.ttf'),
+        resolve(root, 'assets/brand/fonts/Montserrat-Regular.ttf'),
+      ],
       loadSystemFonts: false,
-      defaultFontFamily: 'Oswald',
+      defaultFontFamily: 'Montserrat',
     },
   });
   return resvg.render().asPng();
@@ -70,22 +74,15 @@ for (const size of ios) {
 write(resolve(root, 'assets/brand/favicon-16.png'), square(white, black, 0.06), 16);
 write(resolve(root, 'assets/brand/favicon-32.png'), square(white, black, 0.06), 32);
 write(resolve(root, 'assets/brand/favicon-48.png'), square(white, black, 0.08), 48);
-write(resolve(root, 'assets/brand/splash-icon.png'), plain(white), 720);
 write(resolve(root, 'assets/brand/adaptive-foreground.png'), square(white, 'rgba(0,0,0,0)', 0.18), 1024);
 write(resolve(root, 'assets/brand/adaptive-monochrome.png'), square('#000', 'rgba(0,0,0,0)', 0.18), 1024);
 write(resolve(root, 'assets/brand/helmet-on-light.png'), square(ink, paper, 0.08), 900);
 write(resolve(root, 'assets/brand/helmet-on-dark.png'), square(white, black, 0.08), 900);
 
-const lockup = (fill, background) => svgWrap(
-  `<rect width="980" height="220" fill="${background}"/>${markGroup(fill, 'translate(28 24) scale(0.4)')}
-  <text x="340" y="132" fill="${fill}" font-family="Oswald" font-size="54" letter-spacing="8">CHARIOTEER</text>`,
-  980,
-  220,
-  '0 0 980 220',
-);
-
-writeFileSync(resolve(root, 'assets/brand/lockup-light.svg'), lockup(ink, paper));
-writeFileSync(resolve(root, 'assets/brand/lockup-dark.svg'), lockup(white, black));
+// Stacked IronFire lockups, wordmarks, and the splash image. The helmet
+// shape above is unchanged. This replaces the old CHARIOTEER word lockups.
+const lockup = spawnSync('python3', [resolve(root, 'scripts/render-ironfire-lockup.py')], { stdio: 'inherit' });
+if (lockup.status !== 0) process.exit(lockup.status ?? 1);
 
 const sizes = [16, 24, 32, 48, 64];
 const board = svgWrap(
@@ -93,8 +90,8 @@ const board = svgWrap(
   <rect x="700" width="700" height="980" fill="${black}"/>
   ${markGroup(ink, 'translate(40 70) scale(0.85)')}
   ${markGroup(white, 'translate(740 70) scale(0.85)')}
-  <text x="40" y="500" fill="${ink}" font-family="Oswald" font-size="48" letter-spacing="8">CHARIOTEER</text>
-  <text x="740" y="500" fill="${white}" font-family="Oswald" font-size="48" letter-spacing="8">CHARIOTEER</text>
+  <text x="40" y="500" fill="${ink}" font-family="Montserrat" font-size="48">IronFire</text>
+  <text x="740" y="500" fill="${white}" font-family="Montserrat" font-size="48">IronFire</text>
   ${sizes.map((size, index) => {
     const x = 40 + index * 120;
     const scale = size / ART_W;
@@ -115,5 +112,5 @@ const board = svgWrap(
 );
 
 mkdirSync('/opt/cursor/artifacts', { recursive: true });
-write('/opt/cursor/artifacts/charioteer-logo.png', board, 1400);
+write('/opt/cursor/artifacts/ironfire-logo.png', board, 1400);
 console.log('brand assets written');

@@ -197,7 +197,7 @@ function milestoneShare(input: {
 }): ShareCardModel {
   const savedLine = input.saved ? formatWholePounds(input.saved.moneyGbp) : 'not estimated';
   return {
-    kicker: 'Charioteer',
+    kicker: 'IronFire',
     title: 'Milestone',
     figure: String(input.hero),
     unit: input.heroLabel,
@@ -206,7 +206,7 @@ function milestoneShare(input: {
       `Longest ${input.longest}. Total sober ${input.total}.`,
       `Next: ${input.next}. Saved ${savedLine}.`,
     ],
-    message: `Charioteer. ${input.hero} ${input.heroLabel.toLowerCase()}. Longest ${input.longest}. Total sober ${input.total}. Next: ${input.next}. Saved ${savedLine}.`,
+    message: `IronFire. ${input.hero} ${input.heroLabel.toLowerCase()}. Longest ${input.longest}. Total sober ${input.total}. Next: ${input.next}. Saved ${savedLine}.`,
   };
 }
 
@@ -231,6 +231,6 @@ function monthShare(input: {
     figure: String(input.days),
     unit: 'sober days',
     lines,
-    message: `Charioteer, ${input.month}. ${lines.join(' ')}`,
+    message: `IronFire, ${input.month}. ${lines.join(' ')}`,
   };
 }

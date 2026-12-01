@@ -6,7 +6,7 @@ import { reportNotificationFailure } from '@/notifications/register';
 import { useAppTheme } from '@/ui/theme';
 import { T } from '@/ui/ui';
 
-export const NOTIFICATIONS_OFF_LINE = 'Notifications are off for Charioteer — Open Settings';
+export const NOTIFICATIONS_OFF_LINE = 'Notifications are off for IronFire — Open Settings';
 
 /** iOS only. Denied means the system will not show the permission sheet again. */
 async function iosNotificationsDenied(): Promise<boolean> {

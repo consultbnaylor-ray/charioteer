@@ -43,11 +43,11 @@ describe('plan prices come only from the store', () => {
 
 describe('the disclosure follows the selected plan', () => {
   it('names the plan and its own period', () => {
-    const max = selectedPlanDisclosure({ planName: 'Charioteer Max', displayPrice: '£39.99', periodUnit: 'month', freeTrial: true });
-    expect(max).toContain('Charioteer Max: free for 1 week, then £39.99 per month.');
+    const max = selectedPlanDisclosure({ planName: 'IronFire Max', displayPrice: '£39.99', periodUnit: 'month', freeTrial: true });
+    expect(max).toContain('IronFire Max: free for 1 week, then £39.99 per month.');
     expect(max).not.toContain('per year');
-    const yearly = selectedPlanDisclosure({ planName: 'Charioteer Standard', displayPrice: '£39.99', periodUnit: 'year', freeTrial: false });
-    expect(yearly.startsWith('Charioteer Standard: £39.99 per year.')).toBe(true);
+    const yearly = selectedPlanDisclosure({ planName: 'IronFire Standard', displayPrice: '£39.99', periodUnit: 'year', freeTrial: false });
+    expect(yearly.startsWith('IronFire Standard: £39.99 per year.')).toBe(true);
     expect(yearly).toContain('renews automatically');
   });
 

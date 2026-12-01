@@ -20,7 +20,7 @@ export const GARMIN_ASKED =
 
 /** Garmin answered 412 for past activities. Only new activities will reach the app. */
 export const GARMIN_PAST_REFUSED =
-  "Garmin hasn't given Charioteer permission to resend past activities, so only new activities will show routes.";
+  "Garmin hasn't given IronFire permission to resend past activities, so only new activities will show routes.";
 
 export const GARMIN_RECENT =
   'Garmin was asked recently. New data can take a minute or two to arrive.';
@@ -35,7 +35,7 @@ export const GARMIN_THROTTLED_NOTE = 'Garmin is already sending data. There is n
 export const GARMIN_REFRESH_FRESH_MS = 6 * 60 * 60 * 1000;
 
 export const GARMIN_PERMISSION =
-  "Garmin hasn't given Charioteer permission yet. In Garmin Connect, open Charioteer under connected apps, turn on Activities and Daily Health Stats, then disconnect and reconnect Garmin here. Automatic syncing still works once those are on.";
+  "Garmin hasn't given IronFire permission yet. In Garmin Connect, open IronFire under connected apps, turn on Activities and Daily Health Stats, then disconnect and reconnect Garmin here. Automatic syncing still works once those are on.";
 
 export const SYNC_REFRESH = 'Refresh';
 
@@ -52,11 +52,11 @@ export const GARMIN_CHECK_FAILED = "Couldn't check stored Garmin data just now."
 
 /** One hint. It does not promise that a watch sync has sent, or will send, data. */
 export const GARMIN_SEND_HINT =
-  'Garmin decides when to send data to Charioteer. It usually follows a watch sync, but can take a while.';
+  'Garmin decides when to send data to IronFire. It usually follows a watch sync, but can take a while.';
 
 /** Added to the same hint once the last stored push is about two hours old. */
 export const GARMIN_STALE_PUSH_HINT =
-  "If your watch has synced and nothing new has arrived, Charioteer can't tell why. Pull down in Garmin Connect to sync, then check again later.";
+  "If your watch has synced and nothing new has arrived, IronFire can't tell why. Pull down in Garmin Connect to sync, then check again later.";
 
 /** Last push older than this gets the stale sentence. A missing clock does not. */
 export const GARMIN_PUSH_STALE_MS = 2 * 60 * 60 * 1000;

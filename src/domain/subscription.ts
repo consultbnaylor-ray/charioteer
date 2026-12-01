@@ -54,7 +54,7 @@ export type {
 
 /** Build flag. Unset or anything other than the string true leaves the app as it is today. */
 /** On the plans screen when this build has the App Store purchase switched off, such as TestFlight. */
-export const PAYWALL_OFF_NOTE = "Upgrades can't be bought in this test build yet. They open when Charioteer is on the App Store. Your current plan and credits still work.";
+export const PAYWALL_OFF_NOTE = "Upgrades can't be bought in this test build yet. They open when IronFire is on the App Store. Your current plan and credits still work.";
 
 /** The plans screen note before the store loads: iOS only, or the purchase switched off in this build. */
 export function paywallOpeningNote(os: string, enabled: boolean): string | null {
@@ -201,7 +201,7 @@ export function planPriceLine(displayPrice: string, periodUnit: string | null | 
 
 /** One line under each tier heading on the plans screen. */
 export const TIER_SUMMARY: Record<'standard' | 'pro' | 'max', string> = {
-  standard: 'Everything in Charioteer, with everyday limits on the AI coach.',
+  standard: 'Everything in IronFire, with everyday limits on the AI coach.',
   pro: 'More coach messages, meal estimates and health plans.',
   max: 'Our highest limits, for heavy daily use.',
 };

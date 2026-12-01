@@ -2,7 +2,7 @@
  * What to do when a More Garmin Stats card has no readings.
  *
  * Every card on that screen is filled only from Garmin's Health API, after the
- * watch, cuff or scale syncs through Garmin Connect. Charioteer does not read
+ * watch, cuff or scale syncs through Garmin Connect. IronFire does not read
  * Apple Health blood pressure or temperature, so no step here points at Apple Health.
  *
  * Device facts:
@@ -56,12 +56,12 @@ export const GARMIN_GET_READINGS: Readonly<Record<string, readonly string[]>> = 
     'Use a Garmin that reads skin temperature, such as Venu 3, fēnix 8 or Forerunner 570/970. vívoactive watches cannot.',
     'Wear it overnight.',
     SYNC,
-    'Charioteer does not read Apple Watch temperature.',
+    'IronFire does not read Apple Watch temperature.',
   ],
   blood_pressure: [
     'Take a reading on a Garmin Index BPM cuff, or add one by hand in Garmin Connect under Health Stats > Blood Pressure.',
     SYNC,
-    'Garmin watches do not measure blood pressure. Charioteer does not read blood pressure from Apple Health.',
+    'Garmin watches do not measure blood pressure. IronFire does not read blood pressure from Apple Health.',
   ],
   diastolic: [
     'Take a reading on a Garmin Index BPM cuff, or add one by hand in Garmin Connect under Health Stats > Blood Pressure.',

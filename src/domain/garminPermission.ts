@@ -10,7 +10,7 @@ export {
 /** Banner title when Garmin is connected and summaries are not arriving. */
 export const GARMIN_NOT_SENDING = "Garmin isn't sending your data yet";
 
-export const GARMIN_PERMISSIONS_NEED = 'Charioteer needs permission for Activities and Daily Health Stats.';
+export const GARMIN_PERMISSIONS_NEED = 'IronFire needs permission for Activities and Daily Health Stats.';
 
 export const GARMIN_PERMISSIONS_FIX = 'Fix Garmin permissions';
 

@@ -69,12 +69,12 @@ describe('subscription paywall', () => {
       }> }>;
     };
     const group = storekit.subscriptionGroups[0];
-    expect(group.name).toBe('Charioteer');
+    expect(group.name).toBe('IronFire');
     expect(group.id).toBe('22532571');
     const yearly = group.subscriptions.find((item) => item.productID === 'Sta');
     const monthly = group.subscriptions.find((item) => item.productID === 'charioteer.monthly');
     expect(yearly?.referenceName).toBe('Standard');
-    expect(yearly?.localizations[0]?.displayName).toBe('Charioteer Standard');
+    expect(yearly?.localizations[0]?.displayName).toBe('IronFire Standard');
     expect(yearly?.internalID).toBe('6829273648');
     expect(yearly?.recurringSubscriptionPeriod).toBe('P1Y');
     expect(yearly?.displayPrice).toBe('39.99');
@@ -90,7 +90,7 @@ describe('subscription paywall', () => {
     expect(pro?.introductoryOffer.paymentMode).toBe('free');
     expect(maxPlan?.groupNumber).toBe(1);
     expect(maxPlan?.referenceName).toBe('Max');
-    expect(maxPlan?.localizations[0]?.displayName).toBe('Charioteer Max');
+    expect(maxPlan?.localizations[0]?.displayName).toBe('IronFire Max');
     expect(maxPlan?.introductoryOffer.subscriptionPeriod).toBe('P1W');
     expect(subscriptionStatusLabel(subscription({ productId: 'charioteer.unlimited.monthly' }), NOW)).toBe('Max · Active');
     expect(readFileSync('src/app/paywall.tsx', 'utf8')).not.toMatch(/Unlimited|unlimited/);

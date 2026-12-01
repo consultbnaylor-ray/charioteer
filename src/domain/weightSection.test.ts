@@ -118,7 +118,7 @@ describe('Health Stats weight section', () => {
     const app = readFileSync('app.json', 'utf8');
     expect(app).toContain('plus weight, height, body fat, lean body mass, active energy, and exercise minutes.');
     expect(app).toContain('It does not write steps, sleep, heart rate, workouts, or weight.');
-    expect(app).toContain('Charioteer does not record audio. Voice is switched off in this version. Apple requires this note because an audio component is included in the app.');
-    expect(app).toContain('Charioteer does not use Face ID. Apple requires this note because a component in the app can reference it.');
+    expect(app).toContain('IronFire does not record audio. Voice is switched off in this version. Apple requires this note because an audio component is included in the app.');
+    expect(app).toContain('IronFire does not use Face ID. Apple requires this note because a component in the app can reference it.');
   });
 });

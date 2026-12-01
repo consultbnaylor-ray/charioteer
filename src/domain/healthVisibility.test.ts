@@ -25,7 +25,7 @@ import { buildHealthStatBoard } from '@/domain/healthStatTiles';
 
 const now = new Date(2026, 9, 17, 15, 0, 0);
 
-describe('what Charioteer can see', () => {
+describe('what IronFire can see', () => {
   it('asks again only when the read set has changed', () => {
     expect(healthReadSetChanged(null, APPLE_HEALTH_READ_TYPES)).toBe(true);
     const stored = healthReadSetKey(APPLE_HEALTH_READ_TYPES);
@@ -58,7 +58,7 @@ describe('what Charioteer can see', () => {
     expect(HEALTH_VISIBILITY_NOTE).toContain('does not tell an app whether a read was allowed');
     expect(HEALTH_VISIBILITY_NOTE).toContain('No data found');
     expect(HEALTH_VISIBILITY_NOTE).not.toMatch(/switched off/i);
-    expect(HEALTH_VISIBILITY_TITLE).toBe('What Charioteer can see');
+    expect(HEALTH_VISIBILITY_TITLE).toBe('What IronFire can see');
     expect(HEALTH_VISIBILITY_NOTE).not.toMatch(/Denied or unknown/);
     expect(unaskedHealthTypes([
       { type: 'HKQuantityTypeIdentifierHeartRateRecoveryOneMinute', asked: 'no' },

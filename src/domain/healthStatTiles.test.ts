@@ -732,8 +732,8 @@ describe('health stat tiles', () => {
     expect(steps).toContain(HEALTH_SHEET_LIMIT);
     expect(steps).toContain(HEALTH_PRIVACY_STEPS);
     expect(steps).toContain(HEALTH_SETTINGS_STEPS);
-    expect(steps).toContain('Health app > profile picture (top right) > Privacy > Apps > Charioteer');
-    expect(steps).toContain('Settings > Health > Data Access & Devices > Charioteer');
+    expect(steps).toContain('Health app > profile picture (top right) > Privacy > Apps > IronFire');
+    expect(steps).toContain('Settings > Health > Data Access & Devices > IronFire');
     expect(steps).not.toContain('Sharing > Apps');
     expect(steps).not.toMatch(/switched off/i);
     expect(healthTypesForGaps([recovery!, fat!, lean!])).toEqual([

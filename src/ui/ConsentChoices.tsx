@@ -82,7 +82,7 @@ export function ConsentChoices({
       />
       <ConsentRow
         title="Health data"
-        body="Health data processed in the app covers steps, sleep, heart rate, heart-rate variability, cardio fitness, walking heart rate, heart rate recovery, workouts, walking, cycling and swimming distance, and weight. When Garmin is connected it also covers blood oxygen, stress, and Body Battery. They are special category data under UK GDPR. Apple Health readings are read on your iPhone. Daily totals are saved to your Charioteer account so you can see a fitness summary. Quantica Labs Ltd is the controller. They are not used for ads. You can turn this off at any time, and you can export or delete them with your account."
+        body="Health data processed in the app covers steps, sleep, heart rate, heart-rate variability, cardio fitness, walking heart rate, heart rate recovery, workouts, walking, cycling and swimming distance, and weight. When Garmin is connected it also covers blood oxygen, stress, and Body Battery. They are special category data under UK GDPR. Apple Health readings are read on your iPhone. Daily totals are saved to your IronFire account so you can see a fitness summary. Quantica Labs Ltd is the controller. They are not used for ads. You can turn this off at any time, and you can export or delete them with your account."
         value={health}
         onChange={onHealth}
       />
@@ -117,7 +117,7 @@ export function ConsentChoices({
       <Explain
         title="About photos"
         about="photos"
-        text={`Progress photos stay private unless you share one. Anyone in the Charioteer community can then see that photo. Photos are not sent to Thumos. Gratitude photos stay private unless you switch that photo on. They are not sent to Thumos. Vision board photos always stay private. They are not sent to Thumos. A vision caption can be shown if you switch that item on. ${PROFILE_PHOTO_WORDING}`}
+        text={`Progress photos stay private unless you share one. Anyone in the IronFire community can then see that photo. Photos are not sent to Thumos. Gratitude photos stay private unless you switch that photo on. They are not sent to Thumos. Vision board photos always stay private. They are not sent to Thumos. A vision caption can be shown if you switch that item on. ${PROFILE_PHOTO_WORDING}`}
       />
       <Explain
         title="About this wording"

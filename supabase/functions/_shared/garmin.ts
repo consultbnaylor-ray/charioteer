@@ -218,7 +218,7 @@ export type GarminReadings = {
   moveIq?: GarminMoveIq[];
   activityDetails?: GarminActivityDetail[];
   activityFiles?: GarminActivityFile[];
-  /** True when this person is connected and Garmin is not sending the summaries Charioteer asked for. */
+  /** True when this person is connected and Garmin is not sending the summaries IronFire asked for. */
   needsPermissions: boolean;
   /** The export names that are missing. Never a token. */
   missingPermissions: GarminExportPermission[];
@@ -674,7 +674,7 @@ export type GarminStore = {
   states: { userId: string; state: string }[];
 };
 
-/** Drops tokens and the Garmin user id. Summaries keyed by the Charioteer user stay. */
+/** Drops tokens and the Garmin user id. Summaries keyed by the IronFire user stay. */
 export function releaseGarminConnection(store: GarminStore, userId: string): GarminStore {
   return {
     ...store,
@@ -684,7 +684,7 @@ export function releaseGarminConnection(store: GarminStore, userId: string): Gar
 }
 
 /**
- * Puts the connection back for the same Charioteer user.
+ * Puts the connection back for the same IronFire user.
  * A new Garmin user id replaces the old mapping and does not copy or drop summaries.
  */
 export function reconnectGarminUser(
@@ -700,7 +700,7 @@ export function reconnectGarminUser(
   };
 }
 
-/** Account deletion. Removes the connection and every summary for that Charioteer user. */
+/** Account deletion. Removes the connection and every summary for that IronFire user. */
 export function withoutGarminUser(store: GarminStore, userId: string): GarminStore {
   const released = releaseGarminConnection(store, userId);
   return {
@@ -1559,7 +1559,7 @@ export async function deleteGarminRows(db: GarminDb, userId: string): Promise<vo
   await clearGarminCredentials(db, userId);
 }
 
-/** Removes tokens and the connection. Stored summaries stay, still keyed by the Charioteer user. */
+/** Removes tokens and the connection. Stored summaries stay, still keyed by the IronFire user. */
 export async function clearGarminCredentials(
   db: GarminDb,
   userId: string,

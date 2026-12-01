@@ -250,7 +250,7 @@ describe('activity session', () => {
     expect(JSON.stringify(two)).not.toMatch(/latitude|longitude/);
     expect(OUTING_HEART_HINT).toBe('On an Apple Watch, start a workout. The Watch records it in Apple Health.');
     expect(WATCH_HEART_HINT).toBe('Start a workout on your Apple Watch to show heart rate. The iPhone does not measure it.');
-    expect(HEART_FOREGROUND_LINE).toBe('Heart rate updates while Charioteer is in front. It does not update while the app is suspended. The number stays on this phone and is not sent.');
+    expect(HEART_FOREGROUND_LINE).toBe('Heart rate updates while IronFire is in front. It does not update while the app is suspended. The number stays on this phone and is not sent.');
     const outingScreen = readFileSync('src/app/(main)/activity.tsx', 'utf8');
     const gymScreen = readFileSync('src/app/(main)/gym-session.tsx', 'utf8');
     expect(outingScreen).toContain('{OUTING_HEART_HINT}');

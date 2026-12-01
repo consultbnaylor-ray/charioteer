@@ -1822,7 +1822,7 @@ function missingLine(input: {
   hasLevel: boolean;
 }): string | null {
   if (input.permission === 'denied' && !input.hasLevel && !input.hasWork) {
-    return 'No data found from Apple Health. Turn on Workouts, Heart, and Cardio Fitness in the Health app: profile picture (top right) > Privacy > Apps > Charioteer. On iOS versions that have it: Settings > Health > Data Access & Devices > Charioteer.';
+    return 'No data found from Apple Health. Turn on Workouts, Heart, and Cardio Fitness in the Health app: profile picture (top right) > Privacy > Apps > IronFire. On iOS versions that have it: Settings > Health > Data Access & Devices > IronFire.';
   }
   const parts: string[] = [];
   if (input.permission === 'denied') {

@@ -74,8 +74,8 @@ describe('manual health refresh', () => {
     expect(readFileSync('src/domain/healthRefresh.ts', 'utf8')).not.toMatch(/up to date/i);
     expect(GARMIN_CHECK_AGAIN).toBe('Check again');
     expect(GARMIN_JUST_ARRIVED).toBe('New Garmin data just arrived');
-    expect(GARMIN_SEND_HINT).toBe('Garmin decides when to send data to Charioteer. It usually follows a watch sync, but can take a while.');
-    expect(GARMIN_STALE_PUSH_HINT).toBe("If your watch has synced and nothing new has arrived, Charioteer can't tell why. Pull down in Garmin Connect to sync, then check again later.");
+    expect(GARMIN_SEND_HINT).toBe('Garmin decides when to send data to IronFire. It usually follows a watch sync, but can take a while.');
+    expect(GARMIN_STALE_PUSH_HINT).toBe("If your watch has synced and nothing new has arrived, IronFire can't tell why. Pull down in Garmin Connect to sync, then check again later.");
     expect(GARMIN_PUSH_STALE_MS).toBe(2 * 60 * 60 * 1000);
     expect(GARMIN_CHECK_FAILED).toBe("Couldn't check stored Garmin data just now.");
     expect(GARMIN_CHECK_DEBOUNCE_MS).toBe(10_000);

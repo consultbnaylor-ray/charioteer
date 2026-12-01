@@ -38,11 +38,11 @@ describe('buddy photo push', () => {
     const alert = buddyPhotoAlert(input());
     expect(alert).toEqual({
       ok: true,
-      title: 'Charioteer',
+      title: 'IronFire',
       body: GENERIC_PHOTO_ALERT,
       data: { sharedPhotos: true },
     });
-    expect(alert.ok && alert.body).toBe('New photo on Charioteer');
+    expect(alert.ok && alert.body).toBe('New photo on IronFire');
     const packed = JSON.stringify(alert);
     expect(packed).not.toContain('Alex');
     expect(packed).not.toContain('sober');
@@ -87,7 +87,7 @@ describe('buddy photo push', () => {
 
   it('follows the existing message switch and does not add another', () => {
     expect(TURN_OFF_MESSAGE_NOTIFICATIONS).toBe('Turn off Message Notifications (messages from other users)');
-    expect(PHOTO_ALERT_NOTE).toBe('A buddy photo says New photo on Charioteer, with no name and no picture.');
+    expect(PHOTO_ALERT_NOTE).toBe('A buddy photo says New photo on IronFire, with no name and no picture.');
     expect(PHOTO_NAME_NOTE).toContain('never includes a name');
     expect(PHOTO_ALERT_NOTE).not.toContain('Alex');
     const consent = readFileSync('src/ui/ConsentChoices.tsx', 'utf8');

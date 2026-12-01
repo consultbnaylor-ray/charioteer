@@ -149,7 +149,7 @@ describe('Stoic quote catalogue', () => {
     expect(seen.size).toBe(STOIC_QUOTES.length);
     const mark = readFileSync('src/ui/InPlainWords.tsx', 'utf8');
     expect(mark).toContain("export const IN_PLAIN_WORDS = 'In plain words'");
-    expect(mark).toContain("export const PLAIN_WORDS_MARK = 'Charioteer’s own words, not the author’s.'");
+    expect(mark).toContain("export const PLAIN_WORDS_MARK = 'IronFire’s own words, not the author’s.'");
     expect(mark).toContain('font.bodyItalic');
     expect(mark).toContain('font.bodyStrong');
     expect(mark).toContain('fontSize: 15 * size');

@@ -148,7 +148,7 @@ export function dueSpendAlert(
 
 export function spendAlertText(threshold: number, spendUsd: number, budgetUsd: number): { title: string; body: string } {
   return {
-    title: 'Charioteer AI budget',
+    title: 'IronFire AI budget',
     body: `AI spend has passed ${threshold}% of this month's budget: $${spendUsd.toFixed(2)} of $${budgetUsd.toFixed(2)}.`,
   };
 }

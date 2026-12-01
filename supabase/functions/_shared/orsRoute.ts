@@ -473,7 +473,7 @@ export const UNAVAILABLE_MESSAGE =
 
 /** The app's shared route allowance at the service is used up. It is not this person's limit. */
 export const SERVICE_QUOTA_MESSAGE =
-  'The route service has used up today\'s allowance for Charioteer. Try again later. Nothing was saved.';
+  'The route service has used up today\'s allowance for IronFire. Try again later. Nothing was saved.';
 
 export type RouteFailureCode = 'no_path' | 'unavailable' | 'rate_limited' | 'bad_request' | 'limit';
 

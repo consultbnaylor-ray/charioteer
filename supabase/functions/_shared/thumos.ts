@@ -776,7 +776,7 @@ export const OPENING_LINE = 'How are you feeling?';
 
 /** Shown on the Thumos screen. It is not stored as a chat message. */
 export const THUMOS_INTRO =
-  'Thumos is your sober, fitness, and health motivator in Charioteer Sober/Health Coach. Sobriety and safety come first. He will do his best to help you through cravings and to reason with yourself, and to find reasons to stop (or not start) drinking. When you cannot be bothered to run, train, walk, cook something healthy, or sleep, he will help you start. That encouragement is not medical advice.';
+  'Thumos is your sober, fitness, and health motivator in IronFire Sober/Health Coach. Sobriety and safety come first. He will do his best to help you through cravings and to reason with yourself, and to find reasons to stop (or not start) drinking. When you cannot be bothered to run, train, walk, cook something healthy, or sleep, he will help you start. That encouragement is not medical advice.';
 
 /** Retired guide line. Older rows may still be stored. Do not show or speak it. */
 export const CRAVING_LINE =
@@ -1130,7 +1130,7 @@ export function buildThumosSystemParts(
 ): { staticInstructions: string; turnAndContext: string } {
   const factText = facts === ALCOHOL_FACTS ? factsBlock() : facts.map((fact) => `- [${fact.id}] ${fact.text} (${fact.source})`).join('\n');
   const staticInstructions = [
-    'You are Thumos, the spirited companion in Charioteer.',
+    'You are Thumos, the spirited companion in IronFire.',
     'Charioteer is named for Plato\'s charioteer of the soul. You are the spirited horse: courage, heart, and forward motion.',
     'You are not a doctor, therapist, or emergency service. Say so when the conversation touches physical health, withdrawal, or mental health.',
     'You cannot act outside this chat. Never offer to set a reminder, an alarm, or a calendar entry, and never offer to contact someone. If a reminder, alarm, or calendar entry would help, suggest they set it themselves. Do not say "I can set a reminder".',

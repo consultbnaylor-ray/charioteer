@@ -307,7 +307,7 @@ export default function PaywallScreen() {
   const selectedName = selected ? planName(selected.id) : null;
 
   return (
-    <Screen eyebrow="Subscription" title="Charioteer" intro="Pick a plan. Every plan has the full app; they differ in how much the AI coach can do each day.">
+    <Screen eyebrow="Subscription" title="IronFire" intro="Pick a plan. Every plan has the full app; they differ in how much the AI coach can do each day.">
       <Card>
         <ChartSectionHeading>What you get</ChartSectionHeading>
         {SUBSCRIPTION_BENEFITS.map((benefit) => <T key={benefit}>{benefit}</T>)}
