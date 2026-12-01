@@ -1,4 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Platform } from 'react-native';
 import { useCallback, useState } from 'react';
 
 import { useSnapshot } from '@/data';
@@ -12,7 +13,9 @@ import { HealthRefreshBar, useManualHealthRefresh } from '@/ui/HealthRefresh';
 import { GarminPermissionNotice } from '@/ui/GarminPermissionNotice';
 import { WorkoutCalendar } from '@/ui/WorkoutCalendar';
 import { WorkoutList } from '@/ui/WorkoutList';
-import { Button, Screen } from '@/ui/ui';
+import { workoutsEmptyNotices } from '@/domain/missingData';
+import { MissingDataNotice } from '@/ui/MissingDataNotice';
+import { Button, Card, Screen } from '@/ui/ui';
 
 function one(value: string | string[] | undefined): string {
   return Array.isArray(value) ? value[0] ?? '' : value ?? '';
@@ -39,6 +42,23 @@ export default function WorkoutsScreen() {
     };
   }, []));
   if (!snap.profile) return null;
+  const ios = Platform.OS === 'ios';
+  const workoutsRow = visibility?.kind === 'ready' ? visibility.rows.find((row) => row.type === 'HKWorkoutTypeIdentifier') : undefined;
+  const emptyNotices = workoutsEmptyNotices({
+    consent: Boolean(snap.profile.consentHealth),
+    ios,
+    healthReady: ios && visibility?.kind === 'ready',
+    appleAccess: !ios ? 'web' : visibility?.kind === 'unavailable' ? 'unavailable' : workoutsRow?.asked === 'no' ? 'prompt' : visibility?.kind === 'ready' ? 'connected' : null,
+    garmin: {
+      connected: readings.connected,
+      needsPermissions: readings.needsPermissions,
+      lastPushAt: readings.lastPushAt,
+      dailyCount: readings.dailies.length,
+      activityCount: readings.activities.length,
+    },
+    workoutCount: workouts.length,
+    now: Date.now(),
+  });
   const planDayRaw = one(params.planDay);
   const planDay = /^\d{4}-\d{2}-\d{2}$/.test(planDayRaw) ? planDayRaw : null;
   const planNonce = Number(one(params.planNonce)) || 0;
@@ -66,6 +86,13 @@ export default function WorkoutsScreen() {
         onPress={() => void manual.run()}
       />
       <GarminPermissionNotice />
+      {emptyNotices.length > 0 ? (
+        <Card>
+          {emptyNotices.map((notice) => (
+            <MissingDataNotice key={notice.id} notice={notice} onRefresh={() => void manual.run()} refreshing={manual.refreshing} />
+          ))}
+        </Card>
+      ) : null}
       {LIVE_SESSION_ENABLED ? <Button label="Start live session" onPress={() => router.push('/gym-session' as never)} /> : null}
       <Button label="Back" tone="quiet" onPress={() => router.back()} />
       <WorkoutCalendar

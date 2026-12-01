@@ -3,20 +3,18 @@ import { Pressable, View } from 'react-native';
 
 import { SIGN_IN_FIRST } from '@/domain/errors';
 import {
-  APPLE_HEALTH_CONSENT,
-  APPLE_HEALTH_DENIED,
   APPLE_HEALTH_DETAILS,
   APPLE_HEALTH_INTRO,
   APPLE_HEALTH_TURN_ON,
-  APPLE_HEALTH_UNAVAILABLE,
-  APPLE_HEALTH_WEB,
   appleHealthStatusLine,
   appleHealthUpdatedLine,
   healthCardState,
   type AppleHealthAccess,
 } from '@/health/connection';
 import { HEALTH_MISSING_DETAIL, HEALTH_VISIBILITY_TITLE, type HealthMissingReading } from '@/domain/healthVisibility';
+import { appleStaleNotice, appleStateNotice, healthGapNotices } from '@/domain/missingData';
 import { ExpandableRow } from '@/ui/ExpandableRow';
+import { MissingDataNotice } from '@/ui/MissingDataNotice';
 import { PlanTick } from '@/ui/PlanTick';
 import { useAppTheme } from '@/ui/theme';
 import { Button, Card, ErrorNote, T } from '@/ui/ui';
@@ -38,6 +36,8 @@ export function AppleHealthCard({
   onPrivacy,
   onSee,
   onTurnOn,
+  onRefresh,
+  refreshing = false,
 }: {
   consent: boolean;
   ios: boolean;
@@ -55,6 +55,8 @@ export function AppleHealthCard({
   onPrivacy: () => void;
   onSee: () => void;
   onTurnOn: () => Promise<void>;
+  onRefresh: () => void;
+  refreshing?: boolean;
 }) {
   const theme = useAppTheme();
   const [details, setDetails] = useState(false);
@@ -68,6 +70,18 @@ export function AppleHealthCard({
     syncedAt,
     missingTitles: gaps.map((gap) => gap.title),
   });
+  const stateInput = { consent, ios, access, syncedAt, now: Date.now() };
+  const stateNotice = appleStateNotice(stateInput);
+  const staleNotice = stateNotice ? null : appleStaleNotice(stateInput);
+  const stateAction = state.kind === 'consent'
+    ? { label: 'Turn on health data', onPress: onPrivacy }
+    : state.kind === 'prompt'
+      ? { label: 'Connect Apple Health', onPress: onConnect, pending }
+      : state.kind === 'denied'
+        ? { label: 'Open Settings', onPress: onSettings }
+        : undefined;
+  const gapNotices = stateNotice ? [] : healthGapNotices(gaps.filter((gap) => !(gap.asked === 'no' && gap.days > 0) && gap.finding === 'no_data'));
+  const otherGaps = stateNotice ? [] : gaps.filter((gap) => (gap.asked === 'no' && gap.days > 0) || gap.finding !== 'no_data');
   const link = {
     minHeight: 44,
     justifyContent: 'center' as const,
@@ -97,12 +111,17 @@ export function AppleHealthCard({
         />
       ) : null}
       {missingOpen && gaps.length ? (
-        <View style={{ gap: 8 }}>
-          {gaps.map((gap) => (
+        <View style={{ gap: 12 }}>
+          {otherGaps.map((gap) => (
             <T key={gap.type}>{gap.line}</T>
+          ))}
+          {gapNotices.map((notice) => (
+            <MissingDataNotice key={notice.id} notice={notice} onRefresh={onRefresh} refreshing={refreshing} />
           ))}
         </View>
       ) : null}
+      {stateNotice ? <MissingDataNotice notice={stateNotice} action={stateAction} onRefresh={onRefresh} refreshing={refreshing} /> : null}
+      {staleNotice ? <MissingDataNotice notice={staleNotice} onRefresh={onRefresh} refreshing={refreshing} /> : null}
       {updatedAt ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <PlanTick done />
@@ -137,17 +156,7 @@ export function AppleHealthCard({
       />
       {details ? (
         <View style={{ gap: 8 }}>
-          {state.kind === 'consent' ? (
-            <>
-              <T>{APPLE_HEALTH_CONSENT}</T>
-              <Button label="Turn on health data" onPress={onPrivacy} />
-            </>
-          ) : null}
-          {state.kind === 'web' ? <T>{APPLE_HEALTH_WEB}</T> : null}
           {state.kind === 'checking' || state.kind === 'prompt' || state.kind === 'connected' ? <T>{APPLE_HEALTH_INTRO}</T> : null}
-          {state.kind === 'prompt' ? (
-            <Button label="Connect Apple Health" pending={pending} onPress={onConnect} />
-          ) : null}
           {state.kind === 'connected' ? (
             <Pressable
               accessibilityRole="link"
@@ -158,13 +167,6 @@ export function AppleHealthCard({
               <T style={{ textDecorationLine: 'underline' }}>Manage in Health app</T>
             </Pressable>
           ) : null}
-          {state.kind === 'denied' ? (
-            <>
-              <T>{APPLE_HEALTH_DENIED}</T>
-              <Button label="Open Settings" onPress={onSettings} />
-            </>
-          ) : null}
-          {state.kind === 'unavailable' ? <T>{APPLE_HEALTH_UNAVAILABLE}</T> : null}
         </View>
       ) : null}
     </Card>

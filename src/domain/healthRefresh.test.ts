@@ -227,7 +227,7 @@ describe('manual health refresh', () => {
   });
 
   it('offers Garmin Connect beside the existing clock when a daytime push is about three hours old', () => {
-    expect(GARMIN_CONNECT_NUDGE).toBe('Not updating? Open Garmin Connect so your watch can sync.');
+    expect(GARMIN_CONNECT_NUDGE).toBe("Garmin hasn't sent new data in a few hours. Open Garmin Connect.");
     expect(GARMIN_CONNECT_NUDGE).not.toMatch(/stuck|failed|error|alarm|warning|problem/i);
     expect(GARMIN_CONNECT_NUDGE_MS).toBe(3 * 60 * 60 * 1000);
     expect(GARMIN_DAY_START_HOUR).toBe(7);

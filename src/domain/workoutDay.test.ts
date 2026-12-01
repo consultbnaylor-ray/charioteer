@@ -212,7 +212,7 @@ describe('workout day list', () => {
     expect(workoutHistoryChip('2026-10-21')).toBe('Showing 21 Oct · Clear');
     expect(WORKOUT_HISTORY_FOLD).toBe(5);
     expect(foldedCount(6, WORKOUT_HISTORY_FOLD)).toBe(1);
-    expect(WORKOUT_HISTORY_EMPTY).toContain('Apple Health');
+    expect(WORKOUT_HISTORY_EMPTY).toBe('No workouts found.');
     expect(WORKOUT_HISTORY_HINT).toBe("Tap a point to see that day's workouts.");
   });
 
