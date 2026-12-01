@@ -5,6 +5,7 @@ import { appleDayValues } from '@/domain/dailyActivity';
 import { londonDay } from '@/domain/healthInsights';
 import { useHealthSources } from '@/health/useHealthSources';
 import { MovementCharts } from '@/ui/DailyActivity';
+import { GarminLinkNotice } from '@/ui/GarminLinkNotice';
 import { GarminRefreshCard } from '@/ui/GarminRefreshCard';
 import { Button, Screen } from '@/ui/ui';
 
@@ -16,6 +17,7 @@ export default function GarminStats() {
   return (
     <Screen eyebrow="Garmin" title="More Garmin Stats">
       <Button label="Back" tone="quiet" onPress={() => router.back()} />
+      <GarminLinkNotice readings={readings} showNever />
       <GarminRefreshCard connected={readings.connected} />
       <MovementCharts
         detailsOnly

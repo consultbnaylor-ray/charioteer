@@ -173,19 +173,14 @@ describe('what IronFire can see', () => {
       'Missing: Heart rate recovery, Body fat, Lean mass, Sleep',
     );
     expect(named.find((row) => row.title === 'Heart rate recovery')?.line).toBe(
-      'Heart rate recovery: No data found. Needs a recent Apple Watch workout.',
-    );
-    expect(named.find((row) => row.title === 'Body fat')?.line).toBe(
-      'Body fat: No data found. Needs a smart scale or manual entry in Health.',
-    );
-    expect(named.find((row) => row.title === 'Lean mass')?.line).toBe(
-      'Lean mass: No data found. Needs a smart scale or manual entry in Health. Ask Apple Health.',
+      'No heart rate recovery was found in Apple Health. It may be switched off for IronFire, or none was recorded.',
     );
     expect(named.find((row) => row.title === 'Sleep')?.line).toBe(
-      'Sleep: No data found. No recent night recorded.',
+      'No sleep was found in Apple Health. It may be switched off for IronFire, or none was recorded.',
     );
     expect(named.every((row) => row.finding === 'no_data')).toBe(true);
-    expect(named.map((row) => row.line).join('\n')).not.toMatch(/not permitted|switched off|access is off/i);
+    // HealthKit cannot tell a refused read from an empty one, so the line covers both and never says "not permitted".
+    expect(named.map((row) => row.line).join('\n')).not.toMatch(/not permitted|access is off/i);
     expect(healthMissingDetail({
       type: 'HKQuantityTypeIdentifierHeartRateRecoveryOneMinute',
       title: 'Heart rate recovery',
@@ -198,7 +193,7 @@ describe('what IronFire can see', () => {
       title: 'Body fat',
       asked: 'no',
       days: 2,
-    })).toBe('Body fat: Not asked yet. Ask Apple Health. Needs a smart scale or manual entry in Health.');
+    })).toBe('Body fat: Not asked yet. Tap Ask Apple Health.');
     expect(healthMissingDetail({
       type: 'HKQuantityTypeIdentifierBodyFatPercentage',
       title: 'Body fat',

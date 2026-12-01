@@ -22,11 +22,12 @@ describe('Garmin watch link note', () => {
     expect(GARMIN_WATCH_LINK_HOUR).toBe(10);
     expect(GARMIN_WATCH_LINK_GAP_MS).toBe(12 * 60 * 60 * 1000);
     expect(GARMIN_WATCH_LINK_NOTE).toBe("Garmin data hasn't synced recently.");
-    expect(GARMIN_WATCH_LINK_HOW).toBe('How to fix');
+    expect(GARMIN_WATCH_LINK_HOW).toBe('Data missing? What to check');
     expect([...GARMIN_WATCH_LINK_STEPS]).toEqual([
-      "Restart the Garmin Connect app and check it's connected to your watch (device icon).",
-      "If you use a VPN, turn it off or make sure Garmin Connect's region (in its advanced settings) matches your country, e.g. UK.",
-      'Then pull to refresh.',
+      'Open Garmin Connect.',
+      'Check the device icon shows your watch is connected.',
+      'Pull down to sync.',
+      'In IronFire, tap Refresh now.',
     ]);
     const copy = [GARMIN_WATCH_LINK_NOTE, ...GARMIN_WATCH_LINK_STEPS].join(' ');
     expect(copy).not.toMatch(/diagnos|doctor|illness|reconnect Garmin/i);

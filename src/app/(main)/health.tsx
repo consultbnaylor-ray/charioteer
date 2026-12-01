@@ -38,6 +38,7 @@ import { garminStoredMark, latestGarminDailyDay } from '@/domain/healthRefresh';
 import { londonDay } from '@/domain/healthInsights';
 import { activeMinutesByDay } from '@/domain/healthSources';
 import { useHealthSources } from '@/health/useHealthSources';
+import { GarminLinkNotice } from '@/ui/GarminLinkNotice';
 import { GarminTip } from '@/ui/GarminTip';
 import { HealthVisibility } from '@/ui/HealthVisibility';
 import { HealthStatBoard } from '@/ui/HealthStatBoard';
@@ -346,7 +347,10 @@ export default function Health() {
         onPrivacy={() => router.push('/privacy' as never)}
         onSee={() => setSeeRequest((current) => current + 1)}
         onTurnOn={turnOnFromRow}
+        onRefresh={() => void manual.run()}
+        refreshing={manual.refreshing}
       />
+      <GarminLinkNotice readings={readings} onRefresh={() => void manual.run()} refreshing={manual.refreshing} />
       <GarminTip />
       <MovementCharts
         endDay={chartDay}

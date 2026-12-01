@@ -34,11 +34,9 @@ export const APPLE_HEALTH_INTRO =
 
 export const APPLE_HEALTH_WEB = 'Apple Health connects in the iPhone app. Here you can log readings yourself.';
 
-export const APPLE_HEALTH_DENIED =
-  'Apple Health did not finish the permission request. Turn categories on in the Health app: profile picture (top right) > Privacy > Apps > IronFire. On iOS versions that have it: Settings > Health > Data Access & Devices > IronFire.';
+export const APPLE_HEALTH_DENIED = "Apple Health didn't finish the permission request.";
 
-export const APPLE_HEALTH_CONSENT =
-  'Health data is off. Turn it on in Privacy & consent if you want steps, sleep, and the other readings kept here.';
+export const APPLE_HEALTH_CONSENT = "Health data is off, so IronFire isn't keeping your readings.";
 
 export const APPLE_HEALTH_UNAVAILABLE = 'Apple Health is not available on this device.';
 

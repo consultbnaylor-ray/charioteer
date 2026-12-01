@@ -23,7 +23,7 @@ describe('Apple Health card', () => {
   it('asks for consent before it offers a connection', () => {
     expect(healthCardState({ consent: false, ios: true, access: 'prompt', syncedAt: null })).toEqual({ kind: 'consent' });
     expect(healthCardState({ consent: false, ios: false, access: 'web', syncedAt: null })).toEqual({ kind: 'consent' });
-    expect(APPLE_HEALTH_CONSENT).toContain('Privacy & consent');
+    expect(APPLE_HEALTH_CONSENT).toBe("Health data is off, so IronFire isn't keeping your readings.");
   });
 
   it('tells a web visitor to use the iPhone app', () => {
@@ -44,8 +44,7 @@ describe('Apple Health card', () => {
     });
     expect(connectedAppleHealthLine(null)).toBe('Connected to Apple Health');
     expect(healthCardState({ consent: true, ios: true, access: 'denied', syncedAt: null }).kind).toBe('denied');
-    expect(APPLE_HEALTH_DENIED).toContain('profile picture (top right) > Privacy > Apps > IronFire');
-    expect(APPLE_HEALTH_DENIED).toContain('Settings > Health > Data Access & Devices > IronFire');
+    expect(APPLE_HEALTH_DENIED).toBe("Apple Health didn't finish the permission request.");
     expect(APPLE_HEALTH_DENIED).not.toMatch(/access is off|switched off/i);
     expect(isHealthAccessDenied('Apple Health access was not granted.')).toBe(true);
     expect(isHealthAccessDenied('Apple Health is not available on this device.')).toBe(false);
