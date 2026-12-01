@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { createContext, useContext, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { createContext, useContext, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -18,11 +18,22 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, FeGaussianBlur, FeMerge, FeMergeNode, Filter, G, Path, Rect } from 'react-native-svg';
 
 import type { Verification } from '@/data/types';
 import { requestBadgeText } from '@/domain/connections';
 import { HELMET_ASPECT, HELMET_D, HELMET_VIEWBOX } from '@/ui/helmet';
+import {
+  IRONFIRE_F_BAR,
+  IRONFIRE_F_BAR_VIEW,
+  IRONFIRE_F_GLOW,
+  IRONFIRE_WORDMARK_ASPECT,
+  IRONFIRE_WORDMARK_DARK,
+  IRONFIRE_WORDMARK_LETTERS,
+  IRONFIRE_WORDMARK_LIGHT,
+  IRONFIRE_WORDMARK_TRANSFORM,
+  IRONFIRE_WORDMARK_VIEWBOX,
+} from '@/ui/ironfireWordmark';
 import { DismissKeyboard, dismissKeyboard, dismissKeyboardOnAction, inputScrollProps, KeyboardDoneBar, KeyboardForm, keyboardAccessoryId, useKeyboardField, useKeyboardOffset } from '@/ui/keyboard';
 import { topSafeInset } from '@/ui/safeArea';
 import { FaintGrid, HudCorners } from '@/ui/gridChrome';
@@ -77,16 +88,49 @@ export function T({
 
 export function Wordmark({ size = 22 }: { size?: number }) {
   const theme = useAppTheme();
+  const glowId = useId().replace(/:/g, '');
+  const height = size * theme.scale;
+  const width = height * IRONFIRE_WORDMARK_ASPECT;
+  const colors = theme.scheme === 'dark' ? IRONFIRE_WORDMARK_DARK : IRONFIRE_WORDMARK_LIGHT;
   return (
-    <T
-      variant="title"
-      numberOfLines={1}
-      adjustsFontSizeToFit
-      minimumFontScale={0.7}
-      style={{ flexShrink: 1, fontSize: size * theme.scale, lineHeight: size * theme.scale * 1.15, letterSpacing: 0.4 }}
+    <Svg
+      width={width}
+      height={height}
+      viewBox={IRONFIRE_WORDMARK_VIEWBOX}
+      accessibilityRole="image"
+      accessibilityLabel="IronFire"
+      style={{ flexShrink: 1 }}
     >
-      IronFire
-    </T>
+      {colors.glow ? (
+        <Defs>
+          <Filter id={glowId} x="-40%" y="-250%" width="180%" height="600%">
+            <FeGaussianBlur in="SourceGraphic" stdDeviation={IRONFIRE_F_GLOW} result="wide" />
+            <FeGaussianBlur in="SourceGraphic" stdDeviation={IRONFIRE_F_GLOW * 0.375} result="tight" />
+            <FeMerge>
+              <FeMergeNode in="wide" />
+              <FeMergeNode in="tight" />
+              <FeMergeNode in="SourceGraphic" />
+            </FeMerge>
+          </Filter>
+        </Defs>
+      ) : null}
+      {colors.glow ? (
+        <Rect
+          x={IRONFIRE_F_BAR_VIEW.x}
+          y={IRONFIRE_F_BAR_VIEW.y}
+          width={IRONFIRE_F_BAR_VIEW.width}
+          height={IRONFIRE_F_BAR_VIEW.height}
+          fill={colors.bar}
+          filter={`url(#${glowId})`}
+        />
+      ) : null}
+      <G transform={IRONFIRE_WORDMARK_TRANSFORM}>
+        {IRONFIRE_WORDMARK_LETTERS.map((letter) => (
+          <Path key={`${letter.char}-${letter.x}`} d={letter.d} transform={`translate(${letter.x} 0)`} fill={colors.word} />
+        ))}
+        <Rect x={IRONFIRE_F_BAR.x} y={IRONFIRE_F_BAR.y} width={IRONFIRE_F_BAR.width} height={IRONFIRE_F_BAR.height} fill={colors.bar} />
+      </G>
+    </Svg>
   );
 }
 
