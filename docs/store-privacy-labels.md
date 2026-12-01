@@ -16,11 +16,11 @@ The purpose string on the device is while-in-use only: `NSLocationWhenInUseUsage
 
 Do not fill the privacy nutrition label from this note or from this commit. After the final binary is archived, run a proxy and confirm no request carries outing coordinates, and grep for coordinate console logs. Only then fill Precise Location as linked to the user, used for app functionality, and not used for tracking. The review notes and the demo-video script are in `docs/app-store-activity-review.md`. A Garmin broadcast is not in this build. Do not add `NSBluetoothAlwaysUsageDescription` or `UIBackgroundModes` `bluetooth-central`. Garmin Connect is not a source.
 
-`NSMotionUsageDescription` is present only to satisfy Apple's static check. The sentence is: "Charioteer does not use your motion or fitness data. The map component in the app can reference motion sensors, so Apple requires this note." The app never reads motion or fitness-activity data. Do not add a Fitness or Motion data type. Do not turn on Android motion activity.
+`NSMotionUsageDescription` is present only to satisfy Apple's static check. The sentence is: "IronFire does not use your motion or fitness data. The map component in the app can reference motion sensors, so Apple requires this note." The app never reads motion or fitness-activity data. Do not add a Fitness or Motion data type. Do not turn on Android motion activity.
 
-`NSMicrophoneUsageDescription` stays. The sentence is: "Charioteer does not record audio. Voice is switched off in this version. Apple requires this note because an audio component is included in the app." Voice is switched off. Do not add an Audio data type for a recording. Do not remove the key.
+`NSMicrophoneUsageDescription` stays. The sentence is: "IronFire does not record audio. Voice is switched off in this version. Apple requires this note because an audio component is included in the app." Voice is switched off. Do not add an Audio data type for a recording. Do not remove the key.
 
-`NSFaceIDUsageDescription` stays. The sentence is: "Charioteer does not use Face ID. Apple requires this note because a component in the app can reference it." Do not add a Face ID or biometric data type. Do not remove the key.
+`NSFaceIDUsageDescription` stays. The sentence is: "IronFire does not use Face ID. Apple requires this note because a component in the app can reference it." Do not add a Face ID or biometric data type. Do not remove the key.
 
 The calendar purpose string from build 68 stays. This feature does not add a photo purpose string.
 

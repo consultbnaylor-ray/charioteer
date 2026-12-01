@@ -9,7 +9,7 @@ import { londonDay, shiftDay } from './healthInsights';
  * Benjamin Jowett (died 1893) for Plato’s dialogues. Plato is Platonic, not a Stoic.
  * Musonius Rufus and Seneca’s Letters are left out: no English translation
  * out of UK copyright could be verified. The `text` field is that translation.
- * `plain` is Charioteer’s own short paraphrase, not the author’s words.
+ * `plain` is IronFire’s own short paraphrase, not the author’s words.
  */
 export const STOIC_THEMES = ['Discipline', 'Courage', 'Control', 'Adversity', 'Self-mastery', 'Temperance'] as const;
 
@@ -27,7 +27,7 @@ export type StoicQuote = {
   source: string;
   translator: string;
   text: string;
-  /** Charioteer’s plain-English paraphrase. Not the author’s words. */
+  /** IronFire’s plain-English paraphrase. Not the author’s words. */
   plain: string;
   theme: StoicTheme;
 };

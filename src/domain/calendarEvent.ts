@@ -20,7 +20,7 @@ export type CalendarEventInput = {
 const HEALTH_WORDS = /heart|hrv|vo2|calorie|weight|sleep|steps|stress|battery|bpm|mood|body fat|lean mass|waist/i;
 
 export function workoutCalendarTitle(sessionType: PlannedSessionType): string {
-  return `Charioteer: ${SESSION_TYPE_LABEL[sessionType]}`;
+  return `IronFire: ${SESSION_TYPE_LABEL[sessionType]}`;
 }
 
 /**
@@ -70,7 +70,7 @@ export function workoutCalendarIcs(input: CalendarEventInput, uid = 'charioteer-
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Charioteer//EN',
+    'PRODID:-//IronFire//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${icsText(uid)}`,

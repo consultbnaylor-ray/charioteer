@@ -182,8 +182,8 @@ describe('fitness snapshot', () => {
     expect(empty.recommendations).toEqual([]);
     const denied = buildFitnessSnapshot(input({ health: [], permission: 'denied' }));
     expect(denied.missing).toContain('No data found from Apple Health');
-    expect(denied.missing).toContain('profile picture (top right) > Privacy > Apps > Charioteer');
-    expect(denied.missing).toContain('Settings > Health > Data Access & Devices > Charioteer');
+    expect(denied.missing).toContain('profile picture (top right) > Privacy > Apps > IronFire');
+    expect(denied.missing).toContain('Settings > Health > Data Access & Devices > IronFire');
     expect(denied.missing).not.toMatch(/access is off|switched off/i);
   });
 

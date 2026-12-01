@@ -29,7 +29,7 @@ describe('Garmin refuses past activities', () => {
 
   it('passes the asked types from refresh and tells the person plainly', () => {
     expect(readFileSync('supabase/functions/garmin-refresh/index.ts', 'utf8')).toContain('garminAllHistoricalRefusal(statuses, types)');
-    expect(GARMIN_PAST_REFUSED).toBe("Garmin hasn't given Charioteer permission to resend past activities, so only new activities will show routes.");
+    expect(GARMIN_PAST_REFUSED).toBe("Garmin hasn't given IronFire permission to resend past activities, so only new activities will show routes.");
     const ui = readFileSync('src/ui/HealthRefresh.tsx', 'utf8');
     expect(ui).toMatch(/garmin\.code === 'history'\) \{\s+setHistory\(true\);\s+setGarminNote\(GARMIN_PAST_REFUSED\);/);
   });

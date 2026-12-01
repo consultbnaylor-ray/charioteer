@@ -11,10 +11,10 @@ import { isoDay } from '@/domain/dates';
 /** A rolling year, so a 12-month chart can be filled from one HealthKit read. */
 export const HEALTH_SAMPLE_DAYS = 365;
 
-export const HEALTH_VISIBILITY_TITLE = 'What Charioteer can see';
+export const HEALTH_VISIBILITY_TITLE = 'What IronFire can see';
 
 export const HEALTH_VISIBILITY_NOTE =
-  'iOS does not tell an app whether a read was allowed. Each line says whether Charioteer has asked, and whether a sample was found in the last 12 months. No data found means no sample came back.';
+  'iOS does not tell an app whether a read was allowed. Each line says whether IronFire has asked, and whether a sample was found in the last 12 months. No data found means no sample came back.';
 
 export const HEALTH_ASK_AGAIN = 'Ask Health again';
 export const HEALTH_CHECK_AGAIN = 'Check again';

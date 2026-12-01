@@ -4,7 +4,7 @@ Draft for the review notes field. Not submitted. Build 74 is not shipped. The iO
 
 ## What to tell App Review
 
-Charioteer uses location while a person is on a walk, run, or cycle they start, including when the screen is locked or another app is open. The permission is While Using the App. There is no Always prompt and no Always purpose string. A blue location mark stays visible while measuring is on.
+IronFire uses location while a person is on a walk, run, or cycle they start, including when the screen is locked or another app is open. The permission is While Using the App. There is no Always prompt and no Always purpose string. A blue location mark stays visible while measuring is on.
 
 Measuring starts only from Start on that screen. It stops when they tap Stop, when they discard the outing, when the app is closed, and at a time limit. The limit in this build is six hours. Ben confirmed that length on 26 October 2026.
 

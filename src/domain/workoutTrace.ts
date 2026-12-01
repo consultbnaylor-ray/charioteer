@@ -20,7 +20,7 @@ export type GarminRoute = {
 
 /** Shown on the workout screen when the route came from Garmin. */
 export const ROUTE_PURPOSE_GARMIN =
-  'Charioteer shows this route from your Garmin activity so you can see the path, the splits, your heart rate and the climb. It is kept on your Charioteer account for this map only. It is not shared or sent to Thumos.';
+  'IronFire shows this route from your Garmin activity so you can see the path, the splits, your heart rate and the climb. It is kept on your IronFire account for this map only. It is not shared or sent to Thumos.';
 
 /** Elevation changes smaller than this are treated as GPS noise. Metres. */
 export const CLIMB_NOISE_M = 3;

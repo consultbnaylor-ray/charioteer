@@ -65,7 +65,7 @@ describe('Shared Photos folder', () => {
   it('prints the date and time in UK form on the device clock', () => {
     expect(sharedPhotoWhen(new Date(2026, 9, 25, 7, 41))).toBe('25 Oct 2026, 07:41');
     expect(SENDER_SAVE_NOTE).toBe(
-      "Buddies you share with can save this photo to their phone. Deleting it in Charioteer won't remove a copy they've already saved.",
+      "Buddies you share with can save this photo to their phone. Deleting it in IronFire won't remove a copy they've already saved.",
     );
     expect(ALLOW_SAVE_LABEL).toBe('Allow buddies to save this photo');
     expect(AUTO_SAVE_LABEL).toBe('Automatically save photos I share to my photo library');
@@ -97,7 +97,7 @@ describe('Shared Photos folder', () => {
     expect(quickShareNeedsDestination({ buddyCount: 0, gratitude: true, onProfile: false })).toBe(false);
     expect(quickShareNeedsDestination({ buddyCount: 1, gratitude: false, onProfile: false })).toBe(false);
     expect(ALSO_ON_PUBLIC_PROFILE).toBe('Also show on my public profile');
-    expect(PUBLIC_PROFILE_MEANS).toContain('any Charioteer community member');
+    expect(PUBLIC_PROFILE_MEANS).toContain('any IronFire community member');
     expect(PUBLIC_PROFILE_MEANS).toContain('separate from the buddies');
     expect(PUBLIC_PROFILE_MEANS).toContain('separate from Gratitude');
     expect(PUBLIC_PROFILE_CLOSED).toContain('public profile is off');
@@ -146,7 +146,7 @@ describe('Shared Photos folder', () => {
     expect(sheet).toContain('accessibilityLabel="Share a photo"');
     expect(sheet).toContain('label="Share a photo"');
     expect(sheet).not.toContain('ALBUM_HONEST_NOTE');
-    expect(sheet).not.toContain('A named Charioteer album cannot be created');
+    expect(sheet).not.toContain('A named IronFire album cannot be created');
     const photos = readFileSync('src/ui/SharedPhotos.tsx', 'utf8');
     expect(photos).toContain('setNote(SAVED_TO_LIBRARY)');
     expect(photos).not.toContain('ALBUM_HONEST_NOTE');

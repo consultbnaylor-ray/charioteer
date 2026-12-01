@@ -241,7 +241,7 @@ describe('the monthly budget warning', () => {
 
   it('writes a short alert with amounts only', () => {
     expect(spendAlertText(70, 14.2, 20)).toEqual({
-      title: 'Charioteer AI budget',
+      title: 'IronFire AI budget',
       body: "AI spend has passed 70% of this month's budget: $14.20 of $20.00.",
     });
   });

@@ -8,7 +8,7 @@ import type { OutdoorPoint } from '@/domain/outdoorRoute';
 export const LOCATION_FIX_TIMEOUT_MS = 12_000;
 
 export const LOCATION_FIX_MESSAGE =
-  "Couldn't get your location. Check Settings > Privacy > Location Services > Charioteer, or pick a start below.";
+  "Couldn't get your location. Check Settings > Privacy > Location Services > IronFire, or pick a start below.";
 
 export const LOCATION_FIX_PENDING = 'Finding where you are';
 

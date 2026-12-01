@@ -38,7 +38,7 @@ export const COMPETITION_CUT_MAX_DAYS = 28;
 export const COMPETITION_CUT_VERSION = '1';
 
 export const COMPETITION_CUT_DISCLAIMER =
-  "I'm doing a short competition weight cut. I understand rapid weight loss carries health risks, I'm responsible for my own decisions, and I'll get advice from a qualified coach, doctor or dietitian. Charioteer gives general information, not medical advice. This acknowledgement does not remove every duty or claim.";
+  "I'm doing a short competition weight cut. I understand rapid weight loss carries health risks, I'm responsible for my own decisions, and I'll get advice from a qualified coach, doctor or dietitian. IronFire gives general information, not medical advice. This acknowledgement does not remove every duty or claim.";
 
 export const COMPETITION_CUT_RULES =
   'Do not restrict fluids. Do not use a sauna, a sweat suit, diuretics, or laxatives. Stay at or above the calorie floor. Keep protein up. After weigh-in, eat and drink again on a plan. Dizziness, fainting, confusion, or a racing heart means stop and get urgent help. See a qualified coach, doctor, or dietitian. Not medical advice.';

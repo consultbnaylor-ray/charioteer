@@ -14,7 +14,7 @@ Ben named the first track Tribal Warrior on 28 Nov 2026. The Suno file carried n
 ## Licence
 
 - Suno only grants commercial use (including use inside an app sold or offered on the App Store, and in-app subscriptions) for songs **made while on a paid Suno plan** (Pro or Premier). Songs made on the free plan are for non-commercial use only, and upgrading later does not cover songs made before the upgrade.
-- Charioteer is a commercial app with paid tiers, so every bundled track must have been generated on a paid plan.
+- IronFire is a commercial app with paid tiers, so every bundled track must have been generated on a paid plan.
 - **Confirmed 28 Nov 2026:** Ben confirmed that his Suno subscription includes commercial licensing for all bundled tracks (`tribal-warrior`, `achieving-your-goal`, and `deep-jungle-reflection`).
 - **Ben to confirm:** `lake-sunrise` (made 30 Nov 2026) is covered by the same paid Suno subscription.
 - Keep the Suno song ids above as the record. Re-check Suno's current terms at submission time, as they can change.

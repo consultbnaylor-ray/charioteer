@@ -5,7 +5,7 @@ import { workoutTypeLabel } from '@/domain/fitnessSnapshot';
 export const OUTDOOR_ACTIVITY_TYPES = [13, 24, 37, 52] as const;
 
 export const ROUTE_PURPOSE =
-  'Charioteer reads this workout route from Apple Health so you can see the path and the splits. The path stays on this iPhone. It is not uploaded, shared, or sent to Thumos.';
+  'IronFire reads this workout route from Apple Health so you can see the path and the splits. The path stays on this iPhone. It is not uploaded, shared, or sent to Thumos.';
 
 export const ROUTE_READ_TYPE = 'HKWorkoutRouteTypeIdentifier';
 

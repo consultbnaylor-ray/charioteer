@@ -8,7 +8,7 @@ export type UserFacingCode =
   | 'confirm_email'
   | 'generic';
 
-export const OFFLINE_MESSAGE = "Couldn't reach Charioteer, check your connection and try again.";
+export const OFFLINE_MESSAGE = "Couldn't reach IronFire, check your connection and try again.";
 
 /** Shown under the lost-connection line on sign-in and sign-up. A wrong password does not get this. */
 export const VPN_SIGN_IN_TIP = 'Using a VPN? Try turning it off or switching to a UK server, then try again.';

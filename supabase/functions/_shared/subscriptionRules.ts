@@ -28,17 +28,17 @@ export {
 
 export const YEARLY_REFERENCE_NAME = 'Standard';
 
-export const YEARLY_DISPLAY_NAME = 'Charioteer Standard';
+export const YEARLY_DISPLAY_NAME = 'IronFire Standard';
 
 export const MONTHLY_DISPLAY_NAME = 'Monthly';
 
 export const PRO_DISPLAY_NAME = 'Pro';
 
-export const UNLIMITED_DISPLAY_NAME = 'Charioteer Max';
+export const UNLIMITED_DISPLAY_NAME = 'IronFire Max';
 
 export const SUBSCRIPTION_REFERENCE_NAME = YEARLY_REFERENCE_NAME;
 
-export const SUBSCRIPTION_GROUP_NAME = 'Charioteer';
+export const SUBSCRIPTION_GROUP_NAME = 'IronFire';
 
 export const SUBSCRIPTION_GROUP_ID = '22532571';
 

@@ -83,9 +83,9 @@ export function Wordmark({ size = 22 }: { size?: number }) {
       numberOfLines={1}
       adjustsFontSizeToFit
       minimumFontScale={0.7}
-      style={{ flexShrink: 1, fontSize: size * theme.scale, lineHeight: size * theme.scale * 1.15, letterSpacing: 1.8, textTransform: 'uppercase' }}
+      style={{ flexShrink: 1, fontSize: size * theme.scale, lineHeight: size * theme.scale * 1.15, letterSpacing: 0.4 }}
     >
-      Charioteer
+      IronFire
     </T>
   );
 }

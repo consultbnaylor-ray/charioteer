@@ -2,7 +2,7 @@ import { formatUkCompactWhen } from './dates';
 
 /** First time the sender opens the composer, and again above Send. */
 export const SENDER_SAVE_NOTE =
-  "Buddies you share with can save this photo to their phone. Deleting it in Charioteer won't remove a copy they've already saved.";
+  "Buddies you share with can save this photo to their phone. Deleting it in IronFire won't remove a copy they've already saved.";
 
 export const ALLOW_SAVE_LABEL = 'Allow buddies to save this photo';
 
@@ -32,7 +32,7 @@ export const ALSO_ON_PUBLIC_PROFILE = 'Also show on my public profile';
 
 /** Under that switch. Public is the community, not the buddy list and not the diary. */
 export const PUBLIC_PROFILE_MEANS =
-  'Public means any Charioteer community member can see this photo. This is separate from the buddies you send it to, and separate from Gratitude.';
+  'Public means any IronFire community member can see this photo. This is separate from the buddies you send it to, and separate from Gratitude.';
 
 export const PUBLIC_PROFILE_CLOSED =
   'Your public profile is off, so this photo cannot be shown there yet.';
@@ -77,14 +77,14 @@ export function gratitudeLineFromSharedCaption(caption: string): string {
 }
 
 export const CAMERA_USAGE =
-  'Charioteer uses the camera for a progress photo, a gratitude photo, a vision board photo, a profile or gallery photo, a photo you send to buddies, or a meal photo. A meal photo may be analysed by the AI coach when you ask for a photo estimate.';
+  'IronFire uses the camera for a progress photo, a gratitude photo, a vision board photo, a profile or gallery photo, a photo you send to buddies, or a meal photo. A meal photo may be analysed by the AI coach when you ask for a photo estimate.';
 
 export const LIBRARY_USAGE =
-  'Charioteer uses your photo library so you can choose a progress photo, a gratitude photo, a vision board photo, a profile or gallery photo, a photo to send to buddies, or a meal photo. A meal photo may be analysed by the AI coach when you ask for a photo estimate.';
+  'IronFire uses your photo library so you can choose a progress photo, a gratitude photo, a vision board photo, a profile or gallery photo, a photo to send to buddies, or a meal photo. A meal photo may be analysed by the AI coach when you ask for a photo estimate.';
 
 /** iOS add-only purpose. The app asks for this only when someone taps Save. */
 export const SAVE_PHOTOS_USAGE =
-  'Charioteer adds a photo to your photo library when you tap Save. It cannot create a separate Charioteer album without reading your other photos, so it does not. It never reads your other photos.';
+  'IronFire adds a photo to your photo library when you tap Save. It cannot create a separate IronFire album without reading your other photos, so it does not. It never reads your other photos.';
 
 /** 25 Oct 2026, 07:41. UK date, device time zone, 24-hour clock. */
 export function sharedPhotoWhen(value: Date | string): string {

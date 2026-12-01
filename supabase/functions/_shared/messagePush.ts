@@ -1,5 +1,5 @@
 /** Shown when the recipient has not chosen to include the sender's name. */
-export const GENERIC_MESSAGE_ALERT = 'New message on Charioteer';
+export const GENERIC_MESSAGE_ALERT = 'New message on IronFire';
 
 /** Edit Profile. On means the stored message_notifications preference is off. */
 export const TURN_OFF_MESSAGE_NOTIFICATIONS = 'Turn off Message Notifications (messages from other users)';
@@ -54,7 +54,7 @@ export function messageAlert(input: MessagePushInput): MessagePush {
   const body = input.showSenderName && name ? `New message from ${name}` : GENERIC_MESSAGE_ALERT;
   return {
     ok: true,
-    title: 'Charioteer',
+    title: 'IronFire',
     body,
     data: { connectionId: input.connectionId },
   };

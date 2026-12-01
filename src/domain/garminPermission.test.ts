@@ -120,7 +120,7 @@ describe('Garmin permission detection', () => {
 
   it('shows the repair banner on the Garmin cards and in the refresh error', () => {
     expect(GARMIN_NOT_SENDING).toBe("Garmin isn't sending your data yet");
-    expect(GARMIN_PERMISSIONS_NEED).toBe('Charioteer needs permission for Activities and Daily Health Stats.');
+    expect(GARMIN_PERMISSIONS_NEED).toBe('IronFire needs permission for Activities and Daily Health Stats.');
     expect(GARMIN_PERMISSIONS_FIX).toBe('Fix Garmin permissions');
     expect(GARMIN_PERMISSIONS_ALLOW).toBe('Turn on every switch, then tap Allow.');
     expect(GARMIN_PERMISSIONS_SETTINGS).toBe('Open Garmin Connect settings');

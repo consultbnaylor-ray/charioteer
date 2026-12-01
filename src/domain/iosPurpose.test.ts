@@ -14,9 +14,9 @@ const { applyPermissions } = require('@expo/config-plugins/build/ios/Permissions
 };
 
 const MICROPHONE =
-  'Charioteer does not record audio. Voice is switched off in this version. Apple requires this note because an audio component is included in the app.';
+  'IronFire does not record audio. Voice is switched off in this version. Apple requires this note because an audio component is included in the app.';
 const FACE_ID =
-  'Charioteer does not use Face ID. Apple requires this note because a component in the app can reference it.';
+  'IronFire does not use Face ID. Apple requires this note because a component in the app can reference it.';
 const IMAGE_PICKER_MIC_DEFAULT = 'Allow $(PRODUCT_NAME) to access your microphone';
 
 type AppConfig = {
@@ -177,7 +177,7 @@ describe('iOS purpose strings', () => {
     expect(applied.NSLocationAlwaysAndWhenInUseUsageDescription).toBeUndefined();
     expect(applied.NSLocationAlwaysUsageDescription).toBeUndefined();
     expect(LOCATION_WHEN_IN_USE).toBe(
-      'Charioteer uses your location while you are on a walk, run or cycle to track distance and give you spoken updates, including when the screen is locked or you are using other apps. Your route stays on your phone and is not sent anywhere. The same permission shows where you are while the map is open. A route is sent to the route service only if you turn route finding on. That request is the start, the destination, and any points you add on the map. It is not the outing path.',
+      'IronFire uses your location while you are on a walk, run or cycle to track distance and give you spoken updates, including when the screen is locked or you are using other apps. Your route stays on your phone and is not sent anywhere. The same permission shows where you are while the map is open. A route is sent to the route service only if you turn route finding on. That request is the start, the destination, and any points you add on the map. It is not the outing path.',
     );
     const audio = app.expo.plugins.find(
       (entry) => Array.isArray(entry) && entry[0] === 'react-native-audio-api',
@@ -185,7 +185,7 @@ describe('iOS purpose strings', () => {
     expect(audio?.[1].iosBackgroundMode).toBe(false);
 
     const build70Location = [
-      'Charioteer uses your location while the map is open, to show where you are, and during a walk, run, or cycle you start, to measure distance and pace. ',
+      'IronFire uses your location while the map is open, to show where you are, and during a walk, run, or cycle you start, to measure distance and pace. ',
       'That measure runs only while the activity screen is open. ',
       'Locking the phone ',
       'pauses it. ',
@@ -193,16 +193,16 @@ describe('iOS purpose strings', () => {
       'background. ',
       'It is not shared with other people. A route is sent to the route service only if you turn route finding on. A route is stored only if you save it. A finished activity stores the distance, time, and pace on this phone, not the path.',
     ].join('');
-    const build70Health = 'Charioteer reads steps, sleep, heart rate, resting heart rate, heart rate variability, cardio fitness, walking heart rate, heart rate recovery, workouts (type, duration, distance, energy, and average heart rate), and walking, cycling and swimming distance, plus weight, height, body fat, lean body mass, active energy, and exercise minutes. Readings stay on your iPhone. A workout route is read only when you open that route, and the path stays on this iPhone. A short summary is sent to write your plan only if you turn the coach on. It is not used for ads. Other people cannot see this.';
+    const build70Health = 'IronFire reads steps, sleep, heart rate, resting heart rate, heart rate variability, cardio fitness, walking heart rate, heart rate recovery, workouts (type, duration, distance, energy, and average heart rate), and walking, cycling and swimming distance, plus weight, height, body fat, lean body mass, active energy, and exercise minutes. Readings stay on your iPhone. A workout route is read only when you open that route, and the path stays on this iPhone. A short summary is sent to write your plan only if you turn the coach on. It is not used for ads. Other people cannot see this.';
     const raw = readFileSync('app.json', 'utf8');
     expect(raw).not.toContain(build70Location);
     expect(raw).toContain(LOCATION_WHEN_IN_USE);
     expect(raw).not.toContain(build70Health);
     expect(raw).toContain('During a walk, run, or cycle you start, the latest heart rate from Apple Health can be shown on that screen.');
     expect(raw).not.toContain('including while the phone is locked');
-    expect(raw).toContain('Charioteer writes the food and water you log to Apple Health: dietary energy, protein, carbohydrate, sugar, fibre, fat, sodium and water. It does not write steps, sleep, heart rate, workouts, or weight.');
+    expect(raw).toContain('IronFire writes the food and water you log to Apple Health: dietary energy, protein, carbohydrate, sugar, fibre, fat, sodium and water. It does not write steps, sleep, heart rate, workouts, or weight.');
     expect(raw).toContain(MICROPHONE);
     expect(raw).toContain(FACE_ID);
-    expect(raw).toContain('Charioteer does not use your motion or fitness data.');
+    expect(raw).toContain('IronFire does not use your motion or fitness data.');
   });
 });

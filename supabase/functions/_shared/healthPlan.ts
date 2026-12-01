@@ -1582,7 +1582,7 @@ function wellbeingHabits(facts: Derived): string[] {
     ? 'Mood has been lower than the earlier check-ins. Keep the check-in short, and one ordinary plan in the afternoon.'
     : facts.moodTrend === 'higher'
       ? 'Mood has lifted on the later check-ins. Keep the same rhythm rather than adding a new project.'
-      : 'Use Check-in on the days you already open Charioteer. Mood and craving are enough.';
+      : 'Use Check-in on the days you already open IronFire. Mood and craving are enough.';
   const stress = facts.cravingTrend === 'higher'
     ? 'Cravings have been higher. Use the breathing timer once when the urge shows up, then a glass of water.'
     : 'When the day spikes, use one minute of the breathing timer before you decide the next thing.';
@@ -1765,7 +1765,7 @@ const TRACKER_NAMES = [
 
 const TRACKER_NAME = new RegExp(`\\b(?:${TRACKER_NAMES.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'i');
 
-/** A tip that sends logging to some other product. Charioteer's own screens stay. */
+/** A tip that sends logging to some other product. IronFire's own screens stay. */
 export function mentionsOtherTracker(text: string): boolean {
   return OUTSIDE_APP.test(text) || TRACKER_NAME.test(text);
 }
@@ -2085,7 +2085,7 @@ export const HEALTH_PLAN_PROMPT = [
   'If they are carrying extra weight, keep BMI category labels on, base protein on a healthy weight rather than total weight, keep any loss around 0.5 to 1 kg a week, and do not write a crash diet. Check with a doctor before big changes.',
   'Do not suggest a rapid weight cut, dehydration, a sauna, or skipping meals to make weight. A competition weigh-in belongs with a coach and a doctor.',
   'No diagnosis, no medication, no medical advice. Do not tell anyone to eat less when the figures say the intake should not fall. Do not suggest stopping alcohol suddenly.',
-  'Food, steps, weight, sleep, and mood are already logged in Charioteer. Never tell the person to use another app, the same app, a tracking app, a wearable, a fitness tracker, or a named product such as MyFitnessPal, Nutracheck, Fitbit, Garmin, or Apple Health. When a habit is about tracking, name Nutrition for meals and body readings, Stats for steps, weight, and workouts, and Check-in for mood, craving, and sleep.',
+  'Food, steps, weight, sleep, and mood are already logged in IronFire. Never tell the person to use another app, the same app, a tracking app, a wearable, a fitness tracker, or a named product such as MyFitnessPal, Nutracheck, Fitbit, Garmin, or Apple Health. When a habit is about tracking, name Nutrition for meals and body readings, Stats for steps, weight, and workouts, and Check-in for mood, craving, and sleep.',
   'If a limit mentions injury, pain, pregnancy, or a health condition, keep the week easy and say to check with a doctor before big changes.',
   'Shape: {"focus":[{"id":"focus-1","text":""}],"nutrition":{"targets":"","habits":[{"id":"habit-1","text":""}],"swaps":[{"id":"swap-1","text":""}]},"fitness":{"intro":"","sessions":[{"id":"session-1","text":""}]},"wellbeing":{"habits":[{"id":"well-1","text":""}]}}',
 ].join(' ');

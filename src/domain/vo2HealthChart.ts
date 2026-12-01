@@ -20,7 +20,7 @@ export const VO2_CHART_MAX_DAYS = 365;
 
 /** Shown with the Garmin steps when there is no VO2 max from either source. */
 export const VO2_NO_READINGS_LEAD = 'No VO2 max yet from Garmin or Apple Health.';
-export const VO2_APPLE_STEP = 'Or, with an Apple Watch, do an outdoor walk, run or hike of at least 20 minutes, and allow VO2 max (Cardio Fitness) in Apple Health for Charioteer.';
+export const VO2_APPLE_STEP = 'Or, with an Apple Watch, do an outdoor walk, run or hike of at least 20 minutes, and allow VO2 max (Cardio Fitness) in Apple Health for IronFire.';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

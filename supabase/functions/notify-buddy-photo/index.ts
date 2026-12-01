@@ -7,7 +7,7 @@ import { json, preflight } from '../_shared/http.ts';
  * NOT DEPLOYED. Ben applies supabase/migrations/20261026120000_buddy_photo_push.sql,
  * then deploys this function. No database webhook is required. The app calls it.
  *
- * The alert is "New photo on Charioteer". It does not include a name, the photo text,
+ * The alert is "New photo on IronFire". It does not include a name, the photo text,
  * or a preview. Recipients who turned off message notifications are skipped.
  * The sender is never notified. A later photo to the same person inside three minutes
  * is recorded and not sent. The home-screen count is left alone.

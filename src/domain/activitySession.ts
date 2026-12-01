@@ -34,7 +34,7 @@ export const WATCH_HEART_HINT =
   'Start a workout on your Apple Watch to show heart rate. The iPhone does not measure it.';
 export const HEART_HIGH_LINE = 'Heart rate is 180. This is not medical advice.';
 export const HEART_FOREGROUND_LINE =
-  'Heart rate updates while Charioteer is in front. It does not update while the app is suspended. The number stays on this phone and is not sent.';
+  'Heart rate updates while IronFire is in front. It does not update while the app is suspended. The number stays on this phone and is not sent.';
 export const ENERGY_WAITING = 'Active energy not available yet';
 export const AUDIO_DUCK_LINE =
   'A spoken line lowers your music for a moment, then lets it return. The phone speaks. Nothing is recorded.';

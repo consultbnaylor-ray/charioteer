@@ -57,7 +57,7 @@ export default function MainLayout() {
   const tabName = (tab: AppSection) => (tab.href === '/people' ? peopleTabAccessibilityLabel(requestCount, messageUnread) : tab.tabLabel ?? tab.label);
 
   const brand = (shrink: boolean) => (
-    <Pressable accessibilityRole="button" accessibilityLabel="Charioteer home" onPress={() => go('/home')} style={[styles.brand, shrink ? styles.brandShrink : null]}>
+    <Pressable accessibilityRole="button" accessibilityLabel="IronFire home" onPress={() => go('/home')} style={[styles.brand, shrink ? styles.brandShrink : null]}>
       <Mark size={58} />
       <Wordmark size={18} />
     </Pressable>

@@ -38,14 +38,14 @@ describe('private message push', () => {
     const alert = messageAlert(input());
     expect(alert).toEqual({
       ok: true,
-      title: 'Charioteer',
+      title: 'IronFire',
       body: GENERIC_MESSAGE_ALERT,
       data: { connectionId: CONNECTION },
     });
     expect(JSON.stringify(alert)).not.toContain(SECRET);
     expect(JSON.stringify(alert)).not.toContain('side door');
     expect(JSON.stringify(alert)).not.toContain('Alex');
-    expect(alert.ok && alert.body).toBe('New message on Charioteer');
+    expect(alert.ok && alert.body).toBe('New message on IronFire');
     const fn = readFileSync('supabase/functions/notify-direct-message/index.ts', 'utf8');
     expect(fn).toContain('showSenderName: Boolean(recipient.notify_sender_name)');
     expect(fn).not.toContain('showSenderName: true');
@@ -157,7 +157,7 @@ describe('private message push', () => {
     const off = readFileSync('src/ui/IosNotificationOffRow.tsx', 'utf8');
     expect(off).toContain("existing.status === 'denied'");
     expect(off).toContain('Linking.openSettings()');
-    expect(off).toContain('Notifications are off for Charioteer — Open Settings');
+    expect(off).toContain('Notifications are off for IronFire — Open Settings');
     expect(fn).toContain('recipient.message_notifications !== false');
     expect(fn).toContain('messageAlert(');
     expect(fn).toContain("select('id, connection_id, sender_id')");

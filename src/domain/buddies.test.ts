@@ -196,7 +196,7 @@ describe('buddy invite push', () => {
   it('sends a generic alert without community, and stays quiet when notifications are off', () => {
     expect(buddyInviteAlert(input)).toEqual({
       ok: true,
-      title: 'Charioteer',
+      title: 'IronFire',
       body: GENERIC_BUDDY_ALERT,
       data: { buddyInviteId: input.inviteId },
     });

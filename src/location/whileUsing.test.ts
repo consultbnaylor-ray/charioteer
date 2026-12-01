@@ -66,7 +66,7 @@ describe('while-using location', () => {
     expect(read).toBe(0);
     expect(cached).toBe(0);
     expect(LOCATION_FIX_MESSAGE).toBe(
-      "Couldn't get your location. Check Settings > Privacy > Location Services > Charioteer, or pick a start below.",
+      "Couldn't get your location. Check Settings > Privacy > Location Services > IronFire, or pick a start below.",
     );
   });
 

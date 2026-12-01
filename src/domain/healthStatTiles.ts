@@ -91,9 +91,9 @@ export const HEALTH_TURN_ON = 'Ask Apple Health';
 export const HEALTH_SHEET_LIMIT =
   'Apple Health shows its permission sheet only for categories it has not asked about yet. After that, the sheet cannot be opened again.';
 export const HEALTH_PRIVACY_STEPS =
-  'Health app > profile picture (top right) > Privacy > Apps > Charioteer > turn on those categories.';
+  'Health app > profile picture (top right) > Privacy > Apps > IronFire > turn on those categories.';
 export const HEALTH_SETTINGS_STEPS =
-  'On iOS versions that have it: Settings > Health > Data Access & Devices > Charioteer.';
+  'On iOS versions that have it: Settings > Health > Data Access & Devices > IronFire.';
 export const HEALTH_SHEET_WONT_SHOW =
   'The permission sheet will not appear. The Health app is open. Follow the steps above.';
 export const HEALTH_SHEET_ASKED =

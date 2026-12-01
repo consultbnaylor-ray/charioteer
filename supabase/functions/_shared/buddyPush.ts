@@ -1,6 +1,6 @@
 import { pushSenderName } from './messagePush.ts';
 
-export const GENERIC_BUDDY_ALERT = 'New buddy request on Charioteer';
+export const GENERIC_BUDDY_ALERT = 'New buddy request on IronFire';
 
 export type BuddyPushSkip = 'self' | 'closed' | 'blocked' | 'age' | 'notifications';
 
@@ -35,7 +35,7 @@ export function buddyInviteAlert(input: BuddyPushInput): BuddyPush {
   const body = input.showSenderName && name ? `Buddy request from ${name}` : GENERIC_BUDDY_ALERT;
   return {
     ok: true,
-    title: 'Charioteer',
+    title: 'IronFire',
     body,
     data: { buddyInviteId: input.inviteId },
   };

@@ -69,12 +69,12 @@ export const GROK_VOICE = {
   chatModel: 'grok-4.3',
   /** About 100 ms, the chunk size the speech-to-speech guide recommends. */
   frameMs: 100,
-  keyterms: ['Thumos', 'Charioteer', 'NHS', 'Samaritans', 'Drinkline'] as const,
+  keyterms: ['Thumos', 'IronFire', 'NHS', 'Samaritans', 'Drinkline'] as const,
 } as const;
 
 export const VOICE_COPY = {
   permission:
-    'Charioteer needs the microphone to talk with Thumos. You can allow it in Settings, or keep using text.',
+    'IronFire needs the microphone to talk with Thumos. You can allow it in Settings, or keep using text.',
   network: 'The voice connection dropped. Text chat is still here.',
   token: 'Voice is unavailable just now. Text chat is still here.',
   unavailable: 'Voice needs the installed app on this phone. Text chat is still here.',
