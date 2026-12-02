@@ -6,6 +6,8 @@
  * claims the permission is off. Each says it may be switched off, or nothing was recorded.
  */
 
+import { VO2_MEASURE_LINE } from '@/domain/vo2Estimate';
+
 /** Ben-approved label for the collapsed steps (1 Dec 2026, 21:13 GMT). */
 export const WHAT_TO_CHECK = 'Data missing? What to check';
 export const REFRESH_NOW = 'Refresh now';
@@ -82,7 +84,7 @@ const RECORD_STEP: Record<string, string> = {
   HKCategoryTypeIdentifierSleepAnalysis: 'No recent night recorded. Wear Apple Watch to bed.',
   HKQuantityTypeIdentifierRestingHeartRate: 'Wear Apple Watch while you are still.',
   HKQuantityTypeIdentifierHeartRateVariabilitySDNN: 'Wear Apple Watch overnight.',
-  HKQuantityTypeIdentifierVO2Max: 'Record an outdoor run with GPS and heart rate on Apple Watch. A walk does not count.',
+  HKQuantityTypeIdentifierVO2Max: VO2_MEASURE_LINE,
   HKQuantityTypeIdentifierBodyMass: 'Use a scale in Health, or log weight on Weight and waist.',
   HKQuantityTypeIdentifierStepCount: 'Carry your iPhone or wear Apple Watch.',
 };

@@ -7,6 +7,7 @@
 
 import { cardSourceFromPoints, type CardSource } from '@/domain/cardSource';
 import type { CurrentVo2 } from '@/domain/currentVo2';
+import { VO2_GARMIN_PART, VO2_MEASURE_LINE } from '@/domain/vo2Estimate';
 import { buildVo2HealthChart, type Vo2HealthChart, type Vo2HealthChartInput } from '@/domain/vo2HealthChart';
 
 export type Vo2HealthCardSelection = {
@@ -49,4 +50,14 @@ export function selectVo2HealthCard(input: Vo2HealthChartInput): Vo2HealthCardSe
  */
 export function showMoreGarminVo2Chart(input: { detailsOnly: boolean; readingCount: number }): boolean {
   return input.detailsOnly && input.readingCount > 0;
+}
+
+/**
+ * One face note for the card. Apple and Garmin each get their own sentence.
+ * A mixed card shows both, once each. The Apple sentence is not repeated.
+ */
+export function vo2CardFaceNote(source: CardSource | null): string {
+  if (source === 'garmin') return VO2_GARMIN_PART;
+  if (source === 'both') return `${VO2_MEASURE_LINE} ${VO2_GARMIN_PART}`;
+  return VO2_MEASURE_LINE;
 }

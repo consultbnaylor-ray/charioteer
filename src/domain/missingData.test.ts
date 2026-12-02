@@ -72,6 +72,8 @@ describe('missing data messages', () => {
       'No sleep was found in Apple Health. It may be switched off for IronFire, or none was recorded.',
     );
     expect(healthGapNotice('HKQuantityTypeIdentifierVO2Max', 'VO2 max').sentence).toContain('No VO2 max was found');
+    expect(healthGapNotice('HKQuantityTypeIdentifierVO2Max', 'VO2 max').steps.join('\n')).toContain('Apple Watch updates VO2 max after an outdoor walk, run or hike of about 20 minutes or more, recorded as a workout with GPS and heart rate.');
+    expect(healthGapNotice('HKQuantityTypeIdentifierVO2Max', 'VO2 max').steps.join('\n')).not.toMatch(/walk does not/i);
     const joined = healthGapNotices([
       { type: 'HKQuantityTypeIdentifierRestingHeartRate', title: 'Resting heart rate' },
       { type: 'HKQuantityTypeIdentifierHeartRateVariabilitySDNN', title: 'Heart rate variability' },

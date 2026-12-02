@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { sourceLabel } from '@/domain/cardSource';
-import { selectVo2HealthCard, showMoreGarminVo2Chart, vo2CardSource, vo2FigureText } from '@/domain/vo2Card';
+import { selectVo2HealthCard, showMoreGarminVo2Chart, vo2CardFaceNote, vo2CardSource, vo2FigureText } from '@/domain/vo2Card';
+import { VO2_GARMIN_PART, VO2_MEASURE_LINE } from '@/domain/vo2Estimate';
 
 const endDay = '2026-11-29';
 
@@ -92,11 +93,19 @@ describe('More Garmin Stats VO2 chart', () => {
     expect(screen).toContain('userMetrics={readings.userMetrics}');
     expect(screen).not.toContain('showVo2Chart={false}');
     expect(charts).toContain('showMoreGarminVo2Chart');
-    expect(charts).toContain('showDetailsVo2 && detailsVo2 ? vo2ChartCard(detailsVo2, null)');
+    expect(charts).toContain('showDetailsVo2 && detailsVo2 ? vo2ChartCard(detailsVo2, VO2_GARMIN_PART)');
     expect(charts).toContain("chart.id === 'vo2' && (showDetailsVo2 || !showVo2Chart)");
     const health = readFileSync('src/app/(main)/health.tsx', 'utf8');
     expect(health).toContain('healthVo2Samples={vo2Samples}');
     expect(health).toContain("'vo2_max'");
-    expect(charts).toContain('vo2Health?.latest ? vo2ChartCard(vo2Health, VO2_MEASURE_LINE)');
+    expect(charts).toContain('vo2Health?.latest ? vo2ChartCard(vo2Health, vo2CardFaceNote(vo2Card?.source ?? null))');
+  });
+
+  it('shows each source sentence once, and does not repeat the Apple sentence on a Garmin card', () => {
+    expect(vo2CardFaceNote('apple')).toBe(VO2_MEASURE_LINE);
+    expect(vo2CardFaceNote('garmin')).toBe(VO2_GARMIN_PART);
+    expect(vo2CardFaceNote('both')).toBe(`${VO2_MEASURE_LINE} ${VO2_GARMIN_PART}`);
+    expect(vo2CardFaceNote('garmin')).not.toContain(VO2_MEASURE_LINE);
+    expect(vo2CardFaceNote('both').indexOf(VO2_MEASURE_LINE)).toBe(vo2CardFaceNote('both').lastIndexOf(VO2_MEASURE_LINE));
   });
 });

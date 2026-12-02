@@ -68,9 +68,9 @@ import {
   type GarminChartInput,
 } from '@/domain/garminCharts';
 import { garminGetReadingSteps } from '@/domain/garminGetReadings';
-import { VO2_MEASURE_LINE } from '@/domain/vo2Estimate';
+import { VO2_GARMIN_PART } from '@/domain/vo2Estimate';
 import { buildVo2HealthChart, VO2_APPLE_STEP, VO2_NO_READINGS_LEAD, vo2MeaningLines, type Vo2HealthChart, type Vo2HealthChartInput } from '@/domain/vo2HealthChart';
-import { selectVo2HealthCard, showMoreGarminVo2Chart, vo2CardSource, vo2FigureText } from '@/domain/vo2Card';
+import { selectVo2HealthCard, showMoreGarminVo2Chart, vo2CardFaceNote, vo2CardSource, vo2FigureText } from '@/domain/vo2Card';
 import type { MetricContext } from '@/domain/metricRegistry';
 import type { GarminActivityDetail, GarminBloodPressure, GarminBodyComp, GarminDaily, GarminEpoch, GarminHealthSnapshot, GarminHrvSummary, GarminMoveIq, GarminPulseOx, GarminRespiration, GarminSkinTemp, GarminSleep, GarminStressDetail, GarminUserMetric } from '@/domain/garminConnect';
 import type { NutritionGoal, NutritionSex } from '@/domain/nutrition';
@@ -654,7 +654,7 @@ export const MovementCharts = memo(function MovementCharts({
     if (!garminConnected) return null;
     return (
       <View style={{ gap: 22 }}>
-        {showDetailsVo2 && detailsVo2 ? vo2ChartCard(detailsVo2, null) : null}
+        {showDetailsVo2 && detailsVo2 ? vo2ChartCard(detailsVo2, VO2_GARMIN_PART) : null}
         {foldDetails.map((chart) => garminCard(chart))}
       </View>
     );
@@ -687,7 +687,7 @@ export const MovementCharts = memo(function MovementCharts({
           onSelect={setSelected}
         />
       ) : null}
-      {vo2Health?.latest ? vo2ChartCard(vo2Health, VO2_MEASURE_LINE) : null}
+      {vo2Health?.latest ? vo2ChartCard(vo2Health, vo2CardFaceNote(vo2Card?.source ?? null)) : null}
       {showHealthStats && showSharedChart(seriesHasValue(distance)) ? (
         <ActivityBars
           framed={framed}

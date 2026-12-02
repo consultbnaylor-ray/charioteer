@@ -113,7 +113,7 @@ function shortDay(iso: string, endDay?: string): string {
 }
 
 export const VO2_WHAT_LINE = 'VO2 max estimates how much oxygen your body can use at full effort, in ml/kg/min. Higher usually means fitter heart and lungs.';
-export const VO2_RAISE_LINE = 'It tends to rise with regular easy zone 2 sessions plus some interval training. Garmin updates it after outdoor runs or walks with GPS and heart rate.';
+export const VO2_RAISE_LINE = 'It tends to rise with regular easy zone 2 sessions plus some interval training.';
 export const VO2_DIFFER_LINE = 'Garmin and Apple Watch work it out differently, so their figures can differ by a few points.';
 export const VO2_CLOSING_LINE = 'This is an approximation. Not medical advice.';
 export const VO2_SET_PROFILE_LINE = 'Set your age and sex in your profile to see how this compares with people of your age and sex.';

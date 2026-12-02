@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { VO2_MEASURE_LINES, VO2_PLAN_LABEL, VO2_STALE_NUDGE, vo2MeasuredLine, vo2NoteParts, vo2ReadingIsStale, type Vo2Source } from '@/domain/vo2Estimate';
+import { VO2_MEASURE_LINE, VO2_MEASURE_LINES, VO2_PLAN_LABEL, VO2_STALE_NUDGE, vo2MeasuredLine, vo2NoteParts, vo2ReadingIsStale, type Vo2Source } from '@/domain/vo2Estimate';
 import { MoreInfo } from '@/ui/MoreInfo';
 import { statsToneColors } from '@/ui/statsPalette';
 import { useAppTheme } from '@/ui/theme';
@@ -55,7 +55,7 @@ export function Vo2EstimateNote({
   const stale = measuredOn != null && vo2ReadingIsStale(measuredOn, today);
   return (
     <View style={{ gap: 8, alignSelf: 'stretch' }}>
-      {vo2NoteParts(source).map((part) => {
+      {vo2NoteParts(source).filter((part) => part !== VO2_MEASURE_LINE).map((part) => {
         const title = part.startsWith('Garmin') ? 'Garmin watch info' : 'Apple Watch info';
         return (
           <MoreInfo key={title} title={title} about={title}>
