@@ -160,6 +160,11 @@ function matchKnown(text: string): UserFacingError | null {
 /** Returns copy that is safe to put on screen. Raw details are logged when they are not shown. */
 export function asUserFacing(error: unknown, context: ErrorContext): UserFacingError {
   if (error instanceof UserFacingError) return error;
+  // The upload error keeps the database code for the log. The screen gets the plain fallback.
+  if (error instanceof Error && error.name === 'HealthUploadError') {
+    console.error(context, 'health upload incomplete');
+    return new UserFacingError(fallback(context), 'generic');
+  }
   const text = errorText(error);
   if (isTransientNetworkError(error)) {
     console.error(context, error);

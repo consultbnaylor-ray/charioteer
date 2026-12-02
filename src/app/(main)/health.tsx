@@ -27,6 +27,7 @@ import {
 } from '@/health/connection';
 import { healthMissingReadings, type HealthVisibilityReport } from '@/domain/healthVisibility';
 import { catchUpAppleHealthReads, refreshAppleHealth } from '@/health/catchUp';
+import { APPLE_HEALTH_REFRESH_ERROR } from '@/domain/healthUpload';
 import { connectAppleHealth, openAppSettings, openHealthApp, readAppleHealthAccess, turnOnAppleHealthReads, askAppleHealthReads } from '@/health/link';
 import { readHealthVisibility } from '@/health/visibility';
 import type { HealthTurnOnResult } from '@/ui/HealthStatBoard';
@@ -111,6 +112,7 @@ export default function Health() {
   const chartDay = londonDay(new Date());
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [refreshReason, setRefreshReason] = useState<string | null>(null);
   const [turnOnNote, setTurnOnNote] = useState<string | null>(null);
   const [seeRequest, setSeeRequest] = useState(0);
   const chosen = KINDS.find((item) => item.id === kind) ?? KINDS[0];
@@ -122,6 +124,7 @@ export default function Health() {
     void catchUpAppleHealthReads(repo).then((result) => {
       if (result.error) {
         setRefreshError(result.error);
+        setRefreshReason(result.reason);
         setUpdatedAt(null);
         return;
       }
@@ -129,9 +132,11 @@ export default function Health() {
       setSyncedAt(result.syncedAt);
       setAccess('connected');
       setRefreshError(null);
+      setRefreshReason(null);
       setUpdatedAt(result.syncedAt);
     }).catch((error: unknown) => {
-      setRefreshError(shownError(error, 'Could not refresh Apple Health.'));
+      setRefreshError(shownError(error, APPLE_HEALTH_REFRESH_ERROR));
+      setRefreshReason(null);
       setUpdatedAt(null);
     });
   }, [consent, ios, repo]);
@@ -254,6 +259,12 @@ export default function Health() {
   }
 
   useEffect(() => {
+    if (!manual.appleSucceeded) return;
+    setRefreshError((current) => (current === APPLE_HEALTH_REFRESH_ERROR ? null : current));
+    setRefreshReason(null);
+  }, [manual.appleSucceeded]);
+
+  useEffect(() => {
     if (!savedNote) return;
     const timer = setTimeout(() => setSavedNote(null), 2500);
     return () => clearTimeout(timer);
@@ -293,6 +304,9 @@ export default function Health() {
   }
 
   const saveBar = Boolean(value.trim()) || savePending || savedNote != null;
+  const appleRefreshMessage = manual.error === APPLE_HEALTH_REFRESH_ERROR ? manual.error : null;
+  const appleCardError = appleRefreshMessage ?? refreshError;
+  const appleCardReason = manual.appleReason ?? refreshReason;
 
   return (
     <Screen
@@ -325,7 +339,8 @@ export default function Health() {
         garminReceivedAt={readings.lastPushAt}
         latestDailyDay={latestGarminDailyDay(readings.dailies.map((day) => day.calendarDate))}
         garminMark={garminStoredMark(readings)}
-        error={manual.error}
+        error={manual.error === APPLE_HEALTH_REFRESH_ERROR ? null : manual.error}
+        forceRefresh={manual.error === APPLE_HEALTH_REFRESH_ERROR || refreshError === APPLE_HEALTH_REFRESH_ERROR}
         permission={manual.permission}
         history={manual.history}
         garminNote={manual.garminNote}
@@ -341,7 +356,8 @@ export default function Health() {
         gaps={healthMissingReadings(visibility)}
         pending={pending}
         updatedAt={updatedAt}
-        refreshError={refreshError}
+        refreshError={appleCardError}
+        refreshDetail={appleCardReason}
         turnOnNote={turnOnNote}
         onSignIn={() => router.push('/sign-in' as never)}
         onConnect={() => void connect()}

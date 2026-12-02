@@ -1,5 +1,5 @@
 -- Apple daily walking and running distance, cycling distance, exercise minutes,
--- and active energy. Additive. Not applied from this repo.
+-- and active energy. Additive. Applied to production on 2 Dec 2026.
 
 alter table public.health_samples drop constraint if exists health_samples_kind_check;
 

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { quitCountdown, READY_DATE_HREF, READY_DATE_LABEL, todayHero } from '@/ui/todayGlanceStage';
+import { quitCountdown, READY_DATE_HREF, READY_DATE_LABEL, RING_DAYS_TO_GO, RING_DRINK_FREE_WEEK, RING_NO_DATE, RING_WHEN_READY, stageRingContent, todayHero } from '@/ui/todayGlanceStage';
 
 describe('TodayGlance for every stage', () => {
   it('renders the glance for a stage that has not stopped, and keeps the sober ring for stopped', () => {
@@ -15,11 +15,15 @@ describe('TodayGlance for every stage', () => {
     expect(glance).not.toContain('!showsSoberRecord(profile.stage)');
     expect(glance).toContain("todayHero(profile.stage) === 'sober'");
     expect(glance).toContain('<ReadyGlanceHero now={now} />');
-    expect(glance).toContain('When you’re ready');
-    expect(glance).toContain('You can look around, talk to Thumos, and decide what you want. Nothing here assumes you have stopped.');
+    expect(glance).toContain('<StageGlanceRing');
+    expect(glance).toContain('stageRingContent(');
+    expect(glance).toContain('STAGE_LABELS.exploring');
+    expect(glance).not.toContain('When you’re ready');
+    expect(glance).not.toContain('You can look around, talk to Thumos, and decide what you want. Nothing here assumes you have stopped.');
     expect(glance).toContain('No date needed. You can decide later, and change this in You.');
     expect(glance).toContain('You can set a date when you are ready.');
     expect(glance).toContain('{SUDDEN_STOP_WARNING}');
+    expect(glance.indexOf('{SUDDEN_STOP_WARNING}')).toBeGreaterThan(glance.indexOf('<ReadyGlanceHero'));
     expect(glance).toContain('>Cutting down<');
     expect(glance).toContain('{READY_DATE_LABEL}');
     expect(glance).toContain('READY_DATE_HREF');
@@ -31,6 +35,31 @@ describe('TodayGlance for every stage', () => {
     expect(quitCountdown(1)).toBe('1 day to go');
     expect(quitCountdown(4)).toBe('4 days to go');
     expect(quitCountdown(-1)).toBe('That date has passed');
+    expect(stageRingContent({ stage: 'stopped', quitDays: 4, drinkFreeDays: 2 })).toBeNull();
+    expect(stageRingContent({ stage: 'trying_to_stop', quitDays: 4, drinkFreeDays: 0 })).toEqual({
+      figure: '4',
+      label: RING_DAYS_TO_GO,
+      fill: 0,
+    });
+    expect(stageRingContent({ stage: 'trying_to_stop', quitDays: null, drinkFreeDays: 0 })).toEqual({
+      figure: '—',
+      label: RING_NO_DATE,
+      fill: 0,
+    });
+    expect(stageRingContent({ stage: 'trying_to_stop', quitDays: -1, drinkFreeDays: 0 })?.figure).toBe('—');
+    expect(stageRingContent({ stage: 'cutting_down', quitDays: null, drinkFreeDays: 3 })).toEqual({
+      figure: '3/7',
+      label: RING_DRINK_FREE_WEEK,
+      fill: 3 / 7,
+    });
+    expect(stageRingContent({ stage: 'exploring', quitDays: null, drinkFreeDays: 0 })).toEqual({
+      figure: '—',
+      label: RING_WHEN_READY,
+      fill: 0,
+    });
+    expect(RING_DAYS_TO_GO).toBe('Days to go');
+    expect(RING_DRINK_FREE_WEEK).toBe('Drink-free this week');
+    expect(RING_WHEN_READY).toBe('When you’re ready');
 
     const home = readFileSync('src/app/(main)/home.tsx', 'utf8');
     expect(home).toContain('<TodayGlance now={now} onCorrectDate={openCorrection} />');
