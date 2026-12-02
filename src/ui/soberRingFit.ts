@@ -56,6 +56,8 @@ export type SoberRingFit = {
   labelLift: number;
   /** Tighter than the usual label tracking, so the words keep their size inside the chord. */
   letterSpacing: number;
+  /** Multiplier on the 12pt label so "DAYS SOBER" fits `width`. */
+  labelScale: number;
 };
 
 export function soberRingFit(
@@ -71,10 +73,33 @@ export function soberRingFit(
   const scale = Math.min(requested, soberRingScaleCap(size, strokeWidth, pad));
   const edge = soberRingEdgeOffset(scale);
   const width = Math.max(0, ringChordWidth(size, strokeWidth, edge) - pad * 2);
+  const letterSpacing = 0.4;
   return {
     scale,
     width,
     labelLift: -LABEL_LIFT_AT_1 * scale,
-    letterSpacing: 0.4,
+    letterSpacing,
+    /** "DAYS SOBER" at this fraction of the label size stays inside `width`. */
+    labelScale: soberRingLabelScale(width, scale, letterSpacing),
   };
+}
+
+/**
+ * Barlow SemiBold uppercase. "DAYS SOBER" is the wider of the two ring labels.
+ * Letter spacing stays in points and does not shrink with the glyphs.
+ */
+const DAYS_SOBER_EM = 5.695;
+const DAYS_SOBER_GAPS = 9;
+const LABEL_FONT = 12;
+
+/** Scale for the 12pt label so the words fit the chord even when the platform will not shrink them. */
+export function soberRingLabelScale(width: number, typeScale: number, letterSpacing: number): number {
+  const type = Number.isFinite(typeScale) && typeScale > 0 ? typeScale : 1;
+  const glyphs = DAYS_SOBER_EM * LABEL_FONT * type;
+  const gaps = (Number.isFinite(letterSpacing) ? letterSpacing : 0) * DAYS_SOBER_GAPS;
+  const room = width - 2;
+  if (!(glyphs > 0) || glyphs + gaps <= room) return 1;
+  const available = room - gaps;
+  if (!(available > 0)) return 0.3;
+  return Math.min(1, Math.max(0.3, available / glyphs));
 }
