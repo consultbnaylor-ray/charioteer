@@ -125,7 +125,7 @@ describe('VO2 estimate note', () => {
     const workouts = readFileSync('src/app/(main)/workouts.tsx', 'utf8');
     expect(workouts).not.toContain('YourFitness');
     expect(workouts).not.toContain('onPlanOutdoor');
-    expect(VO2_MEASURE_LINE).toBe('To measure your VO2 max, record an outdoor run with GPS and heart rate, or a cycle with a power meter. A walk does not update it.');
+    expect(VO2_MEASURE_LINE).toBe('Apple Watch updates VO2 max after an outdoor walk, run or hike of about 20 minutes or more, recorded as a workout with GPS and heart rate.');
     expect(VO2_HEART_RATE_LINE).toBe('Your heart rate needs to reach 70% of maximum for a sustained period.');
     expect(VO2_DURATION_LINE).toBe('The exercise needs to last at least 15 minutes.');
     expect([...VO2_MEASURE_LINES]).toEqual([VO2_MEASURE_LINE, VO2_HEART_RATE_LINE, VO2_DURATION_LINE]);

@@ -92,7 +92,9 @@ describe('Health Stats VO2 max chart', () => {
 
   it('leads What this data means with the VO2 lines and drops the bar strip when sparse', () => {
     const charts = readFileSync('src/ui/DailyActivity.tsx', 'utf8');
-    expect(charts).toContain('meaningLines={vo2Health.latest ? vo2MeaningLines({ chart: vo2Health, age, sex }) : null}');
+    expect(charts).toContain('meaningLines={chart.latest ? vo2MeaningLines({ chart, age, sex }) : null}');
+    expect(charts).toContain('selectVo2HealthCard');
+    expect(charts).toContain('vo2FigureText');
     expect(charts).toContain('{drawBars ? (');
   });
 });

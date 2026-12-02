@@ -1,5 +1,6 @@
 import type { NewHealthSample } from '@/data/types';
 import { isTransientNetworkError, UserFacingError } from '@/domain/errors';
+import { healthUploadUsesFullWindow } from '@/domain/healthBackfill';
 
 /** Calendar days sent after the first full import. The active-energy average uses this same span. */
 export const HEALTH_UPLOAD_DAYS = 14;
@@ -31,12 +32,24 @@ function rowKey(row: HealthUploadRow): string {
 /**
  * The first import sends every row. Later imports send the last 14 days,
  * and only a row that is new or whose value or unit changed.
+ * A kind in fullWindowKinds sends its whole read. That is the year-long
+ * backfill for a HealthKit type that has no stored rows yet.
  */
 export function healthRowsToUpload<T extends HealthUploadRow>(
   samples: readonly T[],
-  options: { firstImport: boolean; today: string; stored: readonly HealthUploadRow[] },
+  options: {
+    firstImport: boolean;
+    today: string;
+    stored: readonly HealthUploadRow[];
+    fullWindowKinds?: readonly string[];
+  },
 ): T[] {
-  const windowed = samples.filter((row) => inHealthUploadWindow(row.recordedOn, options.today, options.firstImport));
+  const fullWindowKinds = options.fullWindowKinds ?? [];
+  const windowed = samples.filter((row) => (
+    options.firstImport
+    || healthUploadUsesFullWindow(row.kind, fullWindowKinds)
+    || inHealthUploadWindow(row.recordedOn, options.today, false)
+  ));
   if (options.firstImport) return [...windowed];
   const stored = new Map(options.stored.map((row) => [rowKey(row), row]));
   return windowed.filter((row) => {

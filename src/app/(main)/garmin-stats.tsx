@@ -50,7 +50,6 @@ export default function GarminStats() {
         sex={snap.nutrition.goalSex}
         goal={snap.nutrition.goal}
         showIntensity={false}
-        showVo2Chart={false}
       />
         </>
       )}
