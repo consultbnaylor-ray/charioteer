@@ -236,7 +236,6 @@ export function buddyReminderMessage(name: string): string {
     `Invite sent to ${who}. It is already waiting in IronFire.`,
     'Open the app, go to People, then Buddies, and accept it there.',
     'This is the same invite. There is no new code.',
-    'The app is uk.co.quanticalabs.charioteer.',
     'https://apps.apple.com/gb/search?term=IronFire%20Sober%20Health%20Coach',
   ].join('\n');
 }
@@ -248,7 +247,6 @@ export function buddyShareMessage(input: { code: string; url: string; expiresAt:
     `Open this link on your phone: ${input.url}`,
     `Or type this code in People, then Buddies: ${input.code}`,
     `The code works once and expires on ${formatUkDate(input.expiresAt)}.`,
-    'The app is uk.co.quanticalabs.charioteer.',
     'If IronFire is not installed, get IronFire Sober/Health Coach from the App Store, sign in, and type the code.',
     'https://apps.apple.com/gb/search?term=IronFire%20Sober%20Health%20Coach',
   ].join('\n');

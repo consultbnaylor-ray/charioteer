@@ -150,8 +150,8 @@ describe('subscription paywall', () => {
     expect(paywall).toContain('Best value');
     expect(paywall).toContain('SUBSCRIPTION_BENEFITS.map');
     expect(paywall).toContain('SUBSCRIPTION_PRODUCT_IDS');
-    expect(TERMS_URL).toBe('https://quanticalabs.co.uk/charioteer/terms');
-    expect(PRIVACY_POLICY_URL).toBe('https://quanticalabs.co.uk/charioteer/privacy');
+    expect(TERMS_URL).toBe('https://quanticalabs.co.uk/ironfire/terms');
+    expect(PRIVACY_POLICY_URL).toBe('https://quanticalabs.co.uk/ironfire/privacy');
     expect(SUBSCRIPTION_BENEFITS).toEqual(['Thumos coach', 'Check-ins', 'Health insights', 'Community']);
     const profile = readFileSync('src/app/(main)/profile.tsx', 'utf8');
     expect(profile).not.toContain('SubscriptionRow');

@@ -46,7 +46,7 @@ export const APPLE_APP_ID = 6821371422;
 
 export const BUNDLE_ID = 'uk.co.quanticalabs.charioteer';
 
-export const TERMS_URL = 'https://quanticalabs.co.uk/charioteer/terms';
+export const TERMS_URL = 'https://quanticalabs.co.uk/ironfire/terms';
 
 export const SUBSCRIPTION_BENEFITS = [
   'Thumos coach',
