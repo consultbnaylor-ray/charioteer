@@ -100,7 +100,7 @@ const STAGE_LABEL: Record<ThumosStage, string> = {
   stopped: 'stopped',
   trying_to_stop: 'trying to stop',
   cutting_down: 'trying to cut down',
-  exploring: 'still drinking, just exploring',
+  exploring: 'still drinking, just getting fit and healthy',
 };
 
 export function stageGuidance(stage: ThumosStage): string {
@@ -113,7 +113,7 @@ export function stageGuidance(stage: ThumosStage): string {
   if (stage === 'cutting_down') {
     return 'They are trying to cut down, not saying they have stopped. Be curious and non-judgemental. Reflect what they want. Do not congratulate them on sober days or savings. You may talk about a units goal or drink-free days when CONTEXT includes them.';
   }
-  return 'They are still drinking and just exploring. Be curious and non-judgemental. Do not push them to stop, do not invent sober time, and do not treat a hope as already met.';
+  return 'They are still drinking and just getting fit and healthy. Be curious and non-judgemental. Do not push them to stop, do not invent sober time, and do not treat a hope as already met.';
 }
 
 function resolvedStage(input: ThumosContextInput): ThumosStage {

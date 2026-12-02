@@ -194,12 +194,8 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
   const restingHigh = restingValues.length ? Math.max(...restingValues) : null;
   const restingAvg = restingValues.length ? Math.round(restingValues.reduce((sum, value) => sum + value, 0) / restingValues.length) : null;
 
-  return (
-    <View style={{ gap: 12 }}>
-      <View>
-        <T variant="label">{dateLine(now)}</T>
-        <T variant="display" style={{ textTransform: 'uppercase' }}>{dayPart(now)}, {name}</T>
-      </View>
+  const leadWithStats = profile.stage === 'exploring';
+  const ringCard = (
       <Card compact style={{ borderColor: theme.grid.sobriety }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {soberHero ? (
@@ -262,6 +258,15 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
         </View>
         {profile.stage === 'trying_to_stop' ? <T>{SUDDEN_STOP_WARNING}</T> : null}
       </Card>
+  );
+
+  return (
+    <View style={{ gap: 12 }}>
+      <View>
+        <T variant="label">{dateLine(now)}</T>
+        <T variant="display" style={{ textTransform: 'uppercase' }}>{dayPart(now)}, {name}</T>
+      </View>
+      {leadWithStats ? null : ringCard}
       <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
           <Card compact style={{ flex: 1, borderColor: theme.grid.heart }}>
@@ -381,6 +386,7 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
           </Card>
         </View>
       </View>
+      {leadWithStats ? ringCard : null}
       <TodayInsightRow headlines={[insight]} />
       <GlanceSheet visible={restingOpen} title="Resting heart rate" onClose={() => setRestingOpen(false)}>
         <DataMeaning about="resting heart rate">

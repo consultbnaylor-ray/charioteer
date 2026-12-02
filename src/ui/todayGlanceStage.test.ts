@@ -73,15 +73,19 @@ describe('TodayGlance for every stage', () => {
     expect(landing).toContain('<TodayGlance now={now} onCorrectDate={openCorrection} />');
 
     const body = glance.slice(glance.indexOf('return ('), glance.indexOf('<GlanceSheet'));
-    const hero = body.indexOf('<ReadyGlanceHero');
     const resting = body.indexOf('>Resting HR<');
     const distance = body.indexOf('>Distance<');
     const exercise = body.indexOf('>Exercise minutes<');
     const calories = body.indexOf('>Active calories<');
     const protein = body.indexOf('>Protein<');
     const checkIns = body.indexOf('>Check-ins<');
-    expect(hero).toBeGreaterThan(-1);
-    expect(resting).toBeGreaterThan(hero);
+    const ringFirst = body.indexOf('leadWithStats ? null : ringCard');
+    const ringAfterStats = body.indexOf('leadWithStats ? ringCard : null');
+    expect(glance.indexOf('const leadWithStats = profile.stage === \'exploring\'')).toBeGreaterThan(-1);
+    expect(ringFirst).toBeGreaterThan(-1);
+    expect(ringFirst).toBeLessThan(resting);
+    expect(ringAfterStats).toBeGreaterThan(checkIns);
+    expect(ringAfterStats).toBeLessThan(body.indexOf('<TodayInsightRow'));
     expect(distance).toBeGreaterThan(resting);
     expect(exercise).toBeGreaterThan(distance);
     expect(calories).toBeGreaterThan(exercise);

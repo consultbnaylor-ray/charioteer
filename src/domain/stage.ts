@@ -8,8 +8,19 @@ export const STAGE_LABELS: Record<Stage, string> = {
   stopped: 'I’ve stopped',
   trying_to_stop: 'Trying to stop',
   cutting_down: 'Trying to cut down',
-  exploring: 'Still drinking, just exploring',
+  exploring: 'Still drinking, just getting fit and healthy',
 };
+
+/** The previous public-profile sentence. Old SQL still returns it. The app shows the current label. */
+const PREVIOUS_EXPLORING_LABEL = 'Still drinking, just exploring';
+
+/** Display words for a stage enum or a label already stored in words. The enum value stays `exploring`. */
+export function displayStage(value: string): string {
+  const text = value.trim();
+  if (isStage(text)) return STAGE_LABELS[text];
+  if (text === PREVIOUS_EXPLORING_LABEL) return STAGE_LABELS.exploring;
+  return text;
+}
 
 export const SUDDEN_STOP_WARNING =
   'If you have been drinking heavily every day, stopping suddenly can be dangerous. Speak to a GP, or call NHS 111, before you stop.';

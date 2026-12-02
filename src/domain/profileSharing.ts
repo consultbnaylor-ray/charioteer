@@ -9,7 +9,7 @@ import { parseSharedHealthPlan, presentSharedHealthPlan, type HealthPlan, type S
 import { presentSharedNutrition, type FoodLog, type NutritionSettings, type SharedGoal, type SharedMealPhoto, type SharedQuality } from './nutrition';
 import { sharedGratitudePreviewUrl, sharedGratitudeStoragePath } from './gratitudePhotos';
 import { omitSharedLocation } from './sharedPayload';
-import { STAGE_LABELS, isStage } from './stage';
+import { STAGE_LABELS, displayStage, isStage } from './stage';
 
 /** Helper under a Share on profile switch while Community is on. */
 export const SHARE_HINT = 'Profile is visible to other community members';
@@ -591,7 +591,7 @@ export function parsePublicProfile(value: unknown): PublicProfileView | null {
     bio: typeof raw.bio === 'string' && raw.bio.trim() ? raw.bio.trim() : null,
     interests: textList(raw.interests),
     town: typeof raw.town === 'string' && raw.town.trim() ? raw.town : null,
-    stage: typeof raw.stage === 'string' && raw.stage.trim() ? raw.stage : null,
+    stage: typeof raw.stage === 'string' && raw.stage.trim() ? displayStage(raw.stage) : null,
     sober: soberRaw && typeof soberRaw.days === 'number'
       ? { days: soberRaw.days, since: typeof soberRaw.since === 'string' ? soberRaw.since : '' }
       : null,

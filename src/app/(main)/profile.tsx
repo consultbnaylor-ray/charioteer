@@ -341,7 +341,7 @@ export default function Profile() {
             <T variant="label">Where you are</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {STAGES.map((item) => (
-                <Choice key={item} label={STAGE_LABELS[item]} selected={stage === item} onPress={() => setStage(item)} />
+                <Choice key={item} label={STAGE_LABELS[item]} wrapLabel selected={stage === item} onPress={() => setStage(item)} />
               ))}
             </View>
             <ShareOnProfile
