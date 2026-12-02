@@ -85,6 +85,11 @@ export type ProfileSharing = {
   gratitudeIds: string[];
   gratitudePhotoIds: string[];
   visionIds: string[];
+  /**
+   * Profile picture and gallery photos left off the public profile.
+   * Missing or empty means every profile photo stays shared, which is how they started.
+   */
+  hiddenProfilePhotoIds: string[];
   /** The pinned line, Stoic or Platonic. Public-domain text, not special category data. */
   pinnedQuote: boolean;
   /**
@@ -121,6 +126,7 @@ export function defaultProfileSharing(): ProfileSharing {
     gratitudeIds: [],
     gratitudePhotoIds: [],
     visionIds: [],
+    hiddenProfilePhotoIds: [],
     pinnedQuote: false,
     shareNewGratitude: false,
     healthPlan: false,
@@ -174,6 +180,7 @@ export function normalizeProfileSharing(value: unknown): ProfileSharing {
     gratitudeIds: stringList(raw.gratitudeIds),
     gratitudePhotoIds: stringList(raw.gratitudePhotoIds),
     visionIds: stringList(raw.visionIds),
+    hiddenProfilePhotoIds: stringList(raw.hiddenProfilePhotoIds),
     pinnedQuote: flag(raw.pinnedQuote),
     shareNewGratitude: flag(raw.shareNewGratitude),
     healthPlan: flag(raw.healthPlan),
@@ -252,7 +259,7 @@ export type ShareSource = {
   vision: { id: string; caption: string; area: string | null }[];
   /** `note` is private. `caption` is the only line copied onto a shared photo. */
   progressPhotos: { id: string; note: string; caption: string; takenOn: string; monthIndex: number; visibility: 'private' | 'community' }[];
-  /** Profile picture and gallery. Shown whenever Community is on. No storage path. */
+  /** Profile picture and gallery. Shown while Community is on, unless that photo is hidden. No storage path. */
   profilePhotos?: { id: string; role: 'avatar' | 'gallery'; caption: string; position: number }[];
   pinnedQuoteId: string | null;
   /** Today's nutrition shares. Absent means nothing from the food log is shared. */
@@ -423,9 +430,11 @@ export function projectPublicProfile(source: ShareSource, sharing: ProfileSharin
   const progressPhotos = source.progressPhotos
     .filter((photo) => photo.visibility === 'community')
     .map((photo) => ({ id: photo.id, caption: typeof photo.caption === 'string' ? photo.caption : '', takenOn: photo.takenOn, monthIndex: photo.monthIndex }));
+  const hiddenProfilePhotos = new Set(settings.hiddenProfilePhotoIds);
   const profilePhotos = [...(source.profilePhotos ?? [])]
     .flatMap((photo) => {
       if (!photo || (photo.role !== 'avatar' && photo.role !== 'gallery') || typeof photo.id !== 'string') return [];
+      if (hiddenProfilePhotos.has(photo.id)) return [];
       return [{
         id: photo.id,
         role: photo.role,
