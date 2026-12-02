@@ -101,6 +101,10 @@ verify_jwt = true
 [functions.notify-buddy-photo]
 verify_jwt = true
 
+
+[functions.notify-connection-request]
+verify_jwt = false
+
 [functions.privacy-purge]
 verify_jwt = false
 
