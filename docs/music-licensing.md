@@ -8,6 +8,7 @@
 | `achieving-your-goal` | Achieving Your Goal | `assets/audio/meditation/achieving-your-goal.m4a` | 4:06.26 | Made by Ben in Suno, supplied 28 Nov 2026 (Suno id `44134fcd-b9c2-4f87-ae0d-b212c117b417`, created 2026-11-28 16:47 GMT). |
 | `deep-jungle-reflection` | Deep Jungle Reflection | `assets/audio/meditation/deep-jungle-reflection.m4a` | 4:21.28 | Made by Ben in Suno, supplied 28 Nov 2026 (Suno id `dd3a8695-4aa3-49f6-98cc-6797f1be8910`, created 2026-11-28 17:07 GMT). |
 | `lake-sunrise` | Lake Sunrise | `assets/audio/meditation/lake-sunrise.m4a` | 3:53.28 | Made by Ben in Suno, supplied 30 Nov 2026 (Suno id `3da74235-9f32-4b02-bb74-74b51e61a788`, created 2026-11-30 07:24 GMT). |
+| `midnight-embers` | Midnight Embers | `assets/audio/meditation/midnight-embers.m4a` | 4:04.28 | Suno-generated, provided by Ben Naylor on 2 Dec 2026, cleared for commercial use (Suno song id TBC). |
 
 Ben named the first track Tribal Warrior on 28 Nov 2026. The Suno file carried no title, only "made with suno". The bundled file and id were renamed from `calm-waters` to `tribal-warrior`; the audio is unchanged. The app does not persist a chosen track id, so no saved-choice mapping is needed.
 
@@ -42,6 +43,10 @@ The start builds gradually. The end drops in the last second, and the 0.5 s safe
 From the 48 kHz stereo WAV (44.8 MB, 3:53.53): trimmed the 0.25 s of silence at the start, lowered the level by 3.8 dB (integrated loudness −14.2 → −18.0 LUFS, so it sits under the breathing cues), added a 0.5 s safety fade at each end, and encoded AAC 112 kbps stereo 48 kHz in an .m4a with no metadata other than the title. Result: 3.33 MB, 3:53.28.
 
 The track already fades in over its first 3 s and out over its last 4 s, so the loop point is quiet. As with the other tracks, the app loops the file at runtime for 10 minutes, the length of a breathing exercise, or nonstop. No longer file is baked.
+
+## How Midnight Embers was prepared (2 Dec 2026)
+
+Normalised to −18 LUFS, 1.5 s fade in, 0.5 s safety fade out, AAC 112 kbps. Result: 3.48 MB, 4:04.28.
 
 ## Adding another track
 
