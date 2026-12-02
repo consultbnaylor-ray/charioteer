@@ -95,7 +95,7 @@ export default function MainLayout() {
           {menuButton}
           <HeaderShareButton />
           {brand(false)}
-          <T variant="muted" style={{ marginTop: 4, marginBottom: 18 }}>Hold the reins.</T>
+          <T variant="muted" style={{ marginTop: 4, marginBottom: 18 }}>Embrace the flames.</T>
           {TAB_SECTIONS.map((tab) => (
             <NavItem
               key={tab.href}

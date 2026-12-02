@@ -32,10 +32,11 @@ describe('sign-in intro', () => {
     expect(signUp).toContain('title="Start where you are."');
   });
 
-  it('leaves the wide rail tagline on Hold the reins.', () => {
+  it('uses Embrace the flames. as the wide rail tagline', () => {
     const rail = readFileSync('src/app/(main)/_layout.tsx', 'utf8');
     const onboarding = readFileSync('src/app/onboarding.tsx', 'utf8');
-    expect(rail).toContain('>Hold the reins.</T>');
+    expect(rail).toContain('>Embrace the flames.</T>');
+    expect(rail).not.toContain('Hold the reins');
     expect(onboarding).not.toContain('Hold the reins');
     expect(onboarding).not.toContain('Embrace the flames');
   });
