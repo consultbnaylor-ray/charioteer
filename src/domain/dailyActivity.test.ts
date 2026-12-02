@@ -19,6 +19,7 @@ import {
   activityFullDayStats,
   calorieSeries,
   chartSourceCaption,
+  appleDistanceDays,
   distanceSeries,
   weekDistanceSummary,
   exerciseChartCaption,
@@ -40,6 +41,30 @@ import {
 const end = '2026-10-22';
 
 describe('daily activity', () => {
+  it('adds Apple walking and cycling metres, and uses them when Garmin has no distance that day', () => {
+    const samples = [
+      { kind: 'distance_walk_run_m', value: 3200, recordedOn: '2026-10-22' },
+      { kind: 'distance_cycle_m', value: 800, recordedOn: '2026-10-22' },
+      { kind: 'distance_cycle_m', value: 1500, recordedOn: '2026-10-21' },
+      { kind: 'steps', value: 100, recordedOn: '2026-10-22' },
+    ];
+    expect(appleDistanceDays(samples)).toEqual([
+      { day: '2026-10-22', value: 3200 },
+      { day: '2026-10-22', value: 800 },
+      { day: '2026-10-21', value: 1500 },
+    ]);
+    const points = distanceSeries(end, 7, [], appleDistanceDays(samples));
+    expect(points.find((point) => point.day === '2026-10-22')).toMatchObject({ value: 4000, source: 'apple' });
+    expect(points.find((point) => point.day === '2026-10-21')).toMatchObject({ value: 1500, source: 'apple' });
+    const mixed = distanceSeries(end, 7, [
+      { calendarDate: '2026-10-22', distanceMetres: 9000 },
+      { calendarDate: '2026-10-20', distanceMetres: 2000 },
+    ] as never, appleDistanceDays(samples));
+    expect(mixed.find((point) => point.day === '2026-10-22')?.source).toBe('apple');
+    expect(mixed.find((point) => point.day === '2026-10-21')?.source).toBe('apple');
+    expect(mixed.find((point) => point.day === '2026-10-20')?.source).toBe('garmin');
+  });
+
   it('names today, yesterday, and an earlier UK date', () => {
     expect(viewedDayHeading('2026-11-04', '2026-11-04', new Date('2026-11-04T06:00:00Z'))).toBe('Today so far');
     expect(viewedDayHeading('2026-11-03', '2026-11-04')).toBe('Yesterday');

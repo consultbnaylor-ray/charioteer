@@ -28,6 +28,7 @@ import {
   intensitySeries,
   movementPeriod,
   restingChartGuide,
+  chartStepGoal,
   stepGoalInPeriod,
   stepsChartGuide,
 } from '@/domain/garminCharts';
@@ -118,6 +119,8 @@ describe('garmin charts follow the shared period', () => {
     expect(weekGoal.about).toContain('no UK daily step target');
     expect(weekGoal.legend).toBe('');
     expect(stepGoalInPeriod([daily({ calendarDate: '2026-09-01', stepGoal: 5000 })], end, '7')).toBeNull();
+    expect(chartStepGoal(week, dailies, end, '7')).toBeNull();
+    expect(chartStepGoal(month.filter((point) => point.source === 'garmin'), dailies, end, '30')).toBe(8260);
   });
 
   it('changes Garmin chart length and source labels, and keeps a zero score', () => {

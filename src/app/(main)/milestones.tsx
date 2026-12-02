@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useSnapshot } from '@/data';
-import { distanceSeries, weekDistanceSummary } from '@/domain/dailyActivity';
+import { appleDistanceDays, distanceSeries, weekDistanceSummary } from '@/domain/dailyActivity';
 import { formatUkDate, formatUkLong } from '@/domain/dates';
 import { londonDay } from '@/domain/healthInsights';
 import { MILESTONES, milestoneReachedOn } from '@/domain/milestones';
@@ -29,7 +29,7 @@ export default function Milestones() {
   const reduce = useReduceMotion();
   const router = useRouter();
   const snap = useSnapshot();
-  const { readings } = useHealthSources();
+  const { readings, samples } = useHealthSources();
   const [why, setWhy] = useState(false);
   const profile = snap.profile;
   if (!profile) return null;
@@ -48,7 +48,7 @@ export default function Milestones() {
   const saved = savedEstimate(profile.weeklySpendGbp, profile.weeklyUnits, started, snap.relapses, now);
   const month = soberDaysThisMonth(started, snap.relapses, now);
   const london = londonDay(now);
-  const monthDistance = weekDistanceSummary(distanceSeries(london, Number(london.slice(8, 10)), readings.dailies), london, now);
+  const monthDistance = weekDistanceSummary(distanceSeries(london, Number(london.slice(8, 10)), readings.dailies, appleDistanceDays(samples)), london, now);
   const checkIns = snap.checkIns.filter((item) => {
     const date = new Date(item.createdAt);
     return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();

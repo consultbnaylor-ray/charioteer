@@ -160,7 +160,8 @@ describe('Apple Health screen and entitlement', () => {
     expect(app).toContain('"com.apple.developer.healthkit": true');
     expect(app).toContain('NSHealthShareUsageDescription');
     expect(app).toContain('x-apple-health');
-    expect(app).toContain('"background": false');
+    expect(app).toContain('"com.apple.developer.healthkit.background-delivery": true');
+    expect(app).toContain('"background": true');
     expect(plugin).toContain("configPlist.modResults['com.apple.developer.healthkit'] = true");
     expect(plugin).toContain('NSHealthShareUsageDescription');
   });

@@ -158,7 +158,7 @@ describe('iOS purpose strings', () => {
     expect(location?.[1].isAndroidBackgroundLocationEnabled).toBe(false);
     expect(app.expo.ios.infoPlist?.UIBackgroundModes).toEqual(['location', 'audio']);
     expect(JSON.stringify(app)).not.toMatch(/NSLocationAlways/);
-    expect(JSON.stringify(app.expo.ios.entitlements ?? {})).not.toMatch(/background-delivery/);
+    expect(JSON.stringify(app.expo.ios.entitlements ?? {})).toMatch(/background-delivery/);
 
     const applied = applyPermissions(
       {

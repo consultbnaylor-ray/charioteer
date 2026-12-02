@@ -340,6 +340,16 @@ export function appleDayValues(
   });
 }
 
+/** Walking plus running, and cycling, in metres. The distance chart adds them per day. */
+export function appleDistanceDays(
+  samples: readonly { kind: string; value: number; recordedOn: string }[],
+): AppleDayValue[] {
+  return [
+    ...appleDayValues(samples, 'distance_walk_run_m'),
+    ...appleDayValues(samples, 'distance_cycle_m'),
+  ];
+}
+
 function sourced(name: string, day: string, value: string, unit: string, source: ActivitySource | null): string {
   return withSource(`${name}, ${activityDayName(day)}: ${value} ${unit}`, source);
 }

@@ -15,6 +15,7 @@ import { buddySecretFromUrl, holdBuddySecret, peekBuddySecret, consumeBuddySecre
 import { garminReturnFromUrl, holdOnboardingGarminStep, noteGarminAppReturn } from '@/domain/garminConnect';
 import { RepoProvider, useRepository, useSnapshot } from '@/data';
 import { PhotoSendQueueProvider, PhotoSendToast } from '@/ui/PhotoSendQueue';
+import { startAppleHealthBackground } from '@/health/background';
 import { catchUpAppleHealthReads } from '@/health/catchUp';
 import { bindNotificationErrorLog, cancelScheduledNotifications, listenForIncomingMessages, listenForMessageOpens, retryMessageNotifications, setAppIconBadge } from '@/notifications/register';
 import { messageUnreadTotal } from '@/domain/liveChat';
@@ -148,6 +149,7 @@ function Chrome() {
 
   useEffect(() => {
     if (Platform.OS !== 'ios' || !snap.ready || !snap.session || !snap.profile?.consentHealth) return;
+    startAppleHealthBackground(repo);
     void catchUpAppleHealthReads(repo).catch((error: unknown) => console.error('apple health reads', error));
   }, [repo, snap.profile?.consentHealth, snap.ready, snap.session]);
 

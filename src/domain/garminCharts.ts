@@ -205,6 +205,28 @@ export function movementPeriod(span: number | undefined, shared: StatPeriod): { 
   return { period, days: Math.max(1, Math.floor(span)) };
 }
 
+/**
+ * Garmin's step goal only when every reading on the chart is from Garmin.
+ * HealthKit has no step goal. IronFire has no step-goal setting, so an Apple
+ * day leaves the line off and the research band stays.
+ */
+export function chartStepGoal(
+  points: readonly { value: number; source?: 'apple' | 'garmin' | null }[],
+  dailies: readonly GarminDaily[],
+  endDay: string,
+  period: StatPeriod,
+): number | null {
+  let apple = false;
+  let garmin = false;
+  for (const point of points) {
+    if (!(point.value > 0) || point.source == null) continue;
+    if (point.source === 'apple') apple = true;
+    if (point.source === 'garmin') garmin = true;
+  }
+  if (apple || !garmin) return null;
+  return stepGoalInPeriod(dailies, endDay, period);
+}
+
 export function stepGoalInPeriod(dailies: readonly GarminDaily[], endDay: string, period: StatPeriod): number | null {
   const days = new Set(chartDays(endDay, periodDayCount(period)));
   let goal: number | null = null;

@@ -9,8 +9,8 @@ export type LiveReading = {
 const EMPTY: LiveReading = { bpm: null, bpmAtMs: null, activeKcal: null };
 
 /**
- * Foreground observer only. The Health background-delivery entitlement is not
- * in this build, and this module does not turn background delivery on.
+ * Foreground observer only. Daily totals use a separate background registration.
+ * This module does not turn background delivery on for heart rate.
  * Readings stay in memory for the open session. They are not stored or sent.
  */
 export async function watchLiveReading(

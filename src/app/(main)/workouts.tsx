@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 
 import { useSnapshot } from '@/data';
 import { LIVE_SESSION_ENABLED } from '@/domain/liveSessionFlag';
-import { appleDayValues } from '@/domain/dailyActivity';
+import { appleDayValues, appleDistanceDays } from '@/domain/dailyActivity';
 import { garminStoredMark, latestGarminDailyDay } from '@/domain/healthRefresh';
 import { exercisePermissionMissing, type HealthVisibilityReport } from '@/domain/healthVisibility';
 import { readHealthVisibility } from '@/health/visibility';
@@ -63,6 +63,8 @@ export default function WorkoutsScreen() {
   const planDay = /^\d{4}-\d{2}-\d{2}$/.test(planDayRaw) ? planDayRaw : null;
   const planNonce = Number(one(params.planNonce)) || 0;
   const planOutdoorNonce = Number(one(params.planOutdoor)) || 0;
+  const storedExercise = appleDayValues(snap.health, 'exercise_minutes');
+  const storedEnergy = appleDayValues(snap.health, 'active_energy');
 
   return (
     <Screen
@@ -107,8 +109,9 @@ export default function WorkoutsScreen() {
         workouts={workouts}
         age={snap.nutrition.goalAge}
         consent={snap.profile.consentHealth}
-        exerciseMinutes={activity.exerciseMinutes}
-        activeKcal={activity.activeKcal}
+        exerciseMinutes={storedExercise.length ? storedExercise : activity.exerciseMinutes}
+        activeKcal={storedEnergy.length ? storedEnergy : activity.activeKcal}
+        appleDistance={appleDistanceDays(snap.health)}
         dailies={readings.dailies}
         steps={appleDayValues(snap.health, 'steps')}
         restingHeart={appleDayValues(snap.health, 'resting_heart_rate')}
