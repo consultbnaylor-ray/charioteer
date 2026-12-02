@@ -92,7 +92,8 @@ describe('what to do when a Garmin card has no readings', () => {
     expect(band).toBeLessThan(bars.indexOf('<EmptyChart source={cardSource} />'));
     expect(bars).toContain('{hasBars && chip ? <RatingChip label={chip} /> : null}');
     expect(screen).toContain('emptySteps={chart.steps ?? garminGetReadingSteps(chart.id)}');
-    expect(screen).toContain("emptySteps={garminGetReadingSteps('hrv')}");
+    expect(screen).toContain('emptySteps={chart.steps ?? garminGetReadingSteps(chart.id)}');
+    expect(screen).not.toContain("emptySteps={garminGetReadingSteps('hrv')}");
     const steps = readFileSync('src/ui/GetReadingsSteps.tsx', 'utf8');
     expect(steps).toContain('GET_READINGS_HEADING');
     expect(steps).toContain('OPEN_GARMIN_CONNECT');

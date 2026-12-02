@@ -317,8 +317,8 @@ describe('metric registry', () => {
     const vo2 = charts.find((chart) => chart.id === 'vo2');
     expect(vo2?.guide.rating?.goalLine).toContain('75th');
     const screen = readFileSync('src/ui/DailyActivity.tsx', 'utf8');
-    expect(screen).toContain('garminPlaceholderCharts');
-    expect(screen).toContain('NO_READINGS_YET');
+    expect(screen).not.toContain('garminPlaceholderCharts');
+    expect(screen).toContain('emptyReadingsLine');
     expect(screen).toContain('lead={chart.note}');
     expect(screen).toContain('<ActivityBars');
     expect(screen).not.toContain("item.id === 'pulse_ox'");

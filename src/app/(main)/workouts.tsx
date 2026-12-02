@@ -103,6 +103,7 @@ export default function WorkoutsScreen() {
         age={snap.nutrition.goalAge}
       />
       <WorkoutList
+        garminConnected={readings.connected}
         workouts={workouts}
         age={snap.nutrition.goalAge}
         consent={snap.profile.consentHealth}
