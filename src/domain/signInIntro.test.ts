@@ -13,7 +13,8 @@ describe('sign-in intro', () => {
     expect(signIn).toContain(WHY_HEADING);
     expect(signIn).toContain(WHY_BODY);
     expect(signIn).not.toContain(OLD_SIGN_IN_LINE);
-    expect(signIn).toContain('title="Hold the reins."');
+    expect(signIn).toContain('title="Embrace the flames."');
+    expect(signIn).not.toContain('Hold the reins');
     expect(signIn).toContain('intro={<WhyIronFire />}');
     expect(signIn).toContain('accessibilityRole="header"');
     expect(signIn).toContain('fontSize: 17 * size');
@@ -26,6 +27,16 @@ describe('sign-in intro', () => {
     const signUp = readFileSync('src/app/sign-up.tsx', 'utf8');
     expect(signUp).not.toContain(OLD_SIGN_IN_LINE);
     expect(signUp).not.toContain(WHY_HEADING);
+    expect(signUp).not.toContain('Hold the reins');
+    expect(signUp).not.toContain('Embrace the flames');
     expect(signUp).toContain('title="Start where you are."');
+  });
+
+  it('leaves the wide rail tagline on Hold the reins.', () => {
+    const rail = readFileSync('src/app/(main)/_layout.tsx', 'utf8');
+    const onboarding = readFileSync('src/app/onboarding.tsx', 'utf8');
+    expect(rail).toContain('>Hold the reins.</T>');
+    expect(onboarding).not.toContain('Hold the reins');
+    expect(onboarding).not.toContain('Embrace the flames');
   });
 });

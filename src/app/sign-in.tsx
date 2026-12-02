@@ -86,7 +86,7 @@ export default function SignIn() {
   }
 
   return (
-    <Screen title="Hold the reins." intro={<WhyIronFire />}>
+    <Screen title="Embrace the flames." intro={<WhyIronFire />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
         <Mark size={168} />
         <View style={{ gap: 4, flexShrink: 1 }}>
