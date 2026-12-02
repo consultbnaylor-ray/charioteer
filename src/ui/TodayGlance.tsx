@@ -2,19 +2,20 @@ import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
-import { useSnapshot } from '@/data';
+import { useRepository, useSnapshot } from '@/data';
 import { recentCheckInDays } from '@/domain/checkIns';
 import { currentRestingHeartRate } from '@/domain/currentResting';
 import { appleDayValues, appleDistanceDays, calorieSeries, chartSourceCaption, distanceSeries, exerciseSeries, restingSeries, weekDistanceSummary } from '@/domain/dailyActivity';
-import { isoDay } from '@/domain/dates';
+import { formatUkDate, formatUkLong, isoDay } from '@/domain/dates';
 import { buildHealthInsights } from '@/domain/healthInsights';
 import { londonDay } from '@/domain/healthInsights';
 import { dayItems, sumItems } from '@/domain/nutrition';
 import { withPlannedMinutes } from '@/domain/plannedSession';
 import { moodStreakCount } from '@/domain/profileSharing';
-import { formatUkDate } from '@/domain/dates';
+import { shownError } from '@/domain/errors';
+import { countSplit } from '@/domain/measureFigures';
 import { soberRecord } from '@/domain/soberRecord';
-import { showsSoberRecord } from '@/domain/stage';
+import { daysUntil, drinkFreeThisWeek, SUDDEN_STOP_WARNING, toggleDrinkFreeDay } from '@/domain/stage';
 import { useHealthSources } from '@/health/useHealthSources';
 import { GlanceSheet, RestingMeaningBody, StatTrio } from '@/ui/GlanceSheet';
 import { GlowRing, MiniBars, MoodMarks, Sparkline, numberRangeLine, useReduceMotion } from '@/ui/gridChrome';
@@ -22,9 +23,11 @@ import { SOBER_RING_SIZE, SOBER_RING_STROKE, soberRingFit } from '@/ui/soberRing
 import { TodayInsightRow } from '@/ui/HealthInsightRow';
 import { DataMeaning } from '@/ui/MoreInfo';
 import { ChartMeaningCopy, chartWindowBucket, ReadingChart } from '@/ui/ReadingChart';
+import { quitCountdown, READY_DATE_HREF, READY_DATE_LABEL, todayHero } from '@/ui/todayGlanceStage';
 import { useAppTheme } from '@/ui/theme';
 import { distanceGlanceLines, fittedCaptionSize, weekSourceLine } from '@/ui/todayGlanceLayout';
 import { Card, T } from '@/ui/ui';
+import { Button, ErrorNote } from '@/ui/ui';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -135,7 +138,8 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
   const { samples, readings } = useHealthSources();
   const [restingOpen, setRestingOpen] = useState(false);
   const profile = snap.profile;
-  if (!profile || !showsSoberRecord(profile.stage)) return null;
+  if (!profile) return null;
+  const soberHero = todayHero(profile.stage) === 'sober';
 
   const started = profile.sobrietyStartedAt ? new Date(profile.sobrietyStartedAt) : null;
   const record = soberRecord(started, snap.relapses, now);
@@ -191,7 +195,8 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
         <T variant="display" style={{ textTransform: 'uppercase' }}>{dayPart(now)}, {name}</T>
       </View>
       <Card compact style={{ borderColor: theme.grid.sobriety }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={soberHero ? { flexDirection: 'row', alignItems: 'center', gap: 12 } : { gap: 6 }}>
+          {soberHero ? (
           <GlowRing size={SOBER_RING_SIZE} strokeWidth={SOBER_RING_STROKE} fill={started ? record.nextFill : 0} color={theme.grid.sobriety} track={theme.scheme === 'dark' ? '#1E2624' : theme.colors.line}>
             <View style={{ width: ringFit.width, alignItems: 'center' }}>
               <T
@@ -223,7 +228,10 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
               </T>
             </View>
           </GlowRing>
-          <View style={{ flex: 1, gap: 6 }}>
+          ) : null}
+          <View style={soberHero ? { flex: 1, gap: 6 } : { gap: 6 }}>
+            {soberHero ? (
+            <>
             <T variant="label" style={{ color: theme.grid.sobriety }}>Next milestone</T>
             <T variant="title" style={{ textTransform: 'uppercase' }}>{record.next ? record.next.label : 'A year and on'}</T>
             <T variant="muted">
@@ -238,6 +246,10 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
             <Pressable accessibilityRole="button" accessibilityLabel="Correct the sober start date" onPress={onCorrectDate} style={{ minHeight: 44, justifyContent: 'center' }}>
               <T variant="muted">Correct the date</T>
             </Pressable>
+            </>
+            ) : (
+              <ReadyGlanceHero now={now} />
+            )}
           </View>
         </View>
       </Card>
@@ -379,5 +391,58 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
         </Pressable>
       </GlanceSheet>
     </View>
+  );
+}
+
+/** Same card as the sober ring. The copy is the stage text already used on Today and in onboarding. */
+function ReadyGlanceHero({ now }: { now: Date }) {
+  const theme = useAppTheme();
+  const router = useRouter();
+  const repo = useRepository();
+  const profile = useSnapshot().profile;
+  const [error, setError] = useState<string | null>(null);
+  if (!profile || todayHero(profile.stage) === 'sober') return null;
+  const todayKey = isoDay(now);
+  const quitDays = profile.plannedQuitAt ? daysUntil(profile.plannedQuitAt, now) : null;
+  const freeThisWeek = drinkFreeThisWeek(profile.drinkFreeOn, now);
+  const split = countSplit(freeThisWeek, 7, 'drink-free days', 'days not marked');
+  return (
+    <>
+      <T variant="label" style={{ color: theme.grid.sobriety }}>When you’re ready</T>
+      {profile.stage === 'trying_to_stop' ? (
+        <>
+          <T variant="label">Trying to stop</T>
+          <T variant="title" style={{ textTransform: 'uppercase' }}>{quitCountdown(quitDays)}</T>
+          {profile.plannedQuitAt ? <T variant="muted">{formatUkLong(profile.plannedQuitAt)}</T> : <T>You can set a date when you are ready.</T>}
+          <T>{SUDDEN_STOP_WARNING}</T>
+        </>
+      ) : null}
+      {profile.stage === 'cutting_down' ? (
+        <>
+          <T variant="label">Cutting down</T>
+          <T variant="title" style={{ textTransform: 'uppercase' }}>{split.leftLabel}</T>
+          <T variant="muted">{split.caption}</T>
+          {profile.weeklyUnitsGoal != null ? <T variant="muted">Units goal: {profile.weeklyUnitsGoal} a week.</T> : null}
+          <Button
+            label={profile.drinkFreeOn.includes(todayKey) ? 'Today stays drink-free' : 'Mark today drink-free'}
+            tone="quiet"
+            onPress={() => {
+              setError(null);
+              void repo.updateProfile({ drinkFreeOn: toggleDrinkFreeDay(profile.drinkFreeOn, todayKey) }).catch((err: unknown) => {
+                setError(shownError(err, 'Could not save.'));
+              });
+            }}
+          />
+        </>
+      ) : null}
+      {profile.stage === 'exploring' ? (
+        <>
+          <T>You can look around, talk to Thumos, and decide what you want. Nothing here assumes you have stopped.</T>
+          <T variant="muted">No date needed. You can decide later, and change this in You.</T>
+        </>
+      ) : null}
+      <Button label={READY_DATE_LABEL} tone="quiet" onPress={() => router.push(READY_DATE_HREF as never)} />
+      <ErrorNote>{error}</ErrorNote>
+    </>
   );
 }
