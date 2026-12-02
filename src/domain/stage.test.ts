@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { buildSystemPrompt, buildThumosContext, stageGuidance } from './thumos';
 import {
+  STAGE_LABELS,
   daysUntil,
+  displayStage,
   drinkFreeThisWeek,
   showsSoberRecord,
   stageFromRecord,
@@ -108,7 +110,8 @@ describe('Thumos stage', () => {
     expect(stopped).toContain('Sober time:');
     expect(stopped).not.toContain('Do not invent sober time');
     const exploring = buildThumosContext({ ...base, stage: 'exploring', sobrietyStartedAt: null });
-    expect(exploring).toContain('Stage: still drinking, just exploring');
+    expect(exploring).toContain('Stage: still drinking, just getting fit and healthy');
+    expect(exploring).not.toContain('just exploring');
     expect(exploring).not.toContain('Sober time:');
     expect(exploring).toContain('Do not invent sober time');
   });
@@ -123,7 +126,12 @@ describe('Thumos stage', () => {
     expect(cutting).toContain('cut down');
     expect(cutting).toContain('non-judgemental');
     const exploring = buildSystemPrompt('CONTEXT', 'steady', undefined, { stage: 'exploring' });
-    expect(exploring).toContain('just exploring');
+    expect(exploring).toContain('just getting fit and healthy');
+    expect(exploring).not.toContain('just exploring');
+    expect(STAGE_LABELS.exploring).toBe('Still drinking, just getting fit and healthy');
+    expect(displayStage('exploring')).toBe(STAGE_LABELS.exploring);
+    expect(displayStage('Still drinking, just exploring')).toBe(STAGE_LABELS.exploring);
+    expect(displayStage('I’ve stopped')).toBe('I’ve stopped');
     expect(exploring).toContain('Do not push them to stop');
   });
 });

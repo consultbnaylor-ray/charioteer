@@ -187,7 +187,7 @@ export default function Onboarding() {
       {step === 2 ? (
         <View style={{ gap: 10 }}>
           {STAGES.map((item) => (
-            <Choice key={item} label={STAGE_LABELS[item]} selected={stage === item} onPress={() => setStage(item)} />
+            <Choice key={item} label={STAGE_LABELS[item]} wrapLabel selected={stage === item} onPress={() => setStage(item)} />
           ))}
           {stage === 'stopped' ? (
             <View style={{ gap: 10 }}>

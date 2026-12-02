@@ -704,6 +704,9 @@ function GoodCheck() {
   );
 }
 
+/** Lets a long stage chip wrap inside the row instead of running off a phone. */
+const CHOICE_LABEL_WRAP = { flexShrink: 1 };
+
 export function Choice({
   label,
   selected,
@@ -711,6 +714,7 @@ export function Choice({
   tone = 'default',
   badge = 0,
   selectOnPressIn = false,
+  wrapLabel = false,
 }: {
   label: string;
   selected: boolean;
@@ -719,6 +723,8 @@ export function Choice({
   tone?: 'default' | 'alert' | 'good';
   /** Unread count drawn as a numbered danger pill beside the label. */
   badge?: number;
+  /** Wrap the words when the chip is wider than the screen. Other pills stay one line. */
+  wrapLabel?: boolean;
   /**
    * The search field is still focused when a place result is tapped.
    * On iPhone that tap dismisses the keyboard and Pressable onPress does not run.
@@ -749,6 +755,7 @@ export function Choice({
       }}
       style={[
         styles.choice,
+        wrapLabel ? { maxWidth: '100%', flexShrink: 1 } : null,
         {
           borderColor: alert ? theme.colors.danger : goodOn ? '#047857' : selected ? theme.colors.ink : theme.colors.line,
           backgroundColor: goodOn ? '#047857' : selected ? theme.colors.emphasisSoft : theme.colors.surface,
@@ -762,7 +769,7 @@ export function Choice({
         The words stay at their own width. flex:1 sets flexBasis to 0, so a
         shrink-wrapped pill clips the label and the row opens into a blank gap.
       */}
-      <Text style={{ fontFamily: theme.font.bodyStrong, color: alert ? theme.colors.danger : goodOn ? '#FFFFFF' : theme.colors.ink, fontSize: 15 * theme.scale }}>{label}</Text>
+      <Text style={[{ fontFamily: theme.font.bodyStrong, color: alert ? theme.colors.danger : goodOn ? '#FFFFFF' : theme.colors.ink, fontSize: 15 * theme.scale }, wrapLabel ? CHOICE_LABEL_WRAP : null]}>{label}</Text>
       {goodOn || badge > 0 ? <View style={styles.choiceSpacer} /> : null}
       {goodOn ? <GoodCheck /> : null}
       <CountBadge count={badge} />

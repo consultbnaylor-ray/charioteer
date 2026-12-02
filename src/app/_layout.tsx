@@ -7,10 +7,9 @@ import * as Linking from 'expo-linking';
 import * as SplashScreen from 'expo-splash-screen';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Platform, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
-import { APP_DISPLAY_NAME, APP_FULL_NAME } from '@/domain/appName';
+import { APP_DISPLAY_NAME } from '@/domain/appName';
 import { buddySecretFromUrl, holdBuddySecret, peekBuddySecret, consumeBuddySecret } from '@/domain/buddies';
 import { garminReturnFromUrl, holdOnboardingGarminStep, noteGarminAppReturn } from '@/domain/garminConnect';
 import { RepoProvider, useRepository, useSnapshot } from '@/data';
@@ -24,17 +23,18 @@ import { CONSENT_VERSION } from '@/data/catalogue';
 import { clientAppBuild } from '@/domain/clientError';
 import { hasCurrentConsents } from '@/domain/consents';
 import { paywallChangeRequested, paywallRedirectTarget } from '@/domain/paywallGate';
+import { signInHandoffHolding } from '@/domain/signInHandoff';
 import { useEntitlement } from '@/ui/useEntitlement';
 import { RECONNECTING_ACCOUNT } from '@/domain/accountLink';
 import { SIGN_IN_AGAIN } from '@/domain/edgeRetry';
 import { installFatalHandler, uploadStoredFatal } from '@/domain/fatalError';
 import { font, ThemeProvider, useAppTheme } from '@/ui/theme';
-import { topSafeInset } from '@/ui/safeArea';
 import { KeyboardDoneBar } from '@/ui/keyboard';
 import { RootErrorBoundary } from '@/ui/RootErrorBoundary';
 import { AiLimitCard } from '@/ui/AiLimitCard';
 import { aiGateSnapshot, publishAiGate, subscribeAiGate } from '@/domain/aiGate';
-import { Button, Mark, T, Wordmark } from '@/ui/ui';
+import { OpeningDay } from '@/ui/OpeningDay';
+import { Button, T } from '@/ui/ui';
 
 installFatalHandler();
 
@@ -272,9 +272,12 @@ function Chrome() {
   }
 
   const accountGate = snap.accountGate === 'reconnecting' || snap.accountGate === 'sign-in' ? snap.accountGate : null;
+  // Session is in, but Today (or onboarding, consent, paywall) is not on screen yet.
+  // Cover sign-in without unmounting the stack, so the redirect can still run.
+  const handoff = signInHandoffHolding(pathname, Boolean(snap.session));
 
   return (
-    <>
+    <View style={{ flex: 1 }}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       <AiLimitOverlay />
       <PhotoSendToast />
@@ -283,7 +286,12 @@ function Chrome() {
       {accountGate ? <AccountLinkNotice gate={accountGate} /> : null}
       <NoteStackMounted flag={stackMounted} />
       <KeyboardDoneBar />
-    </>
+      {handoff ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
+          <OpeningDay background={theme.colors.bg} />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -355,14 +363,3 @@ function AiLimitOverlay() {
   );
 }
 
-function OpeningDay({ background }: { background: string }) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View style={{ flex: 1, backgroundColor: background, alignItems: 'center', justifyContent: 'center', gap: 14, paddingTop: topSafeInset(insets.top) }}>
-      <Mark size={120} />
-      <Wordmark size={28} />
-      <T variant="muted">{APP_FULL_NAME}</T>
-      <T variant="muted">Opening your day…</T>
-    </View>
-  );
-}
