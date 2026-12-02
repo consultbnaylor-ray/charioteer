@@ -71,6 +71,9 @@ describe('sober ring copy', () => {
         expect(edge, `theme ${theme} system ${system}`).toBeLessThanOrEqual(radius - SOBER_RING_PAD + 1e-9);
         expect(fit.width, `theme ${theme} system ${system}`).toBeLessThanOrEqual(chord - SOBER_RING_PAD * 2 + 1e-9);
         expect(fit.width, `theme ${theme} system ${system}`).toBeGreaterThan(36);
+        const labelSize = 12 * fit.scale * fit.labelScale;
+        const drawn = DAYS_SOBER_EM * labelSize + fit.letterSpacing * LABEL_GAPS;
+        expect(drawn, `theme ${theme} system ${system}`).toBeLessThanOrEqual(fit.width - 1 + 1e-6);
         const days = fittedWidth(DAYS_SOBER_EM, 12 * fit.scale, fit.letterSpacing, LABEL_GAPS, fit.width);
         const widest = fittedWidth(COUNT_WIDE_EM, 40 * fit.scale, COUNT_TRACKING, COUNT_GAPS, fit.width);
         expect(days).toBeLessThanOrEqual(fit.width + 1e-9);
@@ -91,6 +94,10 @@ describe('sober ring copy', () => {
     expect(ring).toContain('maxFontSizeMultiplier={1}');
     expect(ring).toContain('marginTop: ringFit.labelLift');
     expect(ring).toContain('letterSpacing: ringFit.letterSpacing');
+    expect(ring).toContain('fontSize: 12 * ringFit.scale * ringFit.labelScale');
+    const fit = soberRingFit(1, 1);
+    const drawn = DAYS_SOBER_EM * 12 * fit.scale * fit.labelScale + fit.letterSpacing * LABEL_GAPS;
+    expect(drawn).toBeLessThanOrEqual(fit.width - 1 + 1e-6);
     expect(ring).toContain('{heroLabel}');
     expect(ring).toContain('{hero}');
     expect(glance).toContain('soberRingFit(theme.scale, fontScale)');
