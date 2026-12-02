@@ -16,6 +16,29 @@ function firstParam(value: string | string[] | undefined): string {
   return Array.isArray(value) ? value[0] ?? '' : value ?? '';
 }
 
+function WhyIronFire() {
+  const theme = useAppTheme();
+  const size = theme.scale;
+  return (
+    <View style={{ gap: 4 }}>
+      <T
+        accessibilityRole="header"
+        style={{
+          fontFamily: theme.font.bodyStrong,
+          fontSize: 17 * size,
+          lineHeight: 22 * size,
+          color: theme.colors.ink,
+        }}
+      >
+        Why IronFire?
+      </T>
+      <T variant="muted" style={{ fontSize: 15 * size, lineHeight: 21 * size }}>
+        Iron is shaped by fire. The name stands for forging inner strength and discipline in the same way: through daily effort, when it would be easier to give in.
+      </T>
+    </View>
+  );
+}
+
 export default function SignIn() {
   const repo = useRepository();
   const snap = useSnapshot();
@@ -63,16 +86,7 @@ export default function SignIn() {
   }
 
   return (
-    <Screen
-      title="Hold the reins."
-      intro="The Beginning is the Most Important Part of the Work"
-      introStyle={{
-        fontFamily: theme.font.bodyItalic,
-        fontSize: 19 * theme.scale,
-        lineHeight: 26 * theme.scale,
-        color: theme.colors.ink,
-      }}
-    >
+    <Screen title="Hold the reins." intro={<WhyIronFire />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
         <Mark size={168} />
         <View style={{ gap: 4, flexShrink: 1 }}>
