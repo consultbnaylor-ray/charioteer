@@ -23,6 +23,7 @@ import { TodayInsightRow } from '@/ui/HealthInsightRow';
 import { DataMeaning } from '@/ui/MoreInfo';
 import { ChartMeaningCopy, chartWindowBucket, ReadingChart } from '@/ui/ReadingChart';
 import { useAppTheme } from '@/ui/theme';
+import { weekSourceLine } from '@/ui/todayGlanceLayout';
 import { Card, T } from '@/ui/ui';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -49,6 +50,34 @@ function TileFigure({ children, size = 34 }: { children: ReactNode; size?: numbe
       {children}
     </T>
   );
+}
+
+/** The sparkline and week bars take the card's inner width. */
+function ChartSlot({ children }: { children: (width: number) => ReactNode }) {
+  const [width, setWidth] = useState(0);
+  return (
+    <View
+      style={{ alignSelf: 'stretch', height: 34 }}
+      onLayout={(event) => {
+        const next = Math.round(event.nativeEvent.layout.width);
+        if (next > 0 && next !== width) setWidth(next);
+      }}
+    >
+      {width > 0 ? children(width) : null}
+    </View>
+  );
+}
+
+function peakIndex(points: readonly { value: number }[]): number {
+  let best = 0;
+  let index = -1;
+  points.forEach((point, item) => {
+    if (point.value > best) {
+      best = point.value;
+      index = item;
+    }
+  });
+  return index;
 }
 
 function dateLine(now: Date): string {
@@ -96,12 +125,10 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
     .filter((point) => point.value > 0 && point.empty !== true);
   const distancePoints = distanceSeries(london, 7, readings.dailies, appleDistanceDays(samples));
   const distance = weekDistanceSummary(distancePoints, london, now);
-  const exercisePoints = exerciseSeries(london, 7, appleDayValues(samples, 'exercise_minutes'), readings.dailies)
-    .filter((point) => point.value > 0);
-  const caloriePoints = calorieSeries(london, 7, appleDayValues(samples, 'active_energy'), readings.dailies)
-    .filter((point) => point.value > 0);
-  const exerciseTotal = exercisePoints.reduce((sum, point) => sum + point.value, 0);
-  const calorieTotal = caloriePoints.reduce((sum, point) => sum + point.value, 0);
+  const exerciseWeek = exerciseSeries(london, 7, appleDayValues(samples, 'exercise_minutes'), readings.dailies);
+  const calorieWeek = calorieSeries(london, 7, appleDayValues(samples, 'active_energy'), readings.dailies);
+  const exerciseTotal = exerciseWeek.reduce((sum, point) => sum + point.value, 0);
+  const calorieTotal = calorieWeek.reduce((sum, point) => sum + point.value, 0);
   const bestDistance = distancePoints.reduce((best, point) => (point.value > best ? point.value : best), 0);
   const proteinItems = dayItems(snap.foodLogs, london);
   const protein = proteinItems.length ? Math.round(sumItems(proteinItems).proteinG) : 0;
@@ -185,82 +212,99 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
           </View>
         </View>
       </Card>
-      <View style={{ flexDirection: distance ? 'row' : 'column', gap: 12 }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Card compact style={{ borderColor: theme.grid.heart }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="More about resting heart rate" onPress={() => setRestingOpen(true)} style={{ gap: 4, minHeight: 44 }}>
-              <T variant="label" style={{ color: theme.grid.heart }}>Resting HR</T>
-              <TileFigure>{resting ? resting.value : '—'}</TileFigure>
-              <T variant="muted">{resting ? 'bpm' : 'No reading yet'}</T>
-              <Sparkline values={restingValues} color={theme.grid.heart} />
-              <T variant="muted">{resting ? `${sourceName(resting.source)} · ${shortDay(resting.day)}` : 'Garmin or Apple Health'}</T>
-            </Pressable>
-          </Card>
-        </View>
-        {distance ? <View style={{ flex: 1, minWidth: 0 }}>
-          <Card compact style={{ borderColor: theme.grid.activity }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Open distance" onPress={() => router.push('/health' as never)} style={{ gap: 4, minHeight: 44 }}>
-              <T variant="label" style={{ color: theme.grid.activity }}>Distance</T>
-              <TileFigure>{distance ? distance.total.replace(' km', '') : '—'}</TileFigure>
-              <T variant="muted">{distance ? 'km this week' : 'No distance yet'}</T>
-              <MiniBars
-                values={distancePoints.map((point) => point.value)}
-                color={theme.grid.activity}
-                bestIndex={distancePoints.findIndex((point) => point.value === bestDistance && bestDistance > 0)}
-                dimIndex={distancePoints.findIndex((point) => point.day === london)}
-              />
-              <T variant="muted">{distance.line}</T>
-            </Pressable>
-          </Card>
-        </View> : null}
-      </View>
+      <Card compact style={{ alignSelf: 'stretch', borderColor: theme.grid.heart }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="More about resting heart rate" onPress={() => setRestingOpen(true)} style={{ gap: 4, minHeight: 44 }}>
+          <T variant="label" style={{ color: theme.grid.heart }}>Resting HR</T>
+          <TileFigure>{resting ? resting.value : '—'}</TileFigure>
+          <T variant="muted">{resting ? 'bpm' : 'No reading yet'}</T>
+          <ChartSlot>
+            {(width) => <Sparkline values={restingValues} color={theme.grid.heart} width={width} />}
+          </ChartSlot>
+          <T variant="muted">{resting ? `${sourceName(resting.source)} · ${shortDay(resting.day)}` : 'Garmin or Apple Health'}</T>
+        </Pressable>
+      </Card>
+      {distance ? (
+        <Card compact style={{ alignSelf: 'stretch', borderColor: theme.grid.activity }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Open distance" onPress={() => router.push('/health' as never)} style={{ gap: 4, minHeight: 44 }}>
+            <T variant="label" style={{ color: theme.grid.activity }}>Distance</T>
+            <TileFigure>{distance.total.replace(' km', '')}</TileFigure>
+            <T variant="muted">km this week</T>
+            <ChartSlot>
+              {(width) => (
+                <MiniBars
+                  values={distancePoints.map((point) => point.value)}
+                  color={theme.grid.activity}
+                  width={width}
+                  bestIndex={distancePoints.findIndex((point) => point.value === bestDistance && bestDistance > 0)}
+                  dimIndex={distancePoints.findIndex((point) => point.day === london)}
+                />
+              )}
+            </ChartSlot>
+            <T variant="muted">{distance.line}</T>
+          </Pressable>
+        </Card>
+      ) : null}
       {exerciseTotal > 0 ? (
-        <Card compact style={{ borderColor: theme.grid.activity }}>
+        <Card compact style={{ alignSelf: 'stretch', borderColor: theme.grid.activity }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Open exercise minutes" onPress={() => router.push('/health' as never)} style={{ gap: 4, minHeight: 44 }}>
             <T variant="label" style={{ color: theme.grid.activity }}>Exercise minutes</T>
             <TileFigure>{Math.round(exerciseTotal)}</TileFigure>
-            <T variant="muted">This week</T>
-            {chartSourceCaption(exercisePoints) ? <T variant="muted">{chartSourceCaption(exercisePoints)}</T> : null}
+            <T variant="muted">{weekSourceLine(chartSourceCaption(exerciseWeek))}</T>
+            <ChartSlot>
+              {(width) => (
+                <MiniBars
+                  values={exerciseWeek.map((point) => point.value)}
+                  color={theme.grid.activity}
+                  width={width}
+                  bestIndex={peakIndex(exerciseWeek)}
+                  dimIndex={exerciseWeek.findIndex((point) => point.day === london)}
+                />
+              )}
+            </ChartSlot>
           </Pressable>
         </Card>
       ) : null}
       {calorieTotal > 0 ? (
-        <Card compact style={{ borderColor: theme.grid.activity }}>
+        <Card compact style={{ alignSelf: 'stretch', borderColor: theme.grid.activity }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Open active calories" onPress={() => router.push('/health' as never)} style={{ gap: 4, minHeight: 44 }}>
             <T variant="label" style={{ color: theme.grid.activity }}>Active calories</T>
             <TileFigure>{Math.round(calorieTotal)}</TileFigure>
-            <T variant="muted">This week</T>
-            {chartSourceCaption(caloriePoints) ? <T variant="muted">{chartSourceCaption(caloriePoints)}</T> : null}
+            <T variant="muted">{weekSourceLine(chartSourceCaption(calorieWeek))}</T>
+            <ChartSlot>
+              {(width) => (
+                <MiniBars
+                  values={calorieWeek.map((point) => point.value)}
+                  color={theme.grid.activity}
+                  width={width}
+                  bestIndex={peakIndex(calorieWeek)}
+                  dimIndex={calorieWeek.findIndex((point) => point.day === london)}
+                />
+              )}
+            </ChartSlot>
           </Pressable>
         </Card>
       ) : null}
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Card compact style={{ borderColor: theme.grid.food }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Open nutrition" onPress={() => router.push('/nutrition' as never)} style={{ gap: 6, minHeight: 44 }}>
-              <T variant="label" style={{ color: theme.grid.food }}>Protein</T>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <GlowRing size={54} strokeWidth={6} fill={proteinFill} color={theme.grid.food} track={theme.scheme === 'dark' ? '#2A2416' : theme.colors.line} />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <TileFigure size={24}>{proteinItems.length ? protein : '—'}</TileFigure>
-                  <T variant="muted">{proteinTarget ? `of ${Math.round(proteinTarget)} g` : 'No target yet'}</T>
-                </View>
-              </View>
-            </Pressable>
-          </Card>
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Card compact style={{ borderColor: theme.grid.mind }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Open check-in" onPress={() => router.push('/check-in' as never)} style={{ gap: 4, minHeight: 44 }}>
-              <T variant="label" style={{ color: theme.grid.mind }}>Check-ins</T>
-              <TileFigure>{run}</TileFigure>
-              <T variant="muted">{run === 1 ? 'day run' : 'day run'}</T>
-              <MoodMarks values={week.map((day) => day.mood)} color={theme.grid.mind} />
-              <T variant="muted">Mood this week</T>
-            </Pressable>
-          </Card>
-        </View>
-      </View>
+      <Card compact style={{ alignSelf: 'stretch', borderColor: theme.grid.food }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open nutrition" onPress={() => router.push('/nutrition' as never)} style={{ gap: 6, minHeight: 44 }}>
+          <T variant="label" style={{ color: theme.grid.food }}>Protein</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <GlowRing size={54} strokeWidth={6} fill={proteinFill} color={theme.grid.food} track={theme.scheme === 'dark' ? '#2A2416' : theme.colors.line} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <TileFigure>{proteinItems.length ? protein : '—'}</TileFigure>
+              <T variant="muted">{proteinTarget ? `of ${Math.round(proteinTarget)} g` : 'No target yet'}</T>
+            </View>
+          </View>
+        </Pressable>
+      </Card>
+      <Card compact style={{ alignSelf: 'stretch', borderColor: theme.grid.mind }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open check-in" onPress={() => router.push('/check-in' as never)} style={{ gap: 4, minHeight: 44 }}>
+          <T variant="label" style={{ color: theme.grid.mind }}>Check-ins</T>
+          <TileFigure>{run}</TileFigure>
+          <T variant="muted">{run === 1 ? 'day run' : 'day run'}</T>
+          <MoodMarks values={week.map((day) => day.mood)} color={theme.grid.mind} />
+          <T variant="muted">Mood this week</T>
+        </Pressable>
+      </Card>
       <TodayInsightRow headlines={[insight]} />
       <GlanceSheet visible={restingOpen} title="Resting heart rate" onClose={() => setRestingOpen(false)}>
         <DataMeaning about="resting heart rate">
