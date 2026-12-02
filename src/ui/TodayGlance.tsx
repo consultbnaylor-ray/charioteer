@@ -13,9 +13,8 @@ import { dayItems, sumItems } from '@/domain/nutrition';
 import { withPlannedMinutes } from '@/domain/plannedSession';
 import { moodStreakCount } from '@/domain/profileSharing';
 import { shownError } from '@/domain/errors';
-import { countSplit } from '@/domain/measureFigures';
 import { soberRecord } from '@/domain/soberRecord';
-import { daysUntil, drinkFreeThisWeek, SUDDEN_STOP_WARNING, toggleDrinkFreeDay } from '@/domain/stage';
+import { daysUntil, drinkFreeThisWeek, STAGE_LABELS, SUDDEN_STOP_WARNING, toggleDrinkFreeDay } from '@/domain/stage';
 import { useHealthSources } from '@/health/useHealthSources';
 import { GlanceSheet, RestingMeaningBody, StatTrio } from '@/ui/GlanceSheet';
 import { GlowRing, MiniBars, MoodMarks, Sparkline, numberRangeLine, useReduceMotion } from '@/ui/gridChrome';
@@ -23,7 +22,7 @@ import { SOBER_RING_SIZE, SOBER_RING_STROKE, soberRingFit } from '@/ui/soberRing
 import { TodayInsightRow } from '@/ui/HealthInsightRow';
 import { DataMeaning } from '@/ui/MoreInfo';
 import { ChartMeaningCopy, chartWindowBucket, ReadingChart } from '@/ui/ReadingChart';
-import { quitCountdown, READY_DATE_HREF, READY_DATE_LABEL, todayHero } from '@/ui/todayGlanceStage';
+import { quitCountdown, READY_DATE_HREF, READY_DATE_LABEL, stageRingContent, todayHero } from '@/ui/todayGlanceStage';
 import { useAppTheme } from '@/ui/theme';
 import { distanceGlanceLines, fittedCaptionSize, weekSourceLine } from '@/ui/todayGlanceLayout';
 import { Card, T } from '@/ui/ui';
@@ -140,6 +139,11 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
   const profile = snap.profile;
   if (!profile) return null;
   const soberHero = todayHero(profile.stage) === 'sober';
+  const readyRing = stageRingContent({
+    stage: profile.stage,
+    quitDays: profile.plannedQuitAt ? daysUntil(profile.plannedQuitAt, now) : null,
+    drinkFreeDays: drinkFreeThisWeek(profile.drinkFreeOn, now),
+  });
 
   const started = profile.sobrietyStartedAt ? new Date(profile.sobrietyStartedAt) : null;
   const record = soberRecord(started, snap.relapses, now);
@@ -162,6 +166,8 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
   const calorieWeek = calorieSeries(london, 7, appleDayValues(samples, 'active_energy'), readings.dailies);
   const exerciseTotal = exerciseWeek.reduce((sum, point) => sum + point.value, 0);
   const calorieTotal = calorieWeek.reduce((sum, point) => sum + point.value, 0);
+  const hasExercise = exerciseTotal > 0;
+  const hasCalories = calorieTotal > 0;
   const bestDistance = distancePoints.reduce((best, point) => (point.value > best ? point.value : best), 0);
   const proteinItems = dayItems(snap.foodLogs, london);
   const protein = proteinItems.length ? Math.round(sumItems(proteinItems).proteinG) : 0;
@@ -195,7 +201,7 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
         <T variant="display" style={{ textTransform: 'uppercase' }}>{dayPart(now)}, {name}</T>
       </View>
       <Card compact style={{ borderColor: theme.grid.sobriety }}>
-        <View style={soberHero ? { flexDirection: 'row', alignItems: 'center', gap: 12 } : { gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {soberHero ? (
           <GlowRing size={SOBER_RING_SIZE} strokeWidth={SOBER_RING_STROKE} fill={started ? record.nextFill : 0} color={theme.grid.sobriety} track={theme.scheme === 'dark' ? '#1E2624' : theme.colors.line}>
             <View style={{ width: ringFit.width, alignItems: 'center' }}>
@@ -228,8 +234,10 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
               </T>
             </View>
           </GlowRing>
+          ) : readyRing ? (
+            <StageGlanceRing figure={readyRing.figure} label={readyRing.label} fill={readyRing.fill} />
           ) : null}
-          <View style={soberHero ? { flex: 1, gap: 6 } : { gap: 6 }}>
+          <View style={{ flex: 1, gap: 6 }}>
             {soberHero ? (
             <>
             <T variant="label" style={{ color: theme.grid.sobriety }}>Next milestone</T>
@@ -252,6 +260,7 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
             )}
           </View>
         </View>
+        {profile.stage === 'trying_to_stop' ? <T>{SUDDEN_STOP_WARNING}</T> : null}
       </Card>
       <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
@@ -267,72 +276,84 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
             </Pressable>
           </Card>
         </View>
-        {distance ? (
-          <View style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
-            <Card compact style={{ flex: 1, borderColor: theme.grid.activity }}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Open distance" onPress={() => router.push('/health' as never)} style={{ gap: 4, minHeight: 44, flex: 1 }}>
-                <T variant="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: theme.grid.activity }}>Distance</T>
-                <TileFigure>{distance.total.replace(' km', '')}</TileFigure>
-                <Caption>km this week</Caption>
-                <ChartSlot>
-                  {(width) => (
-                    <MiniBars
-                      values={distancePoints.map((point) => point.value)}
-                      color={theme.grid.activity}
-                      width={width}
-                      bestIndex={distancePoints.findIndex((point) => point.value === bestDistance && bestDistance > 0)}
-                      dimIndex={distancePoints.findIndex((point) => point.day === london)}
-                    />
-                  )}
-                </ChartSlot>
-                {distanceGlanceLines(distance.line).map((line, index) => (
-                  <Caption key={line} lines={index === 0 ? 2 : 1}>{line}</Caption>
-                ))}
-              </Pressable>
-            </Card>
-          </View>
-        ) : null}
+        <View style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+          <Card compact style={{ flex: 1, borderColor: theme.grid.activity }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Open distance" onPress={() => router.push('/health' as never)} style={{ gap: 4, minHeight: 44, flex: 1 }}>
+              <T variant="label" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: theme.grid.activity }}>Distance</T>
+              {distance ? (
+                <>
+                  <TileFigure>{distance.total.replace(' km', '')}</TileFigure>
+                  <Caption>km this week</Caption>
+                  <ChartSlot>
+                    {(width) => (
+                      <MiniBars
+                        values={distancePoints.map((point) => point.value)}
+                        color={theme.grid.activity}
+                        width={width}
+                        bestIndex={distancePoints.findIndex((point) => point.value === bestDistance && bestDistance > 0)}
+                        dimIndex={distancePoints.findIndex((point) => point.day === london)}
+                      />
+                    )}
+                  </ChartSlot>
+                  {distanceGlanceLines(distance.line).map((line, index) => (
+                    <Caption key={line} lines={index === 0 ? 2 : 1}>{line}</Caption>
+                  ))}
+                </>
+              ) : (
+                <EmptyActivity values={distancePoints.map((point) => point.value)} color={theme.grid.activity} />
+              )}
+            </Pressable>
+          </Card>
+        </View>
       </View>
-      {exerciseTotal > 0 ? (
-        <Card compact style={{ alignSelf: 'stretch', borderColor: theme.grid.activity }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Open exercise minutes" onPress={() => router.push('/health' as never)} style={{ gap: 4, minHeight: 44 }}>
-            <T variant="label" style={{ color: theme.grid.activity }}>Exercise minutes</T>
-            <TileFigure>{Math.round(exerciseTotal)}</TileFigure>
-            <T variant="muted">{weekSourceLine(chartSourceCaption(exerciseWeek))}</T>
-            <ChartSlot>
-              {(width) => (
-                <MiniBars
-                  values={exerciseWeek.map((point) => point.value)}
-                  color={theme.grid.activity}
-                  width={width}
-                  bestIndex={peakIndex(exerciseWeek)}
-                  dimIndex={exerciseWeek.findIndex((point) => point.day === london)}
-                />
-              )}
-            </ChartSlot>
-          </Pressable>
-        </Card>
-      ) : null}
-      {calorieTotal > 0 ? (
-        <Card compact style={{ alignSelf: 'stretch', borderColor: theme.grid.activity }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Open active calories" onPress={() => router.push('/health' as never)} style={{ gap: 4, minHeight: 44 }}>
-            <T variant="label" style={{ color: theme.grid.activity }}>Active calories</T>
-            <TileFigure>{Math.round(calorieTotal)}</TileFigure>
-            <T variant="muted">{weekSourceLine(chartSourceCaption(calorieWeek))}</T>
-            <ChartSlot>
-              {(width) => (
-                <MiniBars
-                  values={calorieWeek.map((point) => point.value)}
-                  color={theme.grid.activity}
-                  width={width}
-                  bestIndex={peakIndex(calorieWeek)}
-                  dimIndex={calorieWeek.findIndex((point) => point.day === london)}
-                />
-              )}
-            </ChartSlot>
-          </Pressable>
-        </Card>
-      ) : null}
+      <Card compact style={{ alignSelf: 'stretch', borderColor: theme.grid.activity }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open exercise minutes" onPress={() => router.push('/health' as never)} style={{ gap: 4, minHeight: 44 }}>
+          <T variant="label" style={{ color: theme.grid.activity }}>Exercise minutes</T>
+          {hasExercise ? (
+            <>
+              <TileFigure>{Math.round(exerciseTotal)}</TileFigure>
+              <T variant="muted">{weekSourceLine(chartSourceCaption(exerciseWeek))}</T>
+              <ChartSlot>
+                {(width) => (
+                  <MiniBars
+                    values={exerciseWeek.map((point) => point.value)}
+                    color={theme.grid.activity}
+                    width={width}
+                    bestIndex={peakIndex(exerciseWeek)}
+                    dimIndex={exerciseWeek.findIndex((point) => point.day === london)}
+                  />
+                )}
+              </ChartSlot>
+            </>
+          ) : (
+            <EmptyActivity values={exerciseWeek.map((point) => point.value)} color={theme.grid.activity} />
+          )}
+        </Pressable>
+      </Card>
+      <Card compact style={{ alignSelf: 'stretch', borderColor: theme.grid.activity }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open active calories" onPress={() => router.push('/health' as never)} style={{ gap: 4, minHeight: 44 }}>
+          <T variant="label" style={{ color: theme.grid.activity }}>Active calories</T>
+          {hasCalories ? (
+            <>
+              <TileFigure>{Math.round(calorieTotal)}</TileFigure>
+              <T variant="muted">{weekSourceLine(chartSourceCaption(calorieWeek))}</T>
+              <ChartSlot>
+                {(width) => (
+                  <MiniBars
+                    values={calorieWeek.map((point) => point.value)}
+                    color={theme.grid.activity}
+                    width={width}
+                    bestIndex={peakIndex(calorieWeek)}
+                    dimIndex={calorieWeek.findIndex((point) => point.day === london)}
+                  />
+                )}
+              </ChartSlot>
+            </>
+          ) : (
+            <EmptyActivity values={calorieWeek.map((point) => point.value)} color={theme.grid.activity} />
+          )}
+        </Pressable>
+      </Card>
       <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
           <Card compact style={{ flex: 1, borderColor: theme.grid.food }}>
@@ -394,7 +415,67 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
   );
 }
 
-/** Same card as the sober ring. The copy is the stage text already used on Today and in onboarding. */
+/** Dash, empty bars, and the same source line as an empty resting heart rate tile. */
+function EmptyActivity({ values, color }: { values: number[]; color: string }) {
+  return (
+    <>
+      <TileFigure>—</TileFigure>
+      <Caption>No reading yet</Caption>
+      <ChartSlot>
+        {(width) => <MiniBars values={values} color={color} width={width} bestIndex={-1} dimIndex={null} />}
+      </ChartSlot>
+      <Caption>Garmin or Apple Health</Caption>
+    </>
+  );
+}
+
+/** Same ring size, stroke, and colour as the sober ring. The figure depends on the stage. */
+function StageGlanceRing({ figure, label, fill }: { figure: string; label: string; fill: number }) {
+  const theme = useAppTheme();
+  const { fontScale } = useWindowDimensions();
+  const reduce = useReduceMotion();
+  const ringFit = soberRingFit(theme.scale, fontScale);
+  const glow = reduce ? undefined : {
+    textShadowColor: theme.grid.sobriety,
+    textShadowRadius: 8,
+    textShadowOffset: { width: 0, height: 0 },
+  };
+  return (
+    <GlowRing size={SOBER_RING_SIZE} strokeWidth={SOBER_RING_STROKE} fill={fill} color={theme.grid.sobriety} track={theme.scheme === 'dark' ? '#1E2624' : theme.colors.line}>
+      <View style={{ width: ringFit.width, alignItems: 'center' }}>
+        <T
+          variant="display"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.3}
+          maxFontSizeMultiplier={1}
+          style={[{ width: '100%', textAlign: 'center', fontSize: 40 * ringFit.scale, lineHeight: 44 * ringFit.scale }, glow]}
+        >
+          {figure}
+        </T>
+        <T
+          variant="label"
+          numberOfLines={2}
+          adjustsFontSizeToFit
+          minimumFontScale={0.45}
+          maxFontSizeMultiplier={1}
+          style={{
+            width: '100%',
+            textAlign: 'center',
+            marginTop: ringFit.labelLift,
+            letterSpacing: label.length > 12 ? 0 : ringFit.letterSpacing,
+            fontSize: 12 * ringFit.scale * (label.length > 12 ? 0.72 : ringFit.labelScale),
+            lineHeight: 14 * ringFit.scale,
+          }}
+        >
+          {label}
+        </T>
+      </View>
+    </GlowRing>
+  );
+}
+
+/** Copy beside the ring. The same stage words already used on Today and in onboarding, kept short. */
 function ReadyGlanceHero({ now }: { now: Date }) {
   const theme = useAppTheme();
   const router = useRouter();
@@ -404,24 +485,18 @@ function ReadyGlanceHero({ now }: { now: Date }) {
   if (!profile || todayHero(profile.stage) === 'sober') return null;
   const todayKey = isoDay(now);
   const quitDays = profile.plannedQuitAt ? daysUntil(profile.plannedQuitAt, now) : null;
-  const freeThisWeek = drinkFreeThisWeek(profile.drinkFreeOn, now);
-  const split = countSplit(freeThisWeek, 7, 'drink-free days', 'days not marked');
   return (
     <>
-      <T variant="label" style={{ color: theme.grid.sobriety }}>When you’re ready</T>
       {profile.stage === 'trying_to_stop' ? (
         <>
-          <T variant="label">Trying to stop</T>
-          <T variant="title" style={{ textTransform: 'uppercase' }}>{quitCountdown(quitDays)}</T>
+          <T variant="label" style={{ color: theme.grid.sobriety }}>Trying to stop</T>
           {profile.plannedQuitAt ? <T variant="muted">{formatUkLong(profile.plannedQuitAt)}</T> : <T>You can set a date when you are ready.</T>}
-          <T>{SUDDEN_STOP_WARNING}</T>
+          {quitDays != null && quitDays < 0 ? <T variant="muted">{quitCountdown(quitDays)}</T> : null}
         </>
       ) : null}
       {profile.stage === 'cutting_down' ? (
         <>
-          <T variant="label">Cutting down</T>
-          <T variant="title" style={{ textTransform: 'uppercase' }}>{split.leftLabel}</T>
-          <T variant="muted">{split.caption}</T>
+          <T variant="label" style={{ color: theme.grid.sobriety }}>Cutting down</T>
           {profile.weeklyUnitsGoal != null ? <T variant="muted">Units goal: {profile.weeklyUnitsGoal} a week.</T> : null}
           <Button
             label={profile.drinkFreeOn.includes(todayKey) ? 'Today stays drink-free' : 'Mark today drink-free'}
@@ -437,7 +512,7 @@ function ReadyGlanceHero({ now }: { now: Date }) {
       ) : null}
       {profile.stage === 'exploring' ? (
         <>
-          <T>You can look around, talk to Thumos, and decide what you want. Nothing here assumes you have stopped.</T>
+          <T variant="label" style={{ color: theme.grid.sobriety }}>{STAGE_LABELS.exploring}</T>
           <T variant="muted">No date needed. You can decide later, and change this in You.</T>
         </>
       ) : null}

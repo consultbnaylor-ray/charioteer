@@ -225,7 +225,7 @@ describe('idempotent retry', () => {
     expect(isRetrySafeRequest('https://example.test/rest/v1/rpc/delete_my_account', { method: 'POST' })).toBe(false);
     const repo = readFileSync('src/data/supabase-repository.ts', 'utf8');
     const save = repo.slice(repo.indexOf('async saveHealth'), repo.indexOf('async setInterestSelected'));
-    expect(save).toContain('chunkHealthRows(samples)');
+    expect(save).toContain('saveHealthByKind(samples');
     expect(save).toContain("onConflict: 'user_id,kind,recorded_on,source'");
   });
 

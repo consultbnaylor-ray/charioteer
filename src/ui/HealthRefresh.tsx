@@ -49,6 +49,8 @@ export function useManualHealthRefresh(garminConnected: boolean) {
   const [permission, setPermission] = useState(false);
   const [history, setHistory] = useState(false);
   const [appleCheckedAt, setAppleCheckedAt] = useState<string | null>(null);
+  const [appleReason, setAppleReason] = useState<string | null>(null);
+  const [appleSucceeded, setAppleSucceeded] = useState(0);
 
   useEffect(() => {
     void loadLastSynced().then((stored) => {
@@ -61,6 +63,7 @@ export function useManualHealthRefresh(garminConnected: boolean) {
     cooldownFrom = Date.now();
     setRefreshing(true);
     setError(null);
+    setAppleReason(null);
     setGarminNote(null);
     setPermission(false);
     setHistory(false);
@@ -69,8 +72,11 @@ export function useManualHealthRefresh(garminConnected: boolean) {
         const apple = await refreshAppleHealth(repo, { authorize: false });
         if (!apple.ok) {
           setError(apple.message || REFRESH_FAILED);
+          setAppleReason(apple.reason ?? null);
         } else {
           setAppleCheckedAt(apple.syncedAt);
+          setAppleReason(null);
+          setAppleSucceeded((count) => count + 1);
         }
       }
       if (garminConnected) {
@@ -103,6 +109,8 @@ export function useManualHealthRefresh(garminConnected: boolean) {
   return {
     refreshing,
     error,
+    appleReason,
+    appleSucceeded,
     permission,
     history,
     garminNote,
@@ -119,6 +127,8 @@ export function HealthRefreshBar({
   latestDailyDay = null,
   garminMark,
   error,
+  /** Keeps Refresh now available when the Apple message is shown on the card instead of here. */
+  forceRefresh = false,
   permission,
   garminNote,
   onPress,
@@ -130,6 +140,7 @@ export function HealthRefreshBar({
   latestDailyDay?: string | null;
   garminMark: string;
   error: string | null;
+  forceRefresh?: boolean;
   permission?: boolean;
   /** Accepted from the refresh hook. A refused backfill must not add a second hint. */
   history?: boolean;
@@ -139,7 +150,7 @@ export function HealthRefreshBar({
   const theme = useAppTheme();
   const repo = useRepository();
   const fresh = appleCheckIsFresh(appleCheckedAt, Date.now());
-  const showRefresh = syncStatusShowsRefresh({ appleCheckedAt, now: Date.now(), error: Boolean(error) });
+  const showRefresh = syncStatusShowsRefresh({ appleCheckedAt, now: Date.now(), error: Boolean(error) || forceRefresh });
   const [checking, setChecking] = useState(false);
   const [garminTick, setGarminTick] = useState(false);
   const [checkView, setCheckView] = useState<GarminCheckView>('idle');

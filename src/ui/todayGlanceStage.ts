@@ -17,3 +17,44 @@ export function quitCountdown(days: number | null): string {
   if (days > 1) return `${days} days to go`;
   return 'That date has passed';
 }
+
+/** Ring label. The label style draws this as DAYS TO GO. */
+export const RING_DAYS_TO_GO = 'Days to go';
+
+/** Same words as quitCountdown when no date is set. The label style draws NO DATE YET. */
+export const RING_NO_DATE = 'No date yet';
+
+/** Ring label. The label style draws this as DRINK-FREE THIS WEEK. */
+export const RING_DRINK_FREE_WEEK = 'Drink-free this week';
+
+/** Same words as the exploring label already on Today. The label style draws WHEN YOU’RE READY. */
+export const RING_WHEN_READY = 'When you’re ready';
+
+export type StageRingContent = {
+  figure: string;
+  label: string;
+  /** 0 to 1. The sober ring uses the same scale. */
+  fill: number;
+};
+
+/**
+ * The ring in the Today card for a stage that has not stopped.
+ * Stopped keeps the sober-day ring and returns null here.
+ */
+export function stageRingContent(input: {
+  stage: Stage;
+  quitDays: number | null;
+  drinkFreeDays: number;
+}): StageRingContent | null {
+  if (showsSoberRecord(input.stage)) return null;
+  if (input.stage === 'trying_to_stop') {
+    if (input.quitDays == null) return { figure: '—', label: RING_NO_DATE, fill: 0 };
+    if (input.quitDays < 0) return { figure: '—', label: RING_DAYS_TO_GO, fill: 0 };
+    return { figure: String(input.quitDays), label: RING_DAYS_TO_GO, fill: 0 };
+  }
+  if (input.stage === 'cutting_down') {
+    const days = Math.max(0, Math.min(7, Math.round(input.drinkFreeDays)));
+    return { figure: `${days}/7`, label: RING_DRINK_FREE_WEEK, fill: days / 7 };
+  }
+  return { figure: '—', label: RING_WHEN_READY, fill: 0 };
+}

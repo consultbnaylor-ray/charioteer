@@ -22,7 +22,7 @@ import { omitSharedLocation } from '@/domain/sharedPayload';
 import { parseEntitlementOverride } from '@/domain/entitlementOverride';
 import { subscriptionRecordFromDb } from '@/domain/subscription';
 import { stripJpegBase64, stripJpegLocation } from '@/domain/photoLocation';
-import { chunkHealthRows } from '@/domain/healthUpload';
+import { HealthUploadError, saveHealthByKind } from '@/domain/healthUpload';
 import { rejectRouteCoordinates } from '@/domain/workoutRoute';
 import { assertRouteFindingAllowed } from '@/data/routeConsentStore';
 import { explainRouteFailure, parseRoutePlaces, parseRoutePlan, retryRouteInvoke, ROUTE_CLIENT_TIMEOUT_MS, ROUTE_SLOW, routeCoordinate, routeInvokeHeaders, SEARCH_SLOW, withDeadline, type RoutePlace, type RoutePlan, type RoutePlanInput } from '@/domain/findRoute';
@@ -1372,7 +1372,7 @@ export class SupabaseRepository implements Repository {
     if (!this.snapshot.profile?.consentHealth) throw new Error('Health data stays off until you give consent.');
     if (samples.length === 0) return;
     const userId = await this.userId();
-    for (const chunk of chunkHealthRows(samples)) {
+    const result = await saveHealthByKind(samples, async (chunk) => {
       const { error } = await this.client.from('health_samples').upsert(
         chunk.map((sample) => ({
           user_id: userId,
@@ -1384,9 +1384,19 @@ export class SupabaseRepository implements Repository {
         })),
         { onConflict: 'user_id,kind,recorded_on,source' },
       );
-      if (error) throw asUserFacing(error, 'general');
+      if (error) throw error;
+    });
+    if (result.failures.length) {
+      if (result.savedKinds.length) {
+        try {
+          await this.refresh();
+        } catch {
+          // The saved kinds are already stored. The next load can pick them up.
+        }
+      }
+      throw new HealthUploadError(result.failures, result.savedKinds, result.stoppedEarly);
     }
-    await this.refresh();
+    if (result.savedKinds.length) await this.refresh();
   }
 
   async setInterestSelected(interestId: string, selected: boolean): Promise<void> {

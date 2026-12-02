@@ -28,6 +28,7 @@ export function AppleHealthCard({
   pending,
   updatedAt,
   refreshError,
+  refreshDetail = null,
   turnOnNote,
   onSignIn,
   onConnect,
@@ -47,6 +48,8 @@ export function AppleHealthCard({
   pending: boolean;
   updatedAt: string | null;
   refreshError: string | null;
+  /** Sanitised reason, under Details. The card shows the plain error once, above. */
+  refreshDetail?: string | null;
   turnOnNote: string | null;
   onSignIn: () => void;
   onConnect: () => void;
@@ -156,6 +159,7 @@ export function AppleHealthCard({
       />
       {details ? (
         <View style={{ gap: 8 }}>
+          {refreshDetail ? <T variant="muted">{refreshDetail}</T> : null}
           {state.kind === 'checking' || state.kind === 'prompt' || state.kind === 'connected' ? <T>{APPLE_HEALTH_INTRO}</T> : null}
           {state.kind === 'connected' ? (
             <Pressable

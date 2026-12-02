@@ -60,6 +60,16 @@ describe('Today tiles', () => {
     expect(body.match(/flex: 1, minWidth: 0/g)?.length).toBeGreaterThanOrEqual(4);
     expect(body).toContain("alignItems: 'stretch'");
     expect(body).toContain('distanceGlanceLines(distance.line)');
+    expect(body).toContain('<EmptyActivity');
+    expect(body).not.toContain('{exerciseTotal > 0 ?');
+    expect(body).not.toContain('{calorieTotal > 0 ?');
+    const distanceTile = body.slice(body.indexOf('>Distance<'), body.indexOf('>Exercise minutes<'));
+    const exerciseTile = body.slice(body.indexOf('>Exercise minutes<'), body.indexOf('>Active calories<'));
+    const calorieTile = body.slice(body.indexOf('>Active calories<'), body.indexOf('>Protein<'));
+    expect(distanceTile).toContain('EmptyActivity');
+    expect(exerciseTile).toContain('EmptyActivity');
+    expect(calorieTile).toContain('EmptyActivity');
+    expect(distanceTile).not.toContain(': null');
     expect(body).toContain('lines={index === 0 ? 2 : 1}');
     expect(body).not.toContain("flexDirection: distance ? 'row' : 'column'");
     expect(body).toContain('weekSourceLine(chartSourceCaption(exerciseWeek))');

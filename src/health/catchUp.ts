@@ -5,8 +5,11 @@ import { shownError } from '@/domain/errors';
 import { countStoredHealthKinds, healthBackfillMarkersToStore, healthFullWindowKinds } from '@/domain/healthBackfill';
 import {
   APPLE_HEALTH_READ_ERROR,
+  APPLE_HEALTH_REFRESH_ERROR,
+  HealthUploadError,
   healthRefreshLogLine,
   healthRowsToUpload,
+  healthUploadFailureReason,
   inHealthUploadWindow,
 } from '@/domain/healthUpload';
 import { APPLE_HEALTH_UNAVAILABLE, isHealthAccessDenied } from '@/health/connection';
@@ -21,11 +24,15 @@ export type HealthCatchUp = {
   imported: boolean;
   syncedAt: string | null;
   error: string | null;
+  /** Sanitised upload reason, shown under Apple Health details. Null when there is nothing specific. */
+  reason: string | null;
 };
 
 type HealthSink = Pick<Repository, 'saveHealth' | 'saveBodyComposition' | 'setNutritionSettings' | 'getSnapshot' | 'logClientError' | 'subscribe'>;
 
-export type HealthRefresh = { ok: true; syncedAt: string } | { ok: false; message: string };
+export type HealthRefresh =
+  | { ok: true; syncedAt: string }
+  | { ok: false; message: string; reason?: string; savedKinds?: string[] };
 
 type HealthReads = 'requested' | 'current' | 'unavailable' | 'web';
 
@@ -41,7 +48,32 @@ export function healthCatchUpGate(snapshot: { profile: { consentHealth?: boolean
   return 'run';
 }
 
-const QUIET: HealthCatchUp = { status: 'waiting', imported: false, syncedAt: null, error: null };
+const QUIET: HealthCatchUp = { status: 'waiting', imported: false, syncedAt: null, error: null, reason: null };
+
+/** Automatic imports wait this long after a failed upload before trying the server again. */
+export const HEALTH_UPLOAD_BACKOFF_MS = 3 * 60 * 1000;
+
+type HeldUploadFailure = { until: number; message: string; reason: string | null };
+
+let heldUploadFailure: HeldUploadFailure | null = null;
+
+export function holdHealthUploadFailure(message: string, reason: string | null, now = Date.now()): void {
+  heldUploadFailure = { until: now + HEALTH_UPLOAD_BACKOFF_MS, message, reason };
+}
+
+export function clearHealthUploadFailure(): void {
+  heldUploadFailure = null;
+}
+
+/** The failure still on screen. Null once the wait has passed, so the next focus can try again. */
+export function heldHealthUploadFailure(now = Date.now()): { message: string; reason: string | null } | null {
+  if (!heldUploadFailure) return null;
+  if (now >= heldUploadFailure.until) {
+    heldUploadFailure = null;
+    return null;
+  }
+  return { message: heldUploadFailure.message, reason: heldUploadFailure.reason };
+}
 
 let pending: Promise<HealthCatchUp> | null = null;
 let profileWait: Promise<HealthCatchUp> | null = null;
@@ -169,7 +201,25 @@ export async function refreshAppleHealth(
   } catch (error) {
     if (repo.getSnapshot().profile == null) return { ok: false, message: '' };
     await reportHealthRefresh(repo, 'upload', error);
-    return { ok: false, message: shownError(error, 'Could not refresh Apple Health.') };
+    if (error instanceof HealthUploadError) {
+      const failedKinds = new Set(error.failures.map((failure) => failure.kind));
+      const marked = error.stoppedEarly
+        ? fullWindowKinds.filter((kind) => error.savedKinds.includes(kind))
+        : fullWindowKinds.filter((kind) => !failedKinds.has(kind));
+      const nextMarkers = {
+        ...markers,
+        ...healthBackfillMarkersToStore({ attempted: marked, readSetKey }),
+      };
+      for (const kind of failedKinds) delete nextMarkers[kind];
+      await saveHealthBackfillMarkers(nextMarkers);
+      return {
+        ok: false,
+        message: APPLE_HEALTH_REFRESH_ERROR,
+        reason: healthUploadFailureReason(error),
+        savedKinds: error.savedKinds,
+      };
+    }
+    return { ok: false, message: shownError(error, APPLE_HEALTH_REFRESH_ERROR) };
   }
 }
 
@@ -187,12 +237,18 @@ async function runCatchUp(repo: HealthSink, deps: CatchUpDeps): Promise<HealthCa
     console.warn('[health] authorization request failed');
     status = 'current';
   }
-  if (!healthCatchUpImports(status)) return { status, imported: false, syncedAt: null, error: null };
-  if (healthCatchUpGate(repo.getSnapshot()) !== 'run') return { status, imported: false, syncedAt: null, error: null };
+  if (!healthCatchUpImports(status)) return { status, imported: false, syncedAt: null, error: null, reason: null };
+  if (healthCatchUpGate(repo.getSnapshot()) !== 'run') return { status, imported: false, syncedAt: null, error: null, reason: null };
+  if (status === 'current') {
+    const held = heldHealthUploadFailure();
+    if (held) return { status, imported: false, syncedAt: null, error: held.message, reason: held.reason };
+  }
   const refreshed = await deps.refresh(repo, { authorize: false, permissionChanged: status === 'requested' });
   if (!refreshed.ok) {
-    if (!refreshed.message) return { status, imported: false, syncedAt: null, error: null };
-    return { status, imported: false, syncedAt: null, error: refreshed.message };
+    if (!refreshed.message) return { status, imported: false, syncedAt: null, error: null, reason: null };
+    holdHealthUploadFailure(refreshed.message, refreshed.reason ?? null);
+    return { status, imported: false, syncedAt: null, error: refreshed.message, reason: refreshed.reason ?? null };
   }
-  return { status, imported: true, syncedAt: refreshed.syncedAt, error: null };
+  clearHealthUploadFailure();
+  return { status, imported: true, syncedAt: refreshed.syncedAt, error: null, reason: null };
 }
