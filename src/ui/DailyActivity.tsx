@@ -42,6 +42,7 @@ import {
   type DailyActivityPoint,
   sparseLineOnly,
 } from '@/domain/dailyActivity';
+import { emptyReadingsLine, hrvCardsToShow, resolvedCardSource, type CardSource } from '@/domain/cardSource';
 import { ACTIVITY_CHART_DEFINITIONS, type ActivityChartId } from '@/domain/activityChartCopy';
 import {
   GARMIN_DETAILS_TITLE,
@@ -298,6 +299,7 @@ export function DailyActivityCharts({
         span={trendDays}
         unit="min"
         selected={endDay}
+          source="both"
         rangeBars
         garminNote={exerciseChartCaption(exercise)}
         guide={exerciseChartGuide(period, chartContext(age, sex, goal, exerciseStats.days || trendDays, trendEnd), exerciseStats.sum)}
@@ -309,6 +311,7 @@ export function DailyActivityCharts({
           points={moderate}
           span={trendDays}
           selected={endDay}
+          source="both"
           rangeBars
           emptyLine={minuteTypeEmpty('moderate')}
           guide={moderateChartGuide(chartContext(age, sex, goal, moderateStats.days || trendDays, trendEnd), moderateStats.sum)}
@@ -321,6 +324,7 @@ export function DailyActivityCharts({
           points={vigorous}
           span={trendDays}
           selected={endDay}
+          source="both"
           rangeBars
           emptyLine={minuteTypeEmpty('vigorous')}
           guide={vigorousChartGuide(chartContext(age, sex, goal, vigorousStats.days || trendDays, trendEnd), vigorousStats.sum)}
@@ -340,6 +344,7 @@ export function DailyActivityCharts({
         span={trendDays}
         unit="kcal"
         selected={endDay}
+          source="both"
         rangeBars
         garminNote={chartSourceCaption(calories)}
         guide={activeEnergyChartGuide(chartContext(age, sex, goal, calorieStats.days || trendDays, trendEnd), calorieStats.average)}
@@ -353,6 +358,7 @@ export function DailyActivityCharts({
           span={trendDays}
           unit="steps"
           selected={endDay}
+          source="both"
           rangeBars
           garminNote={[chartSourceCaption(trendSteps), trendSteps.at(-1)?.label === NO_STEPS_YET_TODAY ? NO_STEPS_YET_TODAY : null].filter((line): line is string => line != null).join('\n') || null}
           guide={stepsChartGuide(
@@ -373,6 +379,7 @@ export function DailyActivityCharts({
           span={trendDays}
           unit="m"
           selected={endDay}
+          source="both"
           rangeBars
           scale={mostDistance(trendDistance)}
           format={(point) => distanceText(point.value)}
@@ -389,6 +396,7 @@ export function DailyActivityCharts({
           span={trendDays}
           unit="bpm"
           selected={endDay}
+          source="both"
           rangeBars
           cumulative={false}
           garminNote={chartSourceCaption(trendHeart)}
@@ -593,6 +601,12 @@ export const MovementCharts = memo(function MovementCharts({
   const placeholders = missingGarmin.filter((chart) => chart.id !== 'hrv' && chart.id !== 'fitness_age');
   const foldDetails = details.filter((chart) => chart.id !== 'fitness_age');
   const sdnnPoints = hrvSdnnSeries(endDay, chartWindow.days, appleHrvSdnn);
+  const hrvFaces = hrvCardsToShow({
+    garminHasReadings: Boolean(hrvChart),
+    garminConnectedEmpty: hrvPlaceholder != null,
+    appleHasReadings: seriesHasValue(sdnnPoints),
+    appleHasSamples: appleHrvSdnn.length > 0,
+  });
   const vo2Health = healthVo2Samples && showHealthStats && !detailsOnly
     ? buildVo2HealthChart({ endDay, periodDays: chartWindow.days, garmin: userMetrics, samples: healthVo2Samples })
     : null;
@@ -607,6 +621,7 @@ export const MovementCharts = memo(function MovementCharts({
         span={chartWindow.days}
         unit={chart.unit}
         selected={selected}
+        source="garmin"
         garminNote="Garmin"
         guide={chart.guide}
         lead={chart.note}
@@ -641,6 +656,7 @@ export const MovementCharts = memo(function MovementCharts({
           span={chartWindow.days}
           unit="steps"
           selected={selected}
+          source="both"
           garminNote={[chartSourceCaption(stepPoints), stepPoints.at(-1)?.label === NO_STEPS_YET_TODAY ? NO_STEPS_YET_TODAY : null].filter((line): line is string => line != null).join('\n') || null}
           guide={stepsChartGuide(
             chartWindow.period,
@@ -660,6 +676,7 @@ export const MovementCharts = memo(function MovementCharts({
           span={vo2Health.days}
           unit="ml/kg/min"
           selected={selected}
+          source="both"
           scale={null}
           cumulative={false}
           divider={!framed}
@@ -681,6 +698,7 @@ export const MovementCharts = memo(function MovementCharts({
           span={chartWindow.days}
           unit="m"
           selected={selected}
+          source="both"
           scale={mostDistance(distance)}
           format={(point) => distanceText(point.value)}
           garminNote={seriesHasValue(distance) ? chartSourceCaption(distance) : null}
@@ -697,6 +715,7 @@ export const MovementCharts = memo(function MovementCharts({
           span={chartWindow.days}
           unit="floors"
           selected={selected}
+          source="garmin"
           garminNote={chartSourceCaption(floors)}
           guide={floorsChartGuide(chartWindow.period, floors, minuteCtx, londonToday())}
           onSelect={setSelected}
@@ -710,6 +729,7 @@ export const MovementCharts = memo(function MovementCharts({
           span={chartWindow.days}
           unit="bpm"
           selected={selected}
+          source="both"
           garminNote={chartSourceCaption(resting)}
           cumulative={false}
           guide={restingChartGuide(chartWindow.period, resting, restingFitnessComment({
@@ -739,6 +759,7 @@ export const MovementCharts = memo(function MovementCharts({
           span={chartWindow.days}
           unit="min"
           selected={selected}
+          source="garmin"
           garminNote={EXERCISE_GARMIN_CAPTION}
           guide={activityChartGuide(chartWindow.period, minuteCtx, sumPoints(intensityBars))}
           onSelect={setSelected}
@@ -750,6 +771,7 @@ export const MovementCharts = memo(function MovementCharts({
           points={intensityBars}
           span={chartWindow.days}
           selected={selected}
+          source="garmin"
           emptyLine={INTENSITY_EMPTY}
           guide={activityChartGuide(chartWindow.period, minuteCtx, null)}
           framed={framed}
@@ -780,7 +802,7 @@ export const MovementCharts = memo(function MovementCharts({
           onSelect={setSelected}
         />
       ) : null}
-      {showHealthStats && hrvChart ? (
+      {showHealthStats && hrvFaces.garmin === 'chart' && hrvChart ? (
         <ActivityBars
           framed={framed}
           title="Heart rate variability"
@@ -788,12 +810,13 @@ export const MovementCharts = memo(function MovementCharts({
           span={chartWindow.days}
           unit={hrvChart.unit}
           selected={selected}
+          source="garmin"
           garminNote={GARMIN_HRV_SOURCE}
           guide={hrvChart.guide}
           cumulative={false}
           onSelect={setSelected}
         />
-      ) : showHealthStats && hrvPlaceholder ? (
+      ) : showHealthStats && hrvFaces.garmin === 'empty' && hrvPlaceholder ? (
         <ActivityBars
           framed={framed}
           title="Heart rate variability"
@@ -801,6 +824,7 @@ export const MovementCharts = memo(function MovementCharts({
           span={chartWindow.days}
           unit={hrvPlaceholder.unit}
           selected={selected}
+          source="garmin"
           garminNote={GARMIN_HRV_SOURCE}
           guide={hrvPlaceholder.guide}
           lead={hrvPlaceholder.note ?? GARMIN_HRV_EMPTY}
@@ -810,7 +834,7 @@ export const MovementCharts = memo(function MovementCharts({
           onSelect={setSelected}
         />
       ) : null}
-      {showHealthStats && seriesHasValue(sdnnPoints) ? (
+      {showHealthStats && hrvFaces.apple === 'chart' ? (
         <ActivityBars
           framed={framed}
           title="Heart rate variability"
@@ -818,12 +842,13 @@ export const MovementCharts = memo(function MovementCharts({
           span={chartWindow.days}
           unit="ms"
           selected={selected}
+          source="apple"
           garminNote={APPLE_HRV_SOURCE}
           guide={sdnnGuide(chartWindow.period, sdnnPoints, minuteCtx, londonToday())}
           cumulative={false}
           onSelect={setSelected}
         />
-      ) : showHealthStats && appleHrvSdnn.length > 0 ? (
+      ) : showHealthStats && hrvFaces.apple === 'empty' ? (
         <ActivityBars
           framed={framed}
           title="Heart rate variability"
@@ -831,6 +856,7 @@ export const MovementCharts = memo(function MovementCharts({
           span={chartWindow.days}
           unit="ms"
           selected={selected}
+          source="apple"
           garminNote={APPLE_HRV_SOURCE}
           guide={sdnnGuide(chartWindow.period, sdnnPoints, minuteCtx, londonToday())}
           lead={APPLE_HRV_EMPTY}
@@ -838,7 +864,7 @@ export const MovementCharts = memo(function MovementCharts({
           onSelect={setSelected}
         />
       ) : null}
-      {showHealthStats && (hrvChart || hrvPlaceholder || seriesHasValue(sdnnPoints) || appleHrvSdnn.length > 0) ? <HrvExplainer /> : null}
+      {showHealthStats && (hrvFaces.garmin !== 'hide' || hrvFaces.apple !== 'hide') ? <HrvExplainer /> : null}
       {showHealthStats && fitnessChart ? garminCard(fitnessChart) : null}
       {showHealthStats && (foldDetails.length > 0 || placeholders.length > 0) ? (
         <Pressable
@@ -948,6 +974,7 @@ function MinuteTypeChart({
   guide,
   framed = false,
   rangeBars = false,
+  source = 'garmin',
   onSelect,
 }: {
   title: string;
@@ -959,6 +986,7 @@ function MinuteTypeChart({
   framed?: boolean;
   /** One bar per day for the workout-history range, instead of a single day. */
   rangeBars?: boolean;
+  source?: CardSource | null;
   onSelect: (day: string) => void;
 }) {
   const hasReading = points.some((point) => point.source != null);
@@ -970,6 +998,7 @@ function MinuteTypeChart({
       span={span}
       unit="min"
       selected={selected}
+      source={source}
       rangeBars={rangeBars}
       garminNote={MINUTE_TYPE_CAPTION}
       guide={guide}
@@ -980,11 +1009,12 @@ function MinuteTypeChart({
 }
 
 /** A calm empty box in place of the bars: no range band, no guide lines, no selected-day outline. */
-function EmptyChart() {
+function EmptyChart({ source }: { source: CardSource }) {
   const theme = useAppTheme();
+  const line = emptyReadingsLine(source);
   return (
     <View
-      accessibilityLabel={NO_READINGS_YET}
+      accessibilityLabel={line}
       style={{
         alignSelf: 'stretch',
         minHeight: 56,
@@ -998,7 +1028,7 @@ function EmptyChart() {
         paddingVertical: 10,
       }}
     >
-      <T variant="muted">{NO_READINGS_YET}</T>
+      <T variant="muted">{line}</T>
     </View>
   );
 }
@@ -1009,6 +1039,7 @@ function ActivityBars({
   span,
   unit,
   selected,
+  source,
   garminNote,
   scale,
   format,
@@ -1029,6 +1060,8 @@ function ActivityBars({
   span: number;
   unit: string;
   selected: string | null;
+  /** Known source when the window is empty, or when every day is from one place. */
+  source?: CardSource | null;
   garminNote: string | null;
   scale?: string | null;
   format?: (point: DailyActivityPoint) => string;
@@ -1058,6 +1091,7 @@ function ActivityBars({
   const accent = chartAccent(title, theme.scheme);
   const most = chartPeak(points, guide);
   const today = londonToday();
+  const cardSource = resolvedCardSource(source, points);
   const distanceSummary = title === 'Distance' ? weekDistanceSummary(points, today, new Date()) : null;
   const scaleLine = span === 1
     ? rangeScaleLine({
@@ -1110,7 +1144,7 @@ function ActivityBars({
 
   const body = (
     <>
-      <ChartSectionHeading icon={icon} divider={divider}>{title}</ChartSectionHeading>
+      <ChartSectionHeading icon={icon} divider={divider} source={cardSource}>{title}</ChartSectionHeading>
       {caption ? <T variant="muted">{caption}</T> : null}
       {distanceSummary ? <T variant="display">{distanceSummary.total}</T> : null}
       {guide?.warning ? <RestingWarning text={guide.cardCare || 'Contact your GP or NHS 111.'} /> : null}
@@ -1248,7 +1282,7 @@ function ActivityBars({
           </View>
         </View>
       ) : sparse ? null : (
-        <EmptyChart />
+        <EmptyChart source={cardSource} />
       )}
       {!hasBars && emptySteps && emptySteps.length > 0 ? <GetReadingsSteps steps={emptySteps} garmin={emptyGarminLink} /> : null}
       {hasBars && rangeBars && chosenPoint ? <T>{chosenPoint.label}</T> : null}

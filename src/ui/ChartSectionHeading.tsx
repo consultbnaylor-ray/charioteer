@@ -1,8 +1,10 @@
 import { View } from 'react-native';
 
+import type { CardSource } from '@/domain/cardSource';
 import type { StatIcon } from '@/domain/statIcons';
 import { StatGlyph } from '@/ui/statIcons';
 import { useAppTheme } from '@/ui/theme';
+import { SourcePill } from '@/ui/SourcePill';
 import { T } from '@/ui/ui';
 
 /**
@@ -16,37 +18,43 @@ export function ChartSectionHeading({
   icon,
   divider = false,
   compact = false,
+  source = null,
 }: {
   children: string;
   icon?: StatIcon | null;
   divider?: boolean;
   compact?: boolean;
+  /** Compact source pill under the title. NOT APPROVED wording lives in cardSource. */
+  source?: CardSource | null;
 }) {
   const theme = useAppTheme();
   const heading = (
-    <T
-      variant="title"
-      accessibilityRole="header"
-      style={{
-        flexShrink: 1,
-        fontFamily: theme.font.display,
-        fontSize: 22 * theme.scale,
-        lineHeight: 28 * theme.scale,
-        color: theme.colors.ink,
-        letterSpacing: 0,
-        textTransform: 'none',
-        ...(compact ? { fontSize: 18 * theme.scale, lineHeight: 24 * theme.scale, textAlign: 'center' as const } : null),
-      }}
-    >
-      {children}
-    </T>
+    <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+      <T
+        variant="title"
+        accessibilityRole="header"
+        style={{
+          flexShrink: 1,
+          fontFamily: theme.font.display,
+          fontSize: 22 * theme.scale,
+          lineHeight: 28 * theme.scale,
+          color: theme.colors.ink,
+          letterSpacing: 0,
+          textTransform: 'none',
+          ...(compact ? { fontSize: 18 * theme.scale, lineHeight: 24 * theme.scale, textAlign: 'center' as const } : null),
+        }}
+      >
+        {children}
+      </T>
+      {source ? <SourcePill source={source} /> : null}
+    </View>
   );
   const row = icon ? (
     <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}>
       <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ width: 28, alignItems: 'center', flexShrink: 0 }}>
         <StatGlyph name={icon} color={theme.colors.ink} label={children} />
       </View>
-      <View style={{ flex: 1, minWidth: 0 }}>{heading}</View>
+      {heading}
     </View>
   ) : heading;
   if (!divider) return row;

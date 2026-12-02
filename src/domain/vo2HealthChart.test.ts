@@ -55,7 +55,7 @@ describe('Health Stats VO2 max chart', () => {
     expect(health).toContain('healthVo2Samples={vo2Samples}');
     expect(charts).toContain('title="VO2 max"');
     expect(charts).toContain("garminGetReadingSteps('vo2'), VO2_APPLE_STEP");
-    expect(charts).toContain('<ChartSectionHeading icon={icon} divider={divider}>{title}</ChartSectionHeading>');
+    expect(charts).toContain('<ChartSectionHeading icon={icon} divider={divider} source={cardSource}>{title}</ChartSectionHeading>');
   });
 
   it("fills What this data means from Ben's readings", () => {
