@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 
 import { useRepository, useSnapshot } from '@/data';
 import { shownError } from '@/domain/errors';
+import { PAYWALL_CHANGE_HREF } from '@/domain/paywallGate';
 import { paywallEnabled, plansButtonLabel, subscriptionPlanSummary } from '@/domain/subscription';
 import { restoreSubscription } from '@/ui/restorePurchases';
 import { useEntitlement } from '@/ui/useEntitlement';
@@ -42,7 +43,7 @@ export default function SubscriptionScreen() {
 
   function openPlans() {
     setOpening(true);
-    router.push('/paywall' as never);
+    router.push(PAYWALL_CHANGE_HREF as never);
     setTimeout(() => setOpening(false), 600);
   }
 

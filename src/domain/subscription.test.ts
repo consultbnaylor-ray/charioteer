@@ -114,7 +114,7 @@ describe('subscription paywall', () => {
     expect(paywallEnabled({ EXPO_PUBLIC_PAYWALL_ENABLED: 'true' })).toBe(true);
     const open = { enabled: false, authed: true, onboarded: true, consentDue: false, entitled: false };
     expect(paywallRequired(open)).toBe(false);
-    expect(readFileSync('src/app/_layout.tsx', 'utf8')).toContain('paywallRequired');
+    expect(readFileSync('src/app/_layout.tsx', 'utf8')).toContain('paywallRedirectTarget');
     expect(readFileSync('src/app/_layout.tsx', 'utf8')).not.toContain('expo-iap');
     // The row is read for the AI credits line even with the flag off, but it only gates when the flag is on.
     expect(readFileSync('src/ui/useEntitlement.ts', 'utf8')).toContain('const row = enabled ? planRow : null');
@@ -160,9 +160,9 @@ describe('subscription paywall', () => {
     expect(subscriptionScreen).toContain('showManageSubscriptionsIOS');
     expect(subscriptionScreen).toContain('Manage subscription');
     expect(subscriptionScreen).toContain('Restore Purchases');
-    expect(subscriptionScreen).toContain("router.push('/paywall'");
+    expect(subscriptionScreen).toContain('PAYWALL_CHANGE_HREF');
     expect(subscriptionScreen).not.toMatch(/^import .*expo-iap/m);
-    expect(readFileSync('src/app/_layout.tsx', 'utf8')).not.toContain("pathname === '/paywall'");
+    expect(readFileSync('src/app/_layout.tsx', 'utf8')).toContain('paywallChangeRequested');
     expect(readFileSync('src/app/(main)/_layout.tsx', 'utf8')).toContain('subscriptionLocked');
   });
 
