@@ -152,7 +152,8 @@ export function PublicProfileCard() {
     healthPlan: snap.healthPlan,
   }, snap.sharing);
   const interestLine = preview.interests.join(' · ');
-  const avatar = (snap.profilePhotos ?? []).find((photo) => photo.role === 'avatar');
+  const shownProfilePhotos = (snap.profilePhotos ?? []).filter((photo) => !snap.sharing.hiddenProfilePhotoIds.includes(photo.id));
+  const avatar = shownProfilePhotos.find((photo) => photo.role === 'avatar');
   const shared = snap.progressPhotos
     .filter((photo) => photo.visibility === 'community')
     .sort((a, b) => a.monthIndex - b.monthIndex || a.takenOn.localeCompare(b.takenOn));
@@ -348,7 +349,7 @@ export function PublicProfileCard() {
                 {avatar?.caption ? <T variant="muted">{avatar.caption}</T> : null}
               </View>
             </View>
-            <OwnProfilePhotos name={preview.displayName} photos={snap.profilePhotos ?? []} />
+            <OwnProfilePhotos name={preview.displayName} photos={shownProfilePhotos} />
             {preview.bio ? <T>{preview.bio}</T> : null}
             {editing ? null : (
               <ShareOnProfile

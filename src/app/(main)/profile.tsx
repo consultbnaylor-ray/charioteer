@@ -26,6 +26,7 @@ import { ScrollTarget } from '@/ui/ScrollTarget';
 import { WeightWaistPanel } from '@/ui/WeightWaistPanel';
 import { TrainingScheduleCard } from '@/ui/TrainingSchedule';
 import { WagonFlag } from '@/ui/NutritionShare';
+import { MY_PHOTOS_LINK } from '@/domain/myPhotos';
 import { YouSectionShare } from '@/ui/SectionShare';
 import { GarminConnectRow } from '@/ui/GarminConnectRow';
 import { ShareOnProfile } from '@/ui/ShareOnProfile';
@@ -289,6 +290,12 @@ export default function Profile() {
           <MemberAvatar name={profile.displayName} url={avatar?.previewUrl} size={36} />
           <T style={{ fontFamily: theme.font.bodyStrong, flex: 1 }}>View my public profile</T>
         </View>
+      </Card>
+      <Card
+        accessibilityLabel="My photos and sharing"
+        onPress={() => router.push('/my-photos' as never)}
+      >
+        <T style={{ fontFamily: theme.font.bodyStrong }}>{MY_PHOTOS_LINK}</T>
       </Card>
       <Card accessibilityLabel="Open Health Stats" onPress={() => router.push('/health' as never)}>
         <T style={{ fontFamily: theme.font.bodyStrong }}>Health Stats</T>
