@@ -42,12 +42,13 @@ describe('meditation track list', () => {
     expect(findTrack(MUSIC_OFF)).toBeNull();
   });
 
-  it('lists Achieving Your Goal, Deep Jungle Reflection and Lake Sunrise after Tribal Warrior', () => {
+  it('lists Achieving Your Goal, Deep Jungle Reflection, Lake Sunrise and Midnight Embers after Tribal Warrior', () => {
     expect(MEDITATION_TRACKS.map((track) => track.id)).toEqual([
       'tribal-warrior',
       'achieving-your-goal',
       'deep-jungle-reflection',
       'lake-sunrise',
+      'midnight-embers',
     ]);
     expect(findTrack('achieving-your-goal')?.title).toBe('Achieving Your Goal');
     expect(findTrack('achieving-your-goal')?.file).toBe('achieving-your-goal.m4a');
@@ -58,6 +59,9 @@ describe('meditation track list', () => {
     expect(findTrack('lake-sunrise')?.title).toBe('Lake Sunrise');
     expect(findTrack('lake-sunrise')?.file).toBe('lake-sunrise.m4a');
     expect(findTrack('lake-sunrise')?.durationMs).toBe(233_280);
+    expect(findTrack('midnight-embers')?.title).toBe('Midnight Embers');
+    expect(findTrack('midnight-embers')?.file).toBe('midnight-embers.m4a');
+    expect(findTrack('midnight-embers')?.durationMs).toBe(244_280);
   });
 
   it('offers Off first, then every track, for the Music choice', () => {
