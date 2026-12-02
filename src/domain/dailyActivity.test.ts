@@ -203,7 +203,7 @@ describe('daily activity', () => {
     expect(charts).toContain('title="Resting heart rate"');
     expect(charts).toContain('title="Heart rate variability"');
     expect(charts).toContain('showHealthStats && fitnessChart');
-    expect(charts).toContain('showHealthStats && (foldDetails.length > 0 || placeholders.length > 0)');
+    expect(charts).toContain('showHealthStats && showMoreGarminStatsEntry(garminConnected)');
     expect(readFileSync('src/app/(main)/garmin-stats.tsx', 'utf8')).toContain('<MovementCharts');
     expect(charts).toContain('{DAILY_ACTIVITY_RINGS_HINT}');
     expect(charts).toContain('{DAILY_ACTIVITY_TAP_HINT}');

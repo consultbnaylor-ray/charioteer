@@ -410,6 +410,7 @@ export function WorkoutList({
   sex = null,
   goal = null,
   exercisePermissionMissing = false,
+  garminConnected = false,
 }: {
   workouts: readonly DeviceWorkout[];
   age: number | null;
@@ -435,6 +436,7 @@ export function WorkoutList({
   sex?: NutritionSex | null;
   goal?: NutritionGoal | null;
   exercisePermissionMissing?: boolean;
+  garminConnected?: boolean;
 }) {
   const theme = useAppTheme();
   const today = londonDay(new Date());
@@ -544,6 +546,7 @@ export function WorkoutList({
       <HowItFelt day={day} workouts={rows} sleep={sleep} />
       <TowardTargetActivity compact />
       <DailyActivityCharts
+        garminConnected={garminConnected}
         endDay={day}
         span={1}
         consent={consent}

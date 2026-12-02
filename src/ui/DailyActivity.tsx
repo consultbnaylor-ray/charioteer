@@ -43,6 +43,7 @@ import {
   sparseLineOnly,
 } from '@/domain/dailyActivity';
 import { emptyReadingsLine, hrvCardsToShow, resolvedCardSource, type CardSource } from '@/domain/cardSource';
+import { showGarminOnlyChart, showMoreGarminStatsEntry, showSharedChart } from '@/domain/cardVisibility';
 import { ACTIVITY_CHART_DEFINITIONS, type ActivityChartId } from '@/domain/activityChartCopy';
 import {
   GARMIN_DETAILS_TITLE,
@@ -53,12 +54,8 @@ import {
   garminBarPoints,
   garminDetailCharts,
   intensitySeries,
-  APPLE_HRV_EMPTY,
   APPLE_HRV_SOURCE,
-  GARMIN_HRV_EMPTY,
   GARMIN_HRV_SOURCE,
-  NO_READINGS_YET,
-  garminPlaceholderCharts,
   sdnnGuide,
   moderateChartGuide,
   movementPeriod,
@@ -169,6 +166,7 @@ export function DailyActivityCharts({
   sex = null,
   goal = null,
   exercisePermissionMissing = false,
+  garminConnected = false,
   onSelectDay,
 }: {
   endDay: string;
@@ -196,6 +194,7 @@ export function DailyActivityCharts({
   sex?: NutritionSex | null;
   goal?: NutritionGoal | null;
   exercisePermissionMissing?: boolean;
+  garminConnected?: boolean;
   /** Choosing a chart point opens that day. */
   onSelectDay?: (day: string) => void;
 }) {
@@ -292,6 +291,7 @@ export function DailyActivityCharts({
         ) : null}
       </Card>
       {consent ? null : <T variant="muted">{DAILY_ACTIVITY_CONSENT}</T>}
+      {seriesHasValue(exercise) ? (
       <ActivityBars
         framed={false}
         title="Exercise minutes"
@@ -305,7 +305,8 @@ export function DailyActivityCharts({
         guide={exerciseChartGuide(period, chartContext(age, sex, goal, exerciseStats.days || trendDays, trendEnd), exerciseStats.sum)}
         onSelect={pickDay}
       />
-      {consent ? (
+      ) : null}
+      {consent && seriesHasValue(moderate) ? (
         <MinuteTypeChart
           title="Moderate minutes"
           points={moderate}
@@ -318,7 +319,7 @@ export function DailyActivityCharts({
           onSelect={pickDay}
         />
       ) : null}
-      {consent ? (
+      {consent && seriesHasValue(vigorous) ? (
         <MinuteTypeChart
           title="Vigorous minutes"
           points={vigorous}
@@ -337,6 +338,7 @@ export function DailyActivityCharts({
           <Button label={EXERCISE_PERMISSION_BUTTON} onPress={() => void openAppSettings()} />
         </View>
       ) : null}
+      {seriesHasValue(calories) ? (
       <ActivityBars
         framed={false}
         title="Active calories"
@@ -350,6 +352,7 @@ export function DailyActivityCharts({
         guide={activeEnergyChartGuide(chartContext(age, sex, goal, calorieStats.days || trendDays, trendEnd), calorieStats.average)}
         onSelect={pickDay}
       />
+      ) : null}
       {seriesHasValue(trendSteps) ? (
         <ActivityBars
           framed={false}
@@ -428,6 +431,7 @@ export function DailyActivityCharts({
         </View>
       ) : null}
       <MovementCharts
+        garminConnected={garminConnected}
         framed={false}
         endDay={endDay}
         span={span}
@@ -485,6 +489,7 @@ export const MovementCharts = memo(function MovementCharts({
   showVo2Chart = true,
   detailsOnly = false,
   showHealthStats = true,
+  garminConnected = false,
   healthVo2Samples,
 }: {
   endDay: string;
@@ -522,6 +527,8 @@ export const MovementCharts = memo(function MovementCharts({
    * heart rate variability, fitness age, and the More Garmin Stats link stay on Health Stats.
    */
   showHealthStats?: boolean;
+  /** False when Garmin is not linked, even if leftover dailies remain. */
+  garminConnected?: boolean;
   /**
    * Health Stats VO2 max chart. Apple Health rows (and merged Garmin rows) for vo2_max.
    * Garmin running VO2 max comes from userMetrics. Unset leaves the chart off.
@@ -568,44 +575,18 @@ export const MovementCharts = memo(function MovementCharts({
   };
   const hrvChart = detailCharts.find((chart) => chart.id === 'hrv') ?? null;
   const details = detailCharts.filter((chart) => (showVo2Chart || chart.id !== 'vo2') && chart.id !== 'hrv');
-  const shownGarmin = new Set<string>(details.map((chart) => chart.id));
-  if (hrvChart) shownGarmin.add('hrv');
-  if (!showVo2Chart) shownGarmin.add('vo2');
-  const missingGarmin = dailies.length > 0
-    ? garminPlaceholderCharts({
-      endDay,
-      period: chartWindow.period,
-      dailies,
-      sleep,
-      respiration,
-      pulseOx,
-      hrv,
-      userMetrics,
-      bloodPressure,
-      bodyComp,
-      skinTemp,
-      stress,
-      epochs,
-      healthSnapshot,
-      moveIq,
-      activityDetails,
-      age,
-      sex,
-      goal,
-    }, shownGarmin)
+  const fitnessChart = showGarminOnlyChart(
+    garminConnected,
+    Boolean(detailCharts.find((chart) => chart.id === 'fitness_age')),
+  ) ? detailCharts.find((chart) => chart.id === 'fitness_age') ?? null : null;
+  const foldDetails = garminConnected
+    ? details.filter((chart) => chart.id !== 'fitness_age')
     : [];
-  const hrvPlaceholder = missingGarmin.find((chart) => chart.id === 'hrv') ?? null;
-  const fitnessChart = detailCharts.find((chart) => chart.id === 'fitness_age')
-    ?? missingGarmin.find((chart) => chart.id === 'fitness_age')
-    ?? null;
-  const placeholders = missingGarmin.filter((chart) => chart.id !== 'hrv' && chart.id !== 'fitness_age');
-  const foldDetails = details.filter((chart) => chart.id !== 'fitness_age');
   const sdnnPoints = hrvSdnnSeries(endDay, chartWindow.days, appleHrvSdnn);
   const hrvFaces = hrvCardsToShow({
+    garminConnected,
     garminHasReadings: Boolean(hrvChart),
-    garminConnectedEmpty: hrvPlaceholder != null,
     appleHasReadings: seriesHasValue(sdnnPoints),
-    appleHasSamples: appleHrvSdnn.length > 0,
   });
   const vo2Health = healthVo2Samples && showHealthStats && !detailsOnly
     ? buildVo2HealthChart({ endDay, periodDays: chartWindow.days, garmin: userMetrics, samples: healthVo2Samples })
@@ -633,10 +614,10 @@ export const MovementCharts = memo(function MovementCharts({
     );
   }
   if (detailsOnly) {
+    if (!garminConnected) return null;
     return (
       <View style={{ gap: 22 }}>
         {foldDetails.map((chart) => garminCard(chart))}
-        {placeholders.map((chart) => garminCard(chart))}
       </View>
     );
   }
@@ -648,7 +629,7 @@ export const MovementCharts = memo(function MovementCharts({
           <StatPeriodToggle />
         </Card>
       ) : null}
-      {showHealthStats ? (
+      {showHealthStats && showSharedChart(seriesHasValue(stepPoints)) ? (
         <ActivityBars
           framed={framed}
           title="Steps"
@@ -668,7 +649,7 @@ export const MovementCharts = memo(function MovementCharts({
           onSelect={setSelected}
         />
       ) : null}
-      {vo2Health ? (
+      {vo2Health?.latest ? (
         <ActivityBars
           framed={framed}
           title="VO2 max"
@@ -690,7 +671,7 @@ export const MovementCharts = memo(function MovementCharts({
           onSelect={setSelected}
         />
       ) : null}
-      {showHealthStats ? (
+      {showHealthStats && showSharedChart(seriesHasValue(distance)) ? (
         <ActivityBars
           framed={framed}
           title="Distance"
@@ -707,7 +688,7 @@ export const MovementCharts = memo(function MovementCharts({
           onSelect={setSelected}
         />
       ) : null}
-      {seriesHasValue(floors) ? (
+      {showGarminOnlyChart(garminConnected, seriesHasValue(floors)) ? (
         <ActivityBars
           framed={framed}
           title="Floors"
@@ -816,23 +797,6 @@ export const MovementCharts = memo(function MovementCharts({
           cumulative={false}
           onSelect={setSelected}
         />
-      ) : showHealthStats && hrvFaces.garmin === 'empty' && hrvPlaceholder ? (
-        <ActivityBars
-          framed={framed}
-          title="Heart rate variability"
-          points={garminBarPoints(hrvPlaceholder.points)}
-          span={chartWindow.days}
-          unit={hrvPlaceholder.unit}
-          selected={selected}
-          source="garmin"
-          garminNote={GARMIN_HRV_SOURCE}
-          guide={hrvPlaceholder.guide}
-          lead={hrvPlaceholder.note ?? GARMIN_HRV_EMPTY}
-          emptySteps={garminGetReadingSteps('hrv')}
-          emptyGarminLink
-          cumulative={false}
-          onSelect={setSelected}
-        />
       ) : null}
       {showHealthStats && hrvFaces.apple === 'chart' ? (
         <ActivityBars
@@ -848,25 +812,10 @@ export const MovementCharts = memo(function MovementCharts({
           cumulative={false}
           onSelect={setSelected}
         />
-      ) : showHealthStats && hrvFaces.apple === 'empty' ? (
-        <ActivityBars
-          framed={framed}
-          title="Heart rate variability"
-          points={sdnnPoints}
-          span={chartWindow.days}
-          unit="ms"
-          selected={selected}
-          source="apple"
-          garminNote={APPLE_HRV_SOURCE}
-          guide={sdnnGuide(chartWindow.period, sdnnPoints, minuteCtx, londonToday())}
-          lead={APPLE_HRV_EMPTY}
-          cumulative={false}
-          onSelect={setSelected}
-        />
       ) : null}
       {showHealthStats && (hrvFaces.garmin !== 'hide' || hrvFaces.apple !== 'hide') ? <HrvExplainer /> : null}
       {showHealthStats && fitnessChart ? garminCard(fitnessChart) : null}
-      {showHealthStats && (foldDetails.length > 0 || placeholders.length > 0) ? (
+      {showHealthStats && showMoreGarminStatsEntry(garminConnected) ? (
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={`Garmin. ${GARMIN_DETAILS_TITLE}`}

@@ -353,6 +353,7 @@ export default function Health() {
       <GarminLinkNotice readings={readings} onRefresh={() => void manual.run()} refreshing={manual.refreshing} />
       <GarminTip />
       <MovementCharts
+        garminConnected={readings.connected}
         endDay={chartDay}
         steps={stepSeries}
         restingHeart={restingSeries}

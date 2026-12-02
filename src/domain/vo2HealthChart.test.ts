@@ -49,11 +49,12 @@ describe('Health Stats VO2 max chart', () => {
     expect(chart.points.every((point) => point.empty)).toBe(true);
   });
 
-  it('is drawn on Health Stats with the get-readings steps when empty', () => {
+  it('is drawn on Health Stats only when a VO2 reading exists', () => {
     const health = readFileSync('src/app/(main)/health.tsx', 'utf8');
     const charts = readFileSync('src/ui/DailyActivity.tsx', 'utf8');
     expect(health).toContain('healthVo2Samples={vo2Samples}');
     expect(charts).toContain('title="VO2 max"');
+    expect(charts).toContain('vo2Health?.latest');
     expect(charts).toContain("garminGetReadingSteps('vo2'), VO2_APPLE_STEP");
     expect(charts).toContain('<ChartSectionHeading icon={icon} divider={divider} source={cardSource}>{title}</ChartSectionHeading>');
   });

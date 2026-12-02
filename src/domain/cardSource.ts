@@ -76,26 +76,18 @@ export type HrvCardFace = 'chart' | 'empty' | 'hide';
 
 /**
  * Garmin overnight HRV and Apple Health SDNN are different measures, so both
- * cards stay when they have readings. An empty twin is hidden, so a full
- * Garmin card is not followed by an empty Apple box (the case Ben circled).
+ * cards stay when they have readings. Empty cards are hidden: a missing-data
+ * notice covers the gap instead of a dashed empty box.
  */
 export function hrvCardsToShow(input: {
+  garminConnected: boolean;
   garminHasReadings: boolean;
-  garminConnectedEmpty: boolean;
   appleHasReadings: boolean;
-  appleHasSamples: boolean;
 }): { garmin: HrvCardFace; apple: HrvCardFace } {
-  const garmin: HrvCardFace = input.garminHasReadings
-    ? 'chart'
-    : input.garminConnectedEmpty && !input.appleHasReadings
-      ? 'empty'
-      : 'hide';
-  const apple: HrvCardFace = input.appleHasReadings
-    ? 'chart'
-    : input.appleHasSamples && !input.garminHasReadings
-      ? 'empty'
-      : 'hide';
-  return { garmin, apple };
+  return {
+    garmin: input.garminConnected && input.garminHasReadings ? 'chart' : 'hide',
+    apple: input.appleHasReadings ? 'chart' : 'hide',
+  };
 }
 
 /** Default source for a HealthStatBoard tile. Some builders override this. */

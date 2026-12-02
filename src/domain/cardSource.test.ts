@@ -53,37 +53,32 @@ describe('card source labels', () => {
     expect(resolvedCardSource('both', [{ value: 80, source: 'garmin' }])).toBe('garmin');
   });
 
-  it('keeps both HRV cards when they have readings, and hides an empty twin', () => {
+  it('keeps both HRV cards when they have readings, and hides empty ones', () => {
     expect(hrvCardsToShow({
+      garminConnected: true,
       garminHasReadings: true,
-      garminConnectedEmpty: false,
       appleHasReadings: false,
-      appleHasSamples: true,
     })).toEqual({ garmin: 'chart', apple: 'hide' });
     expect(hrvCardsToShow({
+      garminConnected: true,
       garminHasReadings: true,
-      garminConnectedEmpty: false,
       appleHasReadings: true,
-      appleHasSamples: true,
     })).toEqual({ garmin: 'chart', apple: 'chart' });
     expect(hrvCardsToShow({
+      garminConnected: true,
       garminHasReadings: false,
-      garminConnectedEmpty: true,
       appleHasReadings: true,
-      appleHasSamples: true,
     })).toEqual({ garmin: 'hide', apple: 'chart' });
     expect(hrvCardsToShow({
-      garminHasReadings: false,
-      garminConnectedEmpty: true,
+      garminConnected: false,
+      garminHasReadings: true,
       appleHasReadings: false,
-      appleHasSamples: false,
-    })).toEqual({ garmin: 'empty', apple: 'hide' });
+    })).toEqual({ garmin: 'hide', apple: 'hide' });
     expect(hrvCardsToShow({
+      garminConnected: false,
       garminHasReadings: false,
-      garminConnectedEmpty: false,
       appleHasReadings: false,
-      appleHasSamples: true,
-    })).toEqual({ garmin: 'hide', apple: 'empty' });
+    })).toEqual({ garmin: 'hide', apple: 'hide' });
   });
 
   it('names the usual HealthStatBoard tiles', () => {
