@@ -336,34 +336,38 @@ export default function Profile() {
       <Explain title="About your details" about="your details" text="A new sober date is a correction, not a relapse. Name, where you are, the sober date, your usual week, reasons, interests, town, and consents." />
       <Card>
         <Field label="Name" value={name} onChangeText={setName} placeholder="What should we call you?" />
-        <T variant="label">Where you are</T>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {STAGES.map((item) => (
-            <Choice key={item} label={STAGE_LABELS[item]} selected={stage === item} onPress={() => setStage(item)} />
-          ))}
-        </View>
-        <ShareOnProfile
-          label="Share stage"
-          item="Stage"
-          on={snap.sharing.stage}
-          sensitive
-          apply={(sharing, selected) => ({ ...sharing, stage: selected })}
-        />
-        {stage === 'stopped' ? <DateField label="Sober since" value={soberDate} onChange={setSoberDate} maximumDate={new Date()} hint="Today or an earlier day. Saving this does not record a relapse." /> : null}
-        {stage === 'trying_to_stop' ? (
+        <ScrollTarget id="stage">
           <View style={{ gap: 8 }}>
-            <T>{SUDDEN_STOP_WARNING}</T>
-            <Choice label="Not sure yet" selected={quitUnsure} onPress={() => setQuitUnsure(true)} />
-            <Choice label="Pick a date" selected={!quitUnsure} onPress={() => setQuitUnsure(false)} />
-            {quitUnsure ? null : <DateField label="Planned quit date" value={plannedQuit} onChange={setPlannedQuit} earliestDate={new Date()} />}
+            <T variant="label">Where you are</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {STAGES.map((item) => (
+                <Choice key={item} label={STAGE_LABELS[item]} selected={stage === item} onPress={() => setStage(item)} />
+              ))}
+            </View>
+            <ShareOnProfile
+              label="Share stage"
+              item="Stage"
+              on={snap.sharing.stage}
+              sensitive
+              apply={(sharing, selected) => ({ ...sharing, stage: selected })}
+            />
+            {stage === 'stopped' ? <DateField label="Sober since" value={soberDate} onChange={setSoberDate} maximumDate={new Date()} hint="Today or an earlier day. Saving this does not record a relapse." /> : null}
+            {stage === 'trying_to_stop' ? (
+              <View style={{ gap: 8 }}>
+                <T>{SUDDEN_STOP_WARNING}</T>
+                <Choice label="Not sure yet" selected={quitUnsure} onPress={() => setQuitUnsure(true)} />
+                <Choice label="Pick a date" selected={!quitUnsure} onPress={() => setQuitUnsure(false)} />
+                {quitUnsure ? null : <DateField label="Planned quit date" value={plannedQuit} onChange={setPlannedQuit} earliestDate={new Date()} />}
+              </View>
+            ) : null}
+            {stage === 'cutting_down' ? (
+              <View style={{ gap: 8 }}>
+                <Field label="Weekly units goal" value={unitsGoal} onChangeText={setUnitsGoal} keyboardType="decimal-pad" placeholder="Optional" />
+                <Field label="Drink-free days a week" value={drinkFreeGoal} onChangeText={setDrinkFreeGoal} keyboardType="number-pad" placeholder="0 to 7, optional" />
+              </View>
+            ) : null}
           </View>
-        ) : null}
-        {stage === 'cutting_down' ? (
-          <View style={{ gap: 8 }}>
-            <Field label="Weekly units goal" value={unitsGoal} onChangeText={setUnitsGoal} keyboardType="decimal-pad" placeholder="Optional" />
-            <Field label="Drink-free days a week" value={drinkFreeGoal} onChangeText={setDrinkFreeGoal} keyboardType="number-pad" placeholder="0 to 7, optional" />
-          </View>
-        ) : null}
+        </ScrollTarget>
         <T variant="muted">{USUAL_WEEK_HELPER}</T>
         <Field label="Typical spend per week (£)" value={spend} onChangeText={setSpend} keyboardType="decimal-pad" />
         <Field label="Typical units per week" value={units} onChangeText={setUnits} keyboardType="decimal-pad" />

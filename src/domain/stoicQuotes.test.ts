@@ -99,16 +99,17 @@ describe('Stoic quote catalogue', () => {
     const home = readFileSync('src/app/(main)/home.tsx', 'utf8');
     const firstSos = home.indexOf('label="SOS"');
     const more = home.indexOf("moreOpen ? 'Hide the rest of today' : 'More on today'");
-    const landing = home.indexOf('{sober ? dailyQuoteCard : null}');
-    const exploring = home.indexOf('{!sober ? dailyQuoteCard : null}');
+    const landing = home.indexOf('{dailyQuoteCard}');
     expect(firstSos).toBeGreaterThan(-1);
     expect(landing).toBeGreaterThan(firstSos);
     expect(landing).toBeLessThan(more);
     const lowerSos = home.indexOf('label="SOS"', firstSos + 1);
     expect(lowerSos).toBeGreaterThan(more);
-    expect(exploring).toBeGreaterThan(lowerSos);
+    expect(home).not.toContain('{sober ? dailyQuoteCard : null}');
+    expect(home).not.toContain('{!sober ? dailyQuoteCard : null}');
     expect(home.split('const dailyQuoteCard').length - 1).toBe(1);
     expect(home.split('Quote of the day').length - 1).toBe(1);
+    expect(home.split('{dailyQuoteCard}').length - 1).toBe(1);
   });
 
   it('searches by author and theme', () => {

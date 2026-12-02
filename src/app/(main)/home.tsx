@@ -40,13 +40,6 @@ import { TodayGlance } from '@/ui/TodayGlance';
 import { WalkThisOff } from '@/ui/WalkThisOff';
 import { radius, useAppTheme } from '@/ui/theme';
 
-function greeting(date: Date) {
-  const hour = date.getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
-}
-
 export default function Home() {
   const snap = useSnapshot();
   const repo = useRepository();
@@ -173,10 +166,10 @@ export default function Home() {
   );
 
   return (
-    <Screen eyebrow={sober ? undefined : greeting(now)} title={sober ? undefined : (profile.displayName || 'Friend')} refreshing={refreshing} onRefresh={() => void pullToRefresh()}>
+    <Screen refreshing={refreshing} onRefresh={() => void pullToRefresh()}>
       <OutingInProgressBanner />
-      {sober ? <TodayGlance now={now} onCorrectDate={openCorrection} /> : null}
-      {sober && !moreOpen ? (
+      <TodayGlance now={now} onCorrectDate={openCorrection} />
+      {!moreOpen ? (
         <>
           <AiCreditLine />
           <Button
@@ -187,16 +180,14 @@ export default function Home() {
           />
         </>
       ) : null}
-      {sober ? dailyQuoteCard : null}
-      {sober ? (
-        <ExpandableRow
-          label={moreOpen ? 'Hide the rest of today' : 'More on today'}
-          accessibilityLabel={moreOpen ? 'Hide the rest of today' : 'More on today'}
-          expanded={moreOpen}
-          onPress={() => setMoreOpen((open) => !open)}
-        />
-      ) : null}
-      {!sober || moreOpen ? (
+      {dailyQuoteCard}
+      <ExpandableRow
+        label={moreOpen ? 'Hide the rest of today' : 'More on today'}
+        accessibilityLabel={moreOpen ? 'Hide the rest of today' : 'More on today'}
+        expanded={moreOpen}
+        onPress={() => setMoreOpen((open) => !open)}
+      />
+      {moreOpen ? (
       <>
       <ScrollTarget id="sober">
       {sober ? (
@@ -300,7 +291,6 @@ export default function Home() {
       <MoreInfo title="About SOS" about="SOS">
         <T>One tap opens Thumos in craving support: a ten-minute timer, breathing, and your reasons.</T>
       </MoreInfo>
-      {!sober ? dailyQuoteCard : null}
       {sober ? <Card>
         <T variant="label">Milestones</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
