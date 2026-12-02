@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { quitCountdown, READY_DATE_HREF, READY_DATE_LABEL, RING_DAYS_TO_GO, RING_DRINK_FREE_WEEK, RING_NO_DATE, RING_WHEN_READY, stageRingContent, todayHero } from '@/ui/todayGlanceStage';
+import { EXPLORING_CARD_HEADLINE, EXPLORING_CARD_LINE, quitCountdown, READY_DATE_HREF, READY_DATE_LABEL, RING_DAYS_TO_GO, RING_DRINK_FREE_WEEK, RING_NO_DATE, RING_WHEN_READY, stageRingContent, todayHero } from '@/ui/todayGlanceStage';
 
 describe('TodayGlance for every stage', () => {
   it('renders the glance for a stage that has not stopped, and keeps the sober ring for stopped', () => {
@@ -17,10 +17,15 @@ describe('TodayGlance for every stage', () => {
     expect(glance).toContain('<ReadyGlanceHero now={now} />');
     expect(glance).toContain('<StageGlanceRing');
     expect(glance).toContain('stageRingContent(');
-    expect(glance).toContain('STAGE_LABELS.exploring');
+    expect(glance).toContain('EXPLORING_CARD_HEADLINE');
+    expect(glance).toContain('EXPLORING_CARD_LINE');
+    expect(glance).not.toContain('STAGE_LABELS.exploring');
+    expect(glance).not.toContain('Still drinking, just exploring');
     expect(glance).not.toContain('When you’re ready');
     expect(glance).not.toContain('You can look around, talk to Thumos, and decide what you want. Nothing here assumes you have stopped.');
-    expect(glance).toContain('No date needed. You can decide later, and change this in You.');
+    expect(glance).not.toContain('No date needed. You can decide later, and change this in You.');
+    expect(EXPLORING_CARD_HEADLINE).toBe('Still drinking? No problem.');
+    expect(EXPLORING_CARD_LINE).toBe('Enjoy the app to get fit and healthy. Come back if you want to quit.');
     expect(glance).toContain('You can set a date when you are ready.');
     expect(glance).toContain('{SUDDEN_STOP_WARNING}');
     expect(glance.indexOf('{SUDDEN_STOP_WARNING}')).toBeGreaterThan(glance.indexOf('<ReadyGlanceHero'));

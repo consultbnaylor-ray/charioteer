@@ -9,6 +9,10 @@ export function todayHero(stage: Stage): 'sober' | 'ready' {
 export const READY_DATE_LABEL = 'Set a quit date or start the count';
 export const READY_DATE_HREF = '/profile?section=stage';
 
+/** Exploring Today card. Headline plus one short line, for approval. */
+export const EXPLORING_CARD_HEADLINE = 'Still drinking? No problem.';
+export const EXPLORING_CARD_LINE = 'Enjoy the app to get fit and healthy. Come back if you want to quit.';
+
 /** Same words as the trying-to-stop card on Today. */
 export function quitCountdown(days: number | null): string {
   if (days == null) return 'No date yet';

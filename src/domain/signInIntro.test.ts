@@ -13,6 +13,8 @@ describe('sign-in intro', () => {
     expect(signIn).toContain(WHY_HEADING);
     expect(signIn).toContain(WHY_BODY);
     expect(signIn).not.toContain(OLD_SIGN_IN_LINE);
+    expect(signIn).toContain('For those stepping away from alcohol, or anyone simply wanting to boost their fitness and overall health.');
+    expect(signIn).not.toContain('For anyone stepping away from alcohol, and anyone building a clearer, more meaningful life.');
     expect(signIn).toContain('title="Embrace the flames."');
     expect(signIn).not.toContain('Hold the reins');
     expect(signIn).toContain('intro={<WhyIronFire />}');

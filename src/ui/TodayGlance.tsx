@@ -14,7 +14,7 @@ import { withPlannedMinutes } from '@/domain/plannedSession';
 import { moodStreakCount } from '@/domain/profileSharing';
 import { shownError } from '@/domain/errors';
 import { soberRecord } from '@/domain/soberRecord';
-import { daysUntil, drinkFreeThisWeek, STAGE_LABELS, SUDDEN_STOP_WARNING, toggleDrinkFreeDay } from '@/domain/stage';
+import { daysUntil, drinkFreeThisWeek, SUDDEN_STOP_WARNING, toggleDrinkFreeDay } from '@/domain/stage';
 import { useHealthSources } from '@/health/useHealthSources';
 import { GlanceSheet, RestingMeaningBody, StatTrio } from '@/ui/GlanceSheet';
 import { GlowRing, MiniBars, MoodMarks, Sparkline, numberRangeLine, useReduceMotion } from '@/ui/gridChrome';
@@ -22,7 +22,7 @@ import { SOBER_RING_SIZE, SOBER_RING_STROKE, soberRingFit } from '@/ui/soberRing
 import { TodayInsightRow } from '@/ui/HealthInsightRow';
 import { DataMeaning } from '@/ui/MoreInfo';
 import { ChartMeaningCopy, chartWindowBucket, ReadingChart } from '@/ui/ReadingChart';
-import { quitCountdown, READY_DATE_HREF, READY_DATE_LABEL, stageRingContent, todayHero } from '@/ui/todayGlanceStage';
+import { EXPLORING_CARD_HEADLINE, EXPLORING_CARD_LINE, quitCountdown, READY_DATE_HREF, READY_DATE_LABEL, stageRingContent, todayHero } from '@/ui/todayGlanceStage';
 import { useAppTheme } from '@/ui/theme';
 import { distanceGlanceLines, fittedCaptionSize, weekSourceLine } from '@/ui/todayGlanceLayout';
 import { Card, T } from '@/ui/ui';
@@ -512,8 +512,8 @@ function ReadyGlanceHero({ now }: { now: Date }) {
       ) : null}
       {profile.stage === 'exploring' ? (
         <>
-          <T variant="label" style={{ color: theme.grid.sobriety }}>{STAGE_LABELS.exploring}</T>
-          <T variant="muted">No date needed. You can decide later, and change this in You.</T>
+          <T style={{ color: theme.grid.sobriety, fontFamily: theme.font.bodyStrong }}>{EXPLORING_CARD_HEADLINE}</T>
+          <T variant="muted">{EXPLORING_CARD_LINE}</T>
         </>
       ) : null}
       <Button label={READY_DATE_LABEL} tone="quiet" onPress={() => router.push(READY_DATE_HREF as never)} />

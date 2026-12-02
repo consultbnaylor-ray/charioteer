@@ -1,7 +1,7 @@
 import { Link, useLocalSearchParams } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Keyboard, Pressable, View } from 'react-native';
 
 import { APP_FULL_NAME } from '@/domain/appName';
 import { appleSignInEnabled } from '@/config/publicEnv';
@@ -9,6 +9,8 @@ import { useRepository, useSnapshot } from '@/data';
 import { crisisHelplines } from '@/data/catalogue';
 import { DEMO_PASSWORD } from '@/data/demo-seed';
 import { RESET_SENT_MESSAGE, asUserFacing, signInNetworkHint } from '@/domain/errors';
+import { signInPendingAfterAttempt } from '@/domain/signInHandoff';
+import { OpeningDay } from '@/ui/OpeningDay';
 import { Button, Card, ErrorNote, Field, Mark, Screen, T, Wordmark } from '@/ui/ui';
 import { useAppTheme } from '@/ui/theme';
 
@@ -62,12 +64,14 @@ export default function SignIn() {
   async function submit(nextEmail: string, nextPassword: string) {
     setPending(true);
     setError(null);
+    Keyboard.dismiss();
     try {
       await repo.signIn(nextEmail, nextPassword);
+      // Auth success is not the next screen. Leave the spinner up until
+      // sign-in is replaced, or until the shell's opening view takes over.
     } catch (err) {
       setError(asUserFacing(err, 'sign-in').message);
-    } finally {
-      setPending(false);
+      if (signInPendingAfterAttempt(true) === 'clear') setPending(false);
     }
   }
 
@@ -85,6 +89,8 @@ export default function SignIn() {
     }
   }
 
+  if (pending) return <OpeningDay background={theme.colors.bg} />;
+
   return (
     <Screen title="Embrace the flames." intro={<WhyIronFire />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
@@ -95,7 +101,7 @@ export default function SignIn() {
         </View>
       </View>
       <Card>
-        <T variant="body">For anyone stepping away from alcohol, and anyone building a clearer, more meaningful life.</T>
+        <T variant="body">For those stepping away from alcohol, or anyone simply wanting to boost their fitness and overall health.</T>
       </Card>
       <Pressable accessibilityRole="link" onPress={() => setHelpOpen((open) => !open)}>
         <T variant="body" style={{ color: theme.colors.danger, textDecorationLine: 'underline' }}>Need help now?</T>
@@ -137,9 +143,14 @@ export default function SignIn() {
       <Button label="Sign in" pending={pending} onPress={() => submit(email, password)} />
       {appleSignInEnabled() ? (
         <Button label="Sign in with Apple" tone="quiet" onPress={() => {
+          setPending(true);
           setError(null);
           setNotice(null);
-          void repo.signInWithApple().catch((err: unknown) => setError(asUserFacing(err, 'sign-in').message));
+          Keyboard.dismiss();
+          void repo.signInWithApple().catch((err: unknown) => {
+            setError(asUserFacing(err, 'sign-in').message);
+            setPending(false);
+          });
         }} />
       ) : null}
       <Link href="/sign-up">

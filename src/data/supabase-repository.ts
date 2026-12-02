@@ -18,6 +18,7 @@ import {
   isTransientNetworkError,
   signInWithPasswordOnce,
 } from '@/domain/errors';
+import { signInRefreshWait } from '@/domain/signInHandoff';
 import { omitSharedLocation } from '@/domain/sharedPayload';
 import { parseEntitlementOverride } from '@/domain/entitlementOverride';
 import { subscriptionRecordFromDb } from '@/domain/subscription';
@@ -343,6 +344,8 @@ export class SupabaseRepository implements Repository {
   private authSession: Session | null = null;
   /** Bumps on every reload so a slower, older reload cannot wipe a newer sign-in. */
   private refreshEpoch = 0;
+  /** The reload currently in flight. Sign-in waits on this when a newer one supersedes its own. */
+  private refreshTail: Promise<void> = Promise.resolve();
   private net = fetchWithOneRetry();
 
   constructor(url: string, anonKey: string) {
@@ -524,6 +527,12 @@ export class SupabaseRepository implements Repository {
 
   private async refresh() {
     const epoch = ++this.refreshEpoch;
+    const run = this.loadRefresh(epoch);
+    this.refreshTail = run;
+    await run;
+  }
+
+  private async loadRefresh(epoch: number) {
     const session = this.authSession;
     try {
       if (session?.user?.id) {
@@ -1081,9 +1090,46 @@ export class SupabaseRepository implements Repository {
   private async finishSignIn(): Promise<void> {
     try {
       await this.refresh();
+      await this.waitForPublishedSignIn();
     } catch (error) {
       console.error(error);
       if (!this.authSession?.user?.id) throw asUserFacing(error, 'sign-in');
+      this.emitSignedIn(this.authSession);
+    }
+  }
+
+  /**
+   * onAuthStateChange starts another refresh on a timeout. That bumps the
+   * epoch, so the refresh sign-in awaited can return before the session and
+   * profile are published. Wait for the newer reload, then publish the auth
+   * session if nothing else did.
+   */
+  private async waitForPublishedSignIn(): Promise<void> {
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const authUserId = this.authSession?.user?.id ?? null;
+      if (signInRefreshWait({
+        authUserId,
+        publishedUserId: this.snapshot.session?.userId ?? null,
+        awaitedIsLatest: false,
+      }) === 'done') return;
+      const tail = this.refreshTail;
+      try {
+        await tail;
+      } catch (error) {
+        console.error(error);
+      }
+      const publishedUserId = this.snapshot.session?.userId ?? null;
+      if (signInRefreshWait({
+        authUserId: this.authSession?.user?.id ?? null,
+        publishedUserId,
+        awaitedIsLatest: tail === this.refreshTail,
+      }) === 'wait') continue;
+      if (this.authSession?.user?.id && publishedUserId !== this.authSession.user.id) {
+        this.emitSignedIn(this.authSession);
+      }
+      return;
+    }
+    if (this.authSession?.user?.id && this.snapshot.session?.userId !== this.authSession.user.id) {
       this.emitSignedIn(this.authSession);
     }
   }

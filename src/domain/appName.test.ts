@@ -22,7 +22,7 @@ describe('app name', () => {
       'src/app/(main)/profile.tsx',
       'src/app/sign-in.tsx',
       'src/app/sign-up.tsx',
-      'src/app/_layout.tsx',
+      'src/ui/OpeningDay.tsx',
     ];
     for (const file of [...named, ...usingConstant]) {
       expect(readFileSync(file, 'utf8'), file).not.toContain('Charioteer Sober Coach');
