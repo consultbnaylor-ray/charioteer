@@ -1,4 +1,4 @@
-# Local Supabase for Charioteer. Run `supabase start` from the repo root.
+# Local Supabase for IronFire. Run `supabase start` from the repo root.
 project_id = "charioteer"
 
 [api]
