@@ -33,7 +33,7 @@ import type { HealthTurnOnResult } from '@/ui/HealthStatBoard';
 import { useStatPeriod } from '@/health/useStatPeriod';
 import { loadLastSynced } from '@/health/syncedAt';
 import { AppleHealthCard } from '@/ui/AppleHealthCard';
-import { appleDayValues } from '@/domain/dailyActivity';
+import { appleDayValues, appleDistanceDays } from '@/domain/dailyActivity';
 import { garminStoredMark, latestGarminDailyDay } from '@/domain/healthRefresh';
 import { londonDay } from '@/domain/healthInsights';
 import { activeMinutesByDay } from '@/domain/healthSources';
@@ -100,6 +100,9 @@ export default function Health() {
   const restingSeries = useMemo(() => appleDayValues(snap.health, 'resting_heart_rate'), [snap.health]);
   const hrvSeries = useMemo(() => appleDayValues(snap.health, 'hrv_sdnn'), [snap.health]);
   const vo2Samples = useMemo(() => healthSamples.filter((row) => row.kind === 'vo2_max'), [healthSamples]);
+  const appleDistance = useMemo(() => appleDistanceDays(snap.health), [snap.health]);
+  const appleExercise = useMemo(() => appleDayValues(snap.health, 'exercise_minutes'), [snap.health]);
+  const appleActiveKcal = useMemo(() => appleDayValues(snap.health, 'active_energy'), [snap.health]);
   const garminActivity = useMemo(() => readings.dailies.map((day) => ({
     day: day.calendarDate,
     moderateMinutes: day.moderateMinutes,
@@ -363,6 +366,9 @@ export default function Health() {
         pulseOx={readings.pulseOx}
         hrv={readings.hrv}
         appleHrvSdnn={hrvSeries}
+        appleDistance={appleDistance}
+        appleExercise={appleExercise}
+        appleActiveKcal={appleActiveKcal}
         userMetrics={readings.userMetrics}
         bloodPressure={readings.bloodPressure}
         bodyComp={readings.bodyComp}
@@ -406,7 +412,7 @@ export default function Health() {
           'workouts',
           'weekly_active_minutes',
           'active_energy',
-          // Already shown, and labelled, in the MovementCharts cards above.
+          // Steps, resting heart rate, HRV, distance, exercise minutes, and active calories are the MovementCharts cards above.
           'steps',
           'resting_heart_rate',
           'hrv_sdnn',

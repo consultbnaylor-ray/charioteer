@@ -27,6 +27,10 @@ describe('HealthKit backfill decision', () => {
       'weight_kg',
       'workout_minutes',
       'sleep_hours',
+      'distance_walk_run_m',
+      'distance_cycle_m',
+      'exercise_minutes',
+      'active_energy',
     ]);
     expect(healthKindNeedsFullWindow({
       kind: 'vo2_max',
@@ -65,7 +69,7 @@ describe('HealthKit backfill decision', () => {
       readSetKey: readSet,
     })).toBe(false);
     expect(healthFullWindowKinds({
-      storedCounts: { vo2_max: 4, walking_heart_rate: 1, heart_rate_recovery: 1, weight_kg: 1, workout_minutes: 1, sleep_hours: 1 },
+      storedCounts: { vo2_max: 4, walking_heart_rate: 1, heart_rate_recovery: 1, weight_kg: 1, workout_minutes: 1, sleep_hours: 1, distance_walk_run_m: 1, distance_cycle_m: 1, exercise_minutes: 1, active_energy: 1 },
       markers: {},
       readSetKey: readSet,
     })).toEqual([]);
@@ -163,6 +167,10 @@ describe('HealthKit backfill decision', () => {
     expect(sync).toContain("filterFor('weight_kg')");
     expect(sync).toContain("filterFor('workout_minutes')");
     expect(sync).toContain("filterFor('sleep_hours')");
+    expect(sync).toContain('HKQuantityTypeIdentifierDistanceWalkingRunning');
+    expect(sync).toContain('HKQuantityTypeIdentifierDistanceCycling');
+    expect(sync).toContain('HKQuantityTypeIdentifierAppleExerciseTime');
+    expect(sync).toContain("kind: 'active_energy'");
     expect(helper).not.toMatch(/error\.message|latitude|longitude/);
     const refresh = readFileSync('src/health/catchUp.ts', 'utf8');
     expect(refresh).toContain('healthFullWindowKinds');

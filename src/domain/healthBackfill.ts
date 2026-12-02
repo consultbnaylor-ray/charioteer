@@ -13,6 +13,10 @@ export const HEALTH_BACKFILL_KINDS = [
   'weight_kg',
   'workout_minutes',
   'sleep_hours',
+  'distance_walk_run_m',
+  'distance_cycle_m',
+  'exercise_minutes',
+  'active_energy',
 ] as const;
 
 export type HealthBackfillKind = (typeof HEALTH_BACKFILL_KINDS)[number];

@@ -411,6 +411,7 @@ export function WorkoutList({
   goal = null,
   exercisePermissionMissing = false,
   garminConnected = false,
+  appleDistance = [],
 }: {
   workouts: readonly DeviceWorkout[];
   age: number | null;
@@ -437,6 +438,7 @@ export function WorkoutList({
   goal?: NutritionGoal | null;
   exercisePermissionMissing?: boolean;
   garminConnected?: boolean;
+  appleDistance?: readonly AppleDayValue[];
 }) {
   const theme = useAppTheme();
   const today = londonDay(new Date());
@@ -572,6 +574,7 @@ export function WorkoutList({
         sex={sex}
         goal={goal}
         exercisePermissionMissing={exercisePermissionMissing}
+        appleDistance={appleDistance}
         onSelectDay={choose}
       />
       <WorkoutHistory workouts={workouts} historyDay={historyDay} open={historyOpen} onToggle={() => setHistoryOpen((value) => !value)} onClear={clearHistory} />

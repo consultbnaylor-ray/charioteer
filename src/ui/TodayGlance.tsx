@@ -5,7 +5,7 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSnapshot } from '@/data';
 import { recentCheckInDays } from '@/domain/checkIns';
 import { currentRestingHeartRate } from '@/domain/currentResting';
-import { appleDayValues, distanceSeries, restingSeries, weekDistanceSummary } from '@/domain/dailyActivity';
+import { appleDayValues, appleDistanceDays, calorieSeries, chartSourceCaption, distanceSeries, exerciseSeries, restingSeries, weekDistanceSummary } from '@/domain/dailyActivity';
 import { isoDay } from '@/domain/dates';
 import { buildHealthInsights } from '@/domain/healthInsights';
 import { londonDay } from '@/domain/healthInsights';
@@ -94,8 +94,14 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
   });
   const restingPoints = restingSeries(london, 7, appleDayValues(samples, 'resting_heart_rate'), readings.dailies)
     .filter((point) => point.value > 0 && point.empty !== true);
-  const distancePoints = distanceSeries(london, 7, readings.dailies);
+  const distancePoints = distanceSeries(london, 7, readings.dailies, appleDistanceDays(samples));
   const distance = weekDistanceSummary(distancePoints, london, now);
+  const exercisePoints = exerciseSeries(london, 7, appleDayValues(samples, 'exercise_minutes'), readings.dailies)
+    .filter((point) => point.value > 0);
+  const caloriePoints = calorieSeries(london, 7, appleDayValues(samples, 'active_energy'), readings.dailies)
+    .filter((point) => point.value > 0);
+  const exerciseTotal = exercisePoints.reduce((sum, point) => sum + point.value, 0);
+  const calorieTotal = caloriePoints.reduce((sum, point) => sum + point.value, 0);
   const bestDistance = distancePoints.reduce((best, point) => (point.value > best ? point.value : best), 0);
   const proteinItems = dayItems(snap.foodLogs, london);
   const protein = proteinItems.length ? Math.round(sumItems(proteinItems).proteinG) : 0;
@@ -179,7 +185,7 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
           </View>
         </View>
       </Card>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
+      <View style={{ flexDirection: distance ? 'row' : 'column', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Card compact style={{ borderColor: theme.grid.heart }}>
             <Pressable accessibilityRole="button" accessibilityLabel="More about resting heart rate" onPress={() => setRestingOpen(true)} style={{ gap: 4, minHeight: 44 }}>
@@ -191,7 +197,7 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
             </Pressable>
           </Card>
         </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
+        {distance ? <View style={{ flex: 1, minWidth: 0 }}>
           <Card compact style={{ borderColor: theme.grid.activity }}>
             <Pressable accessibilityRole="button" accessibilityLabel="Open distance" onPress={() => router.push('/health' as never)} style={{ gap: 4, minHeight: 44 }}>
               <T variant="label" style={{ color: theme.grid.activity }}>Distance</T>
@@ -203,11 +209,31 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
                 bestIndex={distancePoints.findIndex((point) => point.value === bestDistance && bestDistance > 0)}
                 dimIndex={distancePoints.findIndex((point) => point.day === london)}
               />
-              <T variant="muted">{distance?.line ?? 'This week'}</T>
+              <T variant="muted">{distance.line}</T>
             </Pressable>
           </Card>
-        </View>
+        </View> : null}
       </View>
+      {exerciseTotal > 0 ? (
+        <Card compact style={{ borderColor: theme.grid.activity }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Open exercise minutes" onPress={() => router.push('/health' as never)} style={{ gap: 4, minHeight: 44 }}>
+            <T variant="label" style={{ color: theme.grid.activity }}>Exercise minutes</T>
+            <TileFigure>{Math.round(exerciseTotal)}</TileFigure>
+            <T variant="muted">This week</T>
+            {chartSourceCaption(exercisePoints) ? <T variant="muted">{chartSourceCaption(exercisePoints)}</T> : null}
+          </Pressable>
+        </Card>
+      ) : null}
+      {calorieTotal > 0 ? (
+        <Card compact style={{ borderColor: theme.grid.activity }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Open active calories" onPress={() => router.push('/health' as never)} style={{ gap: 4, minHeight: 44 }}>
+            <T variant="label" style={{ color: theme.grid.activity }}>Active calories</T>
+            <TileFigure>{Math.round(calorieTotal)}</TileFigure>
+            <T variant="muted">This week</T>
+            {chartSourceCaption(caloriePoints) ? <T variant="muted">{chartSourceCaption(caloriePoints)}</T> : null}
+          </Pressable>
+        </Card>
+      ) : null}
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Card compact style={{ borderColor: theme.grid.food }}>

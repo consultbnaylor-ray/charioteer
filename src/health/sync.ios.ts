@@ -11,7 +11,7 @@ import type { HealthKind, NewHealthSample } from '@/data/types';
 import { isoDay } from '@/domain/dates';
 import { dailyStatisticsAnchor, dailyStatisticsEnd } from '@/health/dayBuckets';
 import { shownError } from '@/domain/errors';
-import { APPLE_HEALTH_READ_ERROR } from '@/domain/healthUpload';
+import { APPLE_HEALTH_READ_ERROR, HEALTH_UPLOAD_DAYS, shiftIsoDay } from '@/domain/healthUpload';
 import { parseBodyFatPct, parseLeanMassKg } from '@/domain/nutrition';
 import { dedupeWorkouts, parseWorkoutActivityType, workoutBucket, workoutTypeKind, workoutTypeMinutes, type WorkoutActivitySlice, type WorkoutSourceMinute, type WorkoutSpan } from '@/domain/fitnessSnapshot';
 import { saveWorkoutSources } from '@/health/workoutSources';
@@ -45,6 +45,32 @@ function workoutSourceName(source: { name?: string; bundleIdentifier?: string } 
 
 function add(map: Map<string, number>, day: string, amount: number) {
   map.set(day, (map.get(day) ?? 0) + amount);
+}
+
+async function cumulativeByDay(
+  type:
+    | 'HKQuantityTypeIdentifierDistanceWalkingRunning'
+    | 'HKQuantityTypeIdentifierDistanceCycling'
+    | 'HKQuantityTypeIdentifierAppleExerciseTime'
+    | 'HKQuantityTypeIdentifierActiveEnergyBurned',
+  unit: 'm' | 'min' | 'kcal',
+  anchor: Date,
+  start: Date,
+  end: Date,
+): Promise<Map<string, number>> {
+  const rows = await queryStatisticsCollectionForQuantity(
+    type,
+    ['cumulativeSum'],
+    dailyStatisticsAnchor(anchor),
+    { day: 1 },
+    { filter: { date: { startDate: start, endDate: dailyStatisticsEnd(end) } }, unit },
+  );
+  const days = new Map<string, number>();
+  for (const row of rows) {
+    if (!row.startDate || row.sumQuantity == null || !(row.sumQuantity.quantity > 0)) continue;
+    add(days, isoDay(row.startDate), row.sumQuantity.quantity);
+  }
+  return days;
 }
 
 function rows(kind: HealthKind, unit: string, values: Map<string, number>, round: (value: number) => number): NewHealthSample[] {
@@ -132,11 +158,12 @@ function minutes(quantity: number, unit: string): number {
 
 /**
  * Steps, resting heart rate, and heart rate variability cover the last 365 days.
- * Sleep, weight, workouts, VO2 max, walking heart rate, and heart rate recovery
- * cover 365 days while that kind has no stored rows, then the last 14 days.
- * Active energy keeps a recent daily average, because a year of empty
- * days would pull that average down. Food and water are written separately
- * when a meal is saved.
+ * Sleep, weight, workouts, VO2 max, walking heart rate, heart rate recovery,
+ * walking and running distance, cycling distance, exercise minutes, and
+ * active energy cover 365 days while that kind has no stored rows, then the
+ * last 14 days. Active energy also keeps a recent daily average from the
+ * days that have a total. Food and water are written separately when a meal
+ * is saved.
  */
 export async function syncAppleHealth(
   overrides: WorkoutBucketMap = {},
@@ -385,26 +412,38 @@ export async function syncAppleHealth(
       // Heart rate recovery is absent on some watches.
     }
 
-    let activeEnergyKcal: number | null = null;
-    try {
-      const energy = await queryStatisticsCollectionForQuantity(
-        'HKQuantityTypeIdentifierActiveEnergyBurned',
-        ['cumulativeSum'],
-        recentStart,
-        { day: 1 },
-        { filter: recentFilter, unit: 'kcal' },
-      );
-      const days: number[] = [];
-      for (const row of energy) {
-        if (row.sumQuantity == null) continue;
-        days.push(row.sumQuantity.quantity);
+    const dailyTotals: {
+      kind: HealthKind;
+      type: Parameters<typeof cumulativeByDay>[0];
+      unit: 'm' | 'min' | 'kcal';
+    }[] = [
+      { kind: 'distance_walk_run_m', type: 'HKQuantityTypeIdentifierDistanceWalkingRunning', unit: 'm' },
+      { kind: 'distance_cycle_m', type: 'HKQuantityTypeIdentifierDistanceCycling', unit: 'm' },
+      { kind: 'exercise_minutes', type: 'HKQuantityTypeIdentifierAppleExerciseTime', unit: 'min' },
+      { kind: 'active_energy', type: 'HKQuantityTypeIdentifierActiveEnergyBurned', unit: 'kcal' },
+    ];
+    let energyDays: Map<string, number> | null = null;
+    for (const item of dailyTotals) {
+      try {
+        const start = healthQueryUsesHistory(item.kind, fullWindowKinds) ? historyStart : recentStart;
+        const days = await cumulativeByDay(item.type, item.unit, end, start, end);
+        samples.push(...rows(item.kind, item.unit, days, Math.round));
+        if (item.kind === 'active_energy') energyDays = days;
+      } catch {
+        // That total stays empty until Health returns one.
       }
-      if (days.length) {
-        const average = Math.round(days.reduce((sum, value) => sum + value, 0) / days.length);
+    }
+    let activeEnergyKcal: number | null = null;
+    if (energyDays) {
+      const today = isoDay(end);
+      const earliest = shiftIsoDay(today, 1 - HEALTH_UPLOAD_DAYS);
+      const recent = [...energyDays.entries()]
+        .filter(([day, value]) => day >= earliest && day <= today && value > 0)
+        .map(([, value]) => value);
+      if (recent.length) {
+        const average = Math.round(recent.reduce((sum, value) => sum + value, 0) / recent.length);
         activeEnergyKcal = average >= 0 && average <= 2500 ? average : null;
       }
-    } catch {
-      activeEnergyKcal = null;
     }
 
     return { ok: true, samples, activeEnergyKcal, composition };

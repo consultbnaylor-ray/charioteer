@@ -18,6 +18,7 @@
       },
       "entitlements": {
         "com.apple.developer.healthkit": true,
+        "com.apple.developer.healthkit.background-delivery": true,
         "aps-environment": "production"
       },
       "infoPlist": {
@@ -114,7 +115,7 @@
         {
           "NSHealthShareUsageDescription": "IronFire reads steps, sleep, heart rate, resting heart rate, heart rate variability, cardio fitness, walking heart rate, heart rate recovery, workouts, walking, cycling and swimming distance, plus weight, height, body fat, lean body mass, active energy, and exercise minutes. Daily totals are saved to your IronFire account. During a walk, run, or cycle you start, the latest heart rate from Apple Health can be shown on that screen. A workout route is read only when you open it, and that path is not saved to your account. Summaries are used by the AI coach only if you turn on health data for Thumos. It is not used for ads.",
           "NSHealthUpdateUsageDescription": "IronFire writes the food and water you log to Apple Health: dietary energy, protein, carbohydrate, sugar, fibre, fat, sodium and water. It does not write steps, sleep, heart rate, workouts, or weight.",
-          "background": false
+          "background": true
         }
       ],
       "react-native-maps",

@@ -60,7 +60,7 @@ import {
   moderateChartGuide,
   movementPeriod,
   restingChartGuide,
-  stepGoalInPeriod,
+  chartStepGoal,
   stepsChartGuide,
   vigorousChartGuide,
   activeEnergyChartGuide,
@@ -169,6 +169,7 @@ export function DailyActivityCharts({
   goal = null,
   exercisePermissionMissing = false,
   garminConnected = false,
+  appleDistance = [],
   onSelectDay,
 }: {
   endDay: string;
@@ -197,6 +198,8 @@ export function DailyActivityCharts({
   goal?: NutritionGoal | null;
   exercisePermissionMissing?: boolean;
   garminConnected?: boolean;
+  /** Stored Apple walking, running, and cycling metres. */
+  appleDistance?: readonly AppleDayValue[];
   /** Choosing a chart point opens that day. */
   onSelectDay?: (day: string) => void;
 }) {
@@ -218,7 +221,10 @@ export function DailyActivityCharts({
     () => (consent ? calorieSeries(trendEnd, trendDays, activeKcal, dailies) : []),
     [consent, trendEnd, trendDays, activeKcal, dailies],
   );
-  const trendDistance = useMemo(() => distanceSeries(trendEnd, trendDays, dailies), [trendEnd, trendDays, dailies]);
+  const trendDistance = useMemo(
+    () => distanceSeries(trendEnd, trendDays, dailies, appleDistance),
+    [trendEnd, trendDays, dailies, appleDistance],
+  );
   const trendModerate = useMemo(
     () => (consent ? garminMinuteSeries(trendEnd, trendDays, dailies, 'moderate') : []),
     [consent, trendEnd, trendDays, dailies],
@@ -368,7 +374,7 @@ export function DailyActivityCharts({
           garminNote={[chartSourceCaption(trendSteps), trendSteps.at(-1)?.label === NO_STEPS_YET_TODAY ? NO_STEPS_YET_TODAY : null].filter((line): line is string => line != null).join('\n') || null}
           guide={stepsChartGuide(
             period,
-            stepGoalInPeriod(dailies, trendEnd, period),
+            chartStepGoal(trendSteps, dailies, trendEnd, period),
             age,
             stepStats.average == null ? null : Math.round(stepStats.average),
             chartContext(age, sex, goal, stepStats.days || trendDays, trendEnd),
@@ -474,6 +480,9 @@ export const MovementCharts = memo(function MovementCharts({
   pulseOx,
   hrv,
   appleHrvSdnn = [],
+  appleDistance = [],
+  appleExercise = [],
+  appleActiveKcal = [],
   userMetrics = [],
   bloodPressure = [],
   bodyComp = [],
@@ -505,6 +514,12 @@ export const MovementCharts = memo(function MovementCharts({
   pulseOx: readonly GarminPulseOx[];
   hrv: readonly GarminHrvSummary[];
   appleHrvSdnn?: readonly AppleDayValue[];
+  /** Stored Apple walking, running, and cycling metres. */
+  appleDistance?: readonly AppleDayValue[];
+  /** Stored Apple exercise minutes. */
+  appleExercise?: readonly AppleDayValue[];
+  /** Stored Apple active energy, kilocalories. */
+  appleActiveKcal?: readonly AppleDayValue[];
   userMetrics?: readonly GarminUserMetric[];
   bloodPressure?: GarminChartInput['bloodPressure'];
   bodyComp?: GarminChartInput['bodyComp'];
@@ -543,7 +558,11 @@ export const MovementCharts = memo(function MovementCharts({
   const chartWindow = movementPeriod(span, sharedPeriod);
   const [selected, setSelected] = useState<string | null>(null);
   const stepPoints = stepsSeries(endDay, chartWindow.days, steps, dailies);
-  const distance = distanceSeries(endDay, chartWindow.days, dailies);
+  const distance = distanceSeries(endDay, chartWindow.days, dailies, appleDistance);
+  const exercisePoints = exerciseSeries(endDay, chartWindow.days, appleExercise, dailies);
+  const caloriePoints = calorieSeries(endDay, chartWindow.days, appleActiveKcal, dailies);
+  const exerciseStats = activityFullDayStats(exercisePoints, endDay);
+  const calorieStats = activityFullDayStats(caloriePoints, endDay);
   const floors = floorsSeries(endDay, chartWindow.days, dailies);
   const resting = restingSeries(endDay, chartWindow.days, restingHeart, dailies);
   const intensity = showIntensity ? intensitySeries(endDay, chartWindow.period, dailies) : [];
@@ -679,7 +698,7 @@ export const MovementCharts = memo(function MovementCharts({
           garminNote={[chartSourceCaption(stepPoints), stepPoints.at(-1)?.label === NO_STEPS_YET_TODAY ? NO_STEPS_YET_TODAY : null].filter((line): line is string => line != null).join('\n') || null}
           guide={stepsChartGuide(
             chartWindow.period,
-            stepGoalInPeriod(dailies, endDay, chartWindow.period),
+            chartStepGoal(stepPoints, dailies, endDay, chartWindow.period),
             age,
             dailyAverage(stepPoints, londonToday()),
             minuteCtx,
@@ -702,6 +721,34 @@ export const MovementCharts = memo(function MovementCharts({
           garminNote={seriesHasValue(distance) ? chartSourceCaption(distance) : null}
           guide={seriesHasValue(distance) ? distanceChartGuide(chartWindow.period, distance, minuteCtx, londonToday()) : null}
           lead={seriesHasValue(distance) ? null : 'No distance yet.'}
+          onSelect={setSelected}
+        />
+      ) : null}
+      {showHealthStats && seriesHasValue(exercisePoints) ? (
+        <ActivityBars
+          framed={framed}
+          title="Exercise minutes"
+          points={exercisePoints}
+          span={chartWindow.days}
+          unit="min"
+          selected={selected}
+          source="both"
+          garminNote={exerciseChartCaption(exercisePoints)}
+          guide={exerciseChartGuide(chartWindow.period, minuteCtx, exerciseStats.sum)}
+          onSelect={setSelected}
+        />
+      ) : null}
+      {showHealthStats && seriesHasValue(caloriePoints) ? (
+        <ActivityBars
+          framed={framed}
+          title="Active calories"
+          points={caloriePoints}
+          span={chartWindow.days}
+          unit="kcal"
+          selected={selected}
+          source="both"
+          garminNote={chartSourceCaption(caloriePoints)}
+          guide={activeEnergyChartGuide(minuteCtx, calorieStats.average)}
           onSelect={setSelected}
         />
       ) : null}

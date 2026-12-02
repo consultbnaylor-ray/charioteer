@@ -50,8 +50,8 @@ describe('purpose strings stay on the approved text', () => {
     const app = readFileSync('app.json', 'utf8');
     expect(app).toContain(APPLE_HEALTH_SHARE);
     expect(app.match(/NSHealthShareUsageDescription/g)).toHaveLength(2);
-    expect(app).not.toContain('com.apple.developer.healthkit.background-delivery');
-    expect(app).toContain('"background": false');
+    expect(app).toContain('com.apple.developer.healthkit.background-delivery');
+    expect(app).toContain('"background": true');
     const heart = readFileSync('src/health/liveReading.ios.ts', 'utf8');
     expect(heart).toContain('queryQuantitySamplesWithAnchor');
     expect(heart).toContain('subscribeToChanges');

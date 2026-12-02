@@ -26,6 +26,10 @@ export type HealthKind =
   | 'conditioning_minutes'
   | 'other_minutes'
   | 'session_heart_rate'
+  | 'distance_walk_run_m'
+  | 'distance_cycle_m'
+  | 'exercise_minutes'
+  | 'active_energy'
   | `workout_type_${number}`;
 
 export type ResourceCategory = 'quit_lit' | 'groups' | 'helplines' | 'health';

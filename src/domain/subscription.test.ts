@@ -321,7 +321,11 @@ describe('subscription paywall', () => {
     };
     expect(app.expo.plugins).toContain('expo-iap');
     expect(app.expo.plugins.some((entry) => Array.isArray(entry) && entry[0] === 'expo-iap')).toBe(false);
-    expect(Object.keys(app.expo.ios.entitlements).sort()).toEqual(['aps-environment', 'com.apple.developer.healthkit']);
+    expect(Object.keys(app.expo.ios.entitlements).sort()).toEqual([
+      'aps-environment',
+      'com.apple.developer.healthkit',
+      'com.apple.developer.healthkit.background-delivery',
+    ]);
     expect(app.expo.ios.entitlements['com.apple.developer.in-app-payments']).toBeUndefined();
     expect(Object.keys(app.expo.ios.infoPlist).sort()).toEqual([
       'CFBundleDisplayName',
