@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSnapshot } from '@/data';
+import { subscriptionShellLocked } from '@/domain/paywallGate';
 import { useEntitlement } from '@/ui/useEntitlement';
 import { incomingRequestCount, peopleTabAccessibilityLabel, peopleTabBadgeCount, requestBadgeText } from '@/domain/connections';
 import { messageUnreadTotal } from '@/domain/liveChat';
@@ -39,7 +40,11 @@ export default function MainLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const snap = useSnapshot();
   const entitlement = useEntitlement();
-  const subscriptionLocked = entitlement.enabled && !entitlement.loading && !entitlement.entitled;
+  const subscriptionLocked = subscriptionShellLocked({
+    enabled: entitlement.enabled,
+    loading: entitlement.loading,
+    entitled: entitlement.entitled,
+  });
   const meId = snap.profile?.id;
   const { marks: readMarks, ready: readsReady } = useChatRead(meId);
   const requestCount = meId ? incomingRequestCount(snap.connections, meId) : 0;

@@ -14,6 +14,7 @@ import {
 } from '@/domain/aiCredits';
 import { FETCH_TIMEOUT_MS } from '@/domain/retryFetch';
 import { londonDayKey, londonMonthStart, type UsageKind } from '@/domain/tierLimits';
+import { PAYWALL_CHANGE_HREF } from '@/domain/paywallGate';
 import { useEntitlement } from '@/ui/useEntitlement';
 import { Button, T } from '@/ui/ui';
 
@@ -77,7 +78,7 @@ export function AiCreditLine({ kind }: { kind?: UsageKind }) {
       {upgrade ? (
         <Button
           label={upgrade}
-          onPress={() => router.push('/paywall' as never)}
+          onPress={() => router.push(PAYWALL_CHANGE_HREF as never)}
         />
       ) : null}
     </View>

@@ -46,15 +46,15 @@ describe('Subscription section', () => {
 
   it('opens the paywall from the screen whatever the subscription state, and keeps one entry on You', () => {
     const screen = readFileSync('src/app/(main)/subscription.tsx', 'utf8');
-    expect(screen).toContain("router.push('/paywall'");
+    expect(screen).toContain('PAYWALL_CHANGE_HREF');
     expect(screen).not.toMatch(/subscribed \?/);
     expect(screen).toContain('restoreSubscription(');
     expect(readFileSync('src/app/paywall.tsx', 'utf8')).toContain('restoreSubscription(');
     const profile = readFileSync('src/app/(main)/profile.tsx', 'utf8');
     expect(profile.match(/router\.push\('\/subscription'/g)).toHaveLength(1);
     expect(profile).not.toContain('Change plan');
-    // A subscribed person on /paywall is not bounced home by the root redirect.
-    expect(readFileSync('src/app/_layout.tsx', 'utf8')).not.toMatch(/pathname === '\/paywall'/);
+    // Plans opened on purpose (?change=1) stay. The root gate reads that param.
+    expect(readFileSync('src/app/_layout.tsx', 'utf8')).toContain('paywallChangeRequested');
     expect(routeAllowedWithoutSubscription('/paywall')).toBe(true);
   });
 });

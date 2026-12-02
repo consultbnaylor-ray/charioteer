@@ -1,10 +1,11 @@
 import * as Linking from 'expo-linking';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
 import { useRepository, useSnapshot } from '@/data';
 import { shownError } from '@/domain/errors';
+import { paywallChangeRequested, paywallShowsNotNow } from '@/domain/paywallGate';
 import { PRIVACY_POLICY_URL } from '@/domain/privacyPolicy';
 import {
   MONTHLY_DISPLAY_NAME,
@@ -37,7 +38,7 @@ import {
 import { TIER_LIMITS } from '@/domain/tierLimits';
 import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
 import { restoreSubscription } from '@/ui/restorePurchases';
-import { rememberEntitlement } from '@/ui/useEntitlement';
+import { rememberEntitlement, useEntitlement } from '@/ui/useEntitlement';
 import { useAppTheme } from '@/ui/theme';
 import { Button, Card, ErrorNote, Field, Screen, T } from '@/ui/ui';
 
@@ -159,6 +160,8 @@ export default function PaywallScreen() {
   const repo = useRepository();
   const snap = useSnapshot();
   const router = useRouter();
+  const params = useLocalSearchParams<{ change?: string | string[] }>();
+  const entitlement = useEntitlement();
   const theme = useAppTheme();
   const [phase, setPhase] = useState<Phase>(Platform.OS === 'ios' && paywallEnabled() ? 'loading' : 'unavailable');
   const [plans, setPlans] = useState<StorePlan[]>([]);
@@ -305,6 +308,15 @@ export default function PaywallScreen() {
 
   const freeTrial = selected?.paymentMode === 'free-trial';
   const selectedName = selected ? planName(selected.id) : null;
+  const canLeave = paywallShowsNotNow({
+    entitled: entitlement.entitled,
+    intentional: paywallChangeRequested(params.change),
+  });
+
+  function leavePaywall() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/home');
+  }
 
   return (
     <Screen eyebrow="Subscription" title="IronFire" intro="Pick a plan. Every plan has the full app; they differ in how much the AI coach can do each day.">
@@ -370,6 +382,7 @@ export default function PaywallScreen() {
           disabled={Platform.OS !== 'ios' || phase === 'purchasing' || phase === 'restoring'}
           onPress={() => void restore()}
         />
+        {canLeave ? <Button label="Not now" tone="quiet" onPress={leavePaywall} /> : null}
         <View style={{ gap: 8, alignSelf: 'stretch' }}>
           <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(TERMS_URL)}>
             <T style={{ textDecorationLine: 'underline' }}>Terms of Use</T>

@@ -168,7 +168,7 @@ describe('a person who used their own credits', () => {
 
   it('the limit card opens the plans screen and can always be closed', () => {
     const card = readFileSync('src/ui/AiLimitCard.tsx', 'utf8');
-    expect(card).toContain("router.push('/paywall' as never)");
+    expect(card).toContain('PAYWALL_CHANGE_HREF');
     expect(card).toContain('label="Close"');
     expect(card).not.toContain('paywallEnabled');
   });

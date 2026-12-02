@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 
 import { aiLimitButtonLabel } from '@/domain/aiCredits';
+import { PAYWALL_CHANGE_HREF } from '@/domain/paywallGate';
 import type { AiGateNotice } from '@/domain/aiGate';
 import { useEntitlement } from '@/ui/useEntitlement';
 import { Button, Card, T } from '@/ui/ui';
@@ -26,7 +27,7 @@ export function AiLimitCard({ notice, onClose }: { notice: AiGateNotice; onClose
           label={label}
           onPress={() => {
             onClose?.();
-            router.push('/paywall' as never);
+            router.push(PAYWALL_CHANGE_HREF as never);
           }}
         />
       ) : null}

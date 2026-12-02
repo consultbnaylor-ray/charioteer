@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { Oswald_700Bold } from '@expo-google-fonts/oswald';
 import { Barlow_400Regular, Barlow_400Regular_Italic, Barlow_600SemiBold } from '@expo-google-fonts/barlow';
 import { useFonts } from 'expo-font';
-import { Stack, usePathname, useRouter } from 'expo-router';
+import { Stack, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
 import * as SplashScreen from 'expo-splash-screen';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -23,7 +23,7 @@ import { useChatRead } from '@/ui/chatRead';
 import { CONSENT_VERSION } from '@/data/catalogue';
 import { clientAppBuild } from '@/domain/clientError';
 import { hasCurrentConsents } from '@/domain/consents';
-import { paywallRequired, routeAllowedWithoutSubscription } from '@/domain/subscription';
+import { paywallChangeRequested, paywallRedirectTarget } from '@/domain/paywallGate';
 import { useEntitlement } from '@/ui/useEntitlement';
 import { RECONNECTING_ACCOUNT } from '@/domain/accountLink';
 import { SIGN_IN_AGAIN } from '@/domain/edgeRetry';
@@ -82,6 +82,8 @@ function Chrome() {
   const repo = useRepository();
   const pathname = usePathname();
   const router = useRouter();
+  const params = useGlobalSearchParams<{ change?: string | string[] }>();
+  const changePlan = paywallChangeRequested(pathname === '/paywall' ? params.change : undefined);
   const entitlement = useEntitlement();
 
   useEffect(() => {
@@ -230,16 +232,21 @@ function Chrome() {
       if (pathname !== '/consent') router.replace('/consent');
       return;
     }
-    if (entitlement.enabled && entitlement.loading) return;
-    const subscriptionDue = paywallRequired({
+    const redirect = paywallRedirectTarget({
+      pathname,
+      changePlan,
       enabled: entitlement.enabled,
       authed,
       onboarded,
       consentDue,
       entitled: entitlement.entitled,
+      pending: entitlement.loading,
     });
-    if (subscriptionDue) {
-      if (!routeAllowedWithoutSubscription(pathname)) router.replace('/paywall');
+    // Unknown (still loading, or a lookup failed) is not "no plan". An entitlement we already
+    // have is not held here, so a comp can leave /paywall while the other lookup retries.
+    if (entitlement.loading && !entitlement.entitled) return;
+    if (redirect === '/paywall') {
+      router.replace('/paywall');
       return;
     }
     if (pathname.startsWith('/buddies')) consumeBuddySecret();
@@ -249,12 +256,17 @@ function Chrome() {
       router.replace(`/buddies?token=${encodeURIComponent(buddySecret)}` as never);
       return;
     }
-    // A subscribed person opens /paywall from the Subscription section to change plan. Purchase and
-    // restore leave that screen themselves. Do not send it home from here.
+    // /paywall without ?change=1 is the launch gate. Once the person is not paywall-due, leave it.
+    // Purchase, restore, and an intentional plan change stay on the screen themselves.
+    if (redirect === '/home') {
+      router.replace('/home');
+      return;
+    }
     if (authRoute || onboarding || pathname === '/consent' || pathname === '/') router.replace('/home');
-  }, [entitlement.enabled, entitlement.entitled, entitlement.loading, snap.ready, snap.session, snap.profile?.onboardingComplete, snap.consents, pathname, router]);
+  }, [changePlan, entitlement.enabled, entitlement.entitled, entitlement.loading, snap.ready, snap.session, snap.profile?.onboardingComplete, snap.consents, pathname, router]);
 
-  const waitingForSubscription = entitlement.enabled && Boolean(snap.session) && entitlement.loading;
+  // A known entitlement is not held on the opening screen while the other lookup finishes or retries.
+  const waitingForSubscription = Boolean(snap.session) && entitlement.loading && !entitlement.entitled;
   if (!snap.ready || waitingForSubscription) {
     return <OpeningDay background={theme.colors.bg} />;
   }

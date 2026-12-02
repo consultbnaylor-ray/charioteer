@@ -37,7 +37,7 @@ describe('AI credit nudges', () => {
   it('opens the paywall from the credit line and the limit card without waiting for the build flag', () => {
     const line = readFileSync('src/ui/AiCreditLine.tsx', 'utf8');
     const card = readFileSync('src/ui/AiLimitCard.tsx', 'utf8');
-    expect(line).toContain("router.push('/paywall' as never)");
+    expect(line).toContain('PAYWALL_CHANGE_HREF');
     expect(line).toContain('aiCreditStatusLine');
     expect(line).toContain('label="Try again"');
     expect(line).not.toContain('paywallEnabled');
@@ -49,7 +49,7 @@ describe('AI credit nudges', () => {
     expect(aiCreditStatusLine({ tier: 'standard', usage: counts, kind: 'meal', checking: false, planFailed: false, usageFailed: true, now })).toBe(AI_USAGE_UNAVAILABLE);
     expect(aiCreditStatusLine({ tier: null, usage: counts, kind: 'meal', checking: false, planFailed: false, usageFailed: false, now })).toBe(aiCreditKindLine(null, counts, 'meal', now));
     expect(aiCreditKindLine(null, counts, 'meal', now)).toContain('a plan sets this');
-    expect(card).toContain("router.push('/paywall' as never)");
+    expect(card).toContain('PAYWALL_CHANGE_HREF');
     expect(card).not.toContain('paywallEnabled');
     expect(card).not.toMatch(/Unlimited|unlimited/);
   });
