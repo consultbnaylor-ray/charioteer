@@ -71,11 +71,15 @@ export function useManualHealthRefresh(garminConnected: boolean) {
       if (snap.profile?.consentHealth) {
         const apple = await refreshAppleHealth(repo, { authorize: false });
         if (!apple.ok) {
-          setError(apple.message || REFRESH_FAILED);
-          setAppleReason(apple.reason ?? null);
+          if (apple.quiet || apple.readFailure) {
+            setAppleReason(null);
+          } else {
+            setError(apple.message || REFRESH_FAILED);
+            setAppleReason(apple.reason ?? null);
+          }
         } else {
           setAppleCheckedAt(apple.syncedAt);
-          setAppleReason(null);
+          setAppleReason(apple.detail ?? null);
           setAppleSucceeded((count) => count + 1);
         }
       }

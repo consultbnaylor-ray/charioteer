@@ -364,7 +364,7 @@ describe('daily activity', () => {
     const stepsRead = sync.slice(sync.indexOf('HKQuantityTypeIdentifierStepCount'), sync.indexOf("rows('steps'"));
     expect(stepsRead).toContain('dailyStatisticsAnchor(end)');
     expect(stepsRead).toContain('dailyStatisticsEnd(end)');
-    expect(stepsRead).toContain("['cumulativeSum'],\n      dailyStatisticsAnchor(end),");
+    expect(stepsRead).toMatch(/\['cumulativeSum'\],\s*dailyStatisticsAnchor\(end\),/);
     expect(readFileSync('src/health/dailyActivity.ios.ts', 'utf8')).toContain('dailyStatisticsAnchor(end)');
     const buildNumber = JSON.parse(readFileSync('app.json', 'utf8')).expo.ios.buildNumber as string;
     expect(buildNumber).toMatch(/^\d+$/);

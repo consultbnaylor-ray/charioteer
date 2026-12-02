@@ -1,4 +1,5 @@
 import type { NewHealthSample } from '@/data/types';
+import type { HealthReadFailure } from '@/domain/healthUpload';
 import type { WorkoutBucketMap } from '@/domain/nutrition';
 import type { AppleHealthBody, AppleHealthComposition } from '@/health/connection';
 
@@ -8,8 +9,13 @@ export type HealthSyncResult =
     samples: NewHealthSample[];
     activeEnergyKcal: number | null;
     composition?: AppleHealthComposition[];
+    failedKinds?: HealthReadFailure[];
+    /** How many HealthKit kinds were attempted. Compared with failedKinds. */
+    attempted?: number;
+    /** The phone is locked. Nothing was read, and the card stays as it was. */
+    quiet?: boolean;
   }
-  | { ok: false; message: string };
+  | { ok: false; message: string; cause?: unknown };
 
 export type AppleHealthBodyRead =
   | { ok: true; body: AppleHealthBody }

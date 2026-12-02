@@ -7,10 +7,12 @@ import {
   APPLE_HEALTH_READ_ERROR,
   APPLE_HEALTH_REFRESH_ERROR,
   HealthUploadError,
+  appleHealthReadFace,
   healthRefreshLogLine,
   healthRowsToUpload,
   healthUploadFailureReason,
   inHealthUploadWindow,
+  isProtectedHealthDataError,
 } from '@/domain/healthUpload';
 import { APPLE_HEALTH_UNAVAILABLE, isHealthAccessDenied } from '@/health/connection';
 import { loadHealthBackfillMarkers, saveHealthBackfillMarkers } from '@/health/healthBackfillStore';
@@ -31,8 +33,48 @@ export type HealthCatchUp = {
 type HealthSink = Pick<Repository, 'saveHealth' | 'saveBodyComposition' | 'setNutritionSettings' | 'getSnapshot' | 'logClientError' | 'subscribe'>;
 
 export type HealthRefresh =
-  | { ok: true; syncedAt: string }
-  | { ok: false; message: string; reason?: string; savedKinds?: string[] };
+  | { ok: true; syncedAt: string; detail?: string | null }
+  | { ok: false; message: string; reason?: string; savedKinds?: string[]; readFailure?: boolean; quiet?: boolean };
+
+export type HealthRefreshNotice = {
+  generation: number;
+  /** A finished read that saved. The card drops its red error. */
+  cleared: boolean;
+  error: string | null;
+  detail: string | null;
+  syncedAt: string | null;
+  /** Locked phone. The card is left as it was. */
+  quiet: boolean;
+};
+
+const QUIET_NOTICE: HealthRefreshNotice = {
+  generation: 0,
+  cleared: false,
+  error: null,
+  detail: null,
+  syncedAt: null,
+  quiet: true,
+};
+
+let refreshNotice: HealthRefreshNotice = QUIET_NOTICE;
+const refreshListeners = new Set<() => void>();
+
+export function healthRefreshNotice(): HealthRefreshNotice {
+  return refreshNotice;
+}
+
+/** Catch-up, the manual button, and background delivery all publish here. */
+export function subscribeHealthRefresh(listener: () => void): () => void {
+  refreshListeners.add(listener);
+  return () => {
+    refreshListeners.delete(listener);
+  };
+}
+
+function publishHealthRefresh(next: Omit<HealthRefreshNotice, 'generation'>): void {
+  refreshNotice = { ...next, generation: refreshNotice.generation + 1 };
+  for (const listener of refreshListeners) listener();
+}
 
 type HealthReads = 'requested' | 'current' | 'unavailable' | 'web';
 
@@ -133,8 +175,23 @@ async function reportHealthRefresh(repo: HealthSink, step: 'read' | 'upload', er
  * Read Apple Health, then upload. The two failures stay separate.
  * The first import sends the whole read. Later imports send new or changed rows from the last 14 days.
  * A kind with no stored rows sends the full year, once, until permission changes.
+ * Catch-up, the manual button, and background delivery share one in-flight read.
  */
-export async function refreshAppleHealth(
+let refreshInFlight: Promise<HealthRefresh> | null = null;
+
+export function refreshAppleHealth(
+  repo: HealthSink,
+  options?: { authorize?: boolean; permissionChanged?: boolean },
+): Promise<HealthRefresh> {
+  if (refreshInFlight) return refreshInFlight;
+  const run = performAppleHealthRefresh(repo, options).finally(() => {
+    if (refreshInFlight === run) refreshInFlight = null;
+  });
+  refreshInFlight = run;
+  return run;
+}
+
+async function performAppleHealthRefresh(
   repo: HealthSink,
   options?: { authorize?: boolean; permissionChanged?: boolean },
 ): Promise<HealthRefresh> {
@@ -157,15 +214,36 @@ export async function refreshAppleHealth(
       fullWindowKinds,
     });
   } catch (error) {
+    if (isProtectedHealthDataError(error)) {
+      await reportHealthRefresh(repo, 'read', [{ kind: 'health', error }]);
+      return { ok: false, message: '', quiet: true, readFailure: true };
+    }
     await reportHealthRefresh(repo, 'read', error);
-    return { ok: false, message: APPLE_HEALTH_READ_ERROR };
+    publishHealthRefresh({ cleared: false, error: APPLE_HEALTH_READ_ERROR, detail: null, syncedAt: null, quiet: false });
+    return { ok: false, message: APPLE_HEALTH_READ_ERROR, readFailure: true };
   }
   if (!result.ok) {
     if (isHealthAccessDenied(result.message) || result.message === APPLE_HEALTH_UNAVAILABLE) {
       return { ok: false, message: result.message };
     }
-    await reportHealthRefresh(repo, 'read', result.message);
-    return { ok: false, message: APPLE_HEALTH_READ_ERROR };
+    if (isProtectedHealthDataError(result.cause)) {
+      await reportHealthRefresh(repo, 'read', [{ kind: 'health', error: result.cause }]);
+      return { ok: false, message: '', quiet: true, readFailure: true };
+    }
+    await reportHealthRefresh(repo, 'read', result.cause ?? result.message);
+    publishHealthRefresh({ cleared: false, error: APPLE_HEALTH_READ_ERROR, detail: null, syncedAt: null, quiet: false });
+    return { ok: false, message: APPLE_HEALTH_READ_ERROR, readFailure: true };
+  }
+  if (result.quiet) {
+    return { ok: false, message: '', quiet: true, readFailure: true };
+  }
+  const readFailures = result.failedKinds ?? [];
+  const face = appleHealthReadFace(readFailures, result.attempted ?? readFailures.length);
+  if (readFailures.length) await reportHealthRefresh(repo, 'read', readFailures);
+  if (face.quiet) return { ok: false, message: '', quiet: true, readFailure: true };
+  if (face.error) {
+    publishHealthRefresh({ cleared: false, error: face.error, detail: null, syncedAt: null, quiet: false });
+    return { ok: false, message: face.error, readFailure: true };
   }
   try {
     const samples = healthRowsToUpload(result.samples, {
@@ -193,11 +271,15 @@ export async function refreshAppleHealth(
     }
     const syncedAt = new Date().toISOString();
     await saveLastSynced(syncedAt);
+    const missed = new Set(readFailures.map((failure) => failure.kind));
+    const markedWindow = fullWindowKinds.filter((kind) => !missed.has(kind));
     await saveHealthBackfillMarkers({
       ...markers,
-      ...healthBackfillMarkersToStore({ attempted: fullWindowKinds, readSetKey }),
+      ...healthBackfillMarkersToStore({ attempted: markedWindow, readSetKey }),
     });
-    return { ok: true, syncedAt };
+    clearHealthUploadFailure();
+    publishHealthRefresh({ cleared: true, error: null, detail: face.detail, syncedAt, quiet: false });
+    return { ok: true, syncedAt, detail: face.detail };
   } catch (error) {
     if (repo.getSnapshot().profile == null) return { ok: false, message: '' };
     await reportHealthRefresh(repo, 'upload', error);
@@ -212,14 +294,18 @@ export async function refreshAppleHealth(
       };
       for (const kind of failedKinds) delete nextMarkers[kind];
       await saveHealthBackfillMarkers(nextMarkers);
+      const reason = healthUploadFailureReason(error);
+      publishHealthRefresh({ cleared: false, error: APPLE_HEALTH_REFRESH_ERROR, detail: reason, syncedAt: null, quiet: false });
       return {
         ok: false,
         message: APPLE_HEALTH_REFRESH_ERROR,
-        reason: healthUploadFailureReason(error),
+        reason,
         savedKinds: error.savedKinds,
       };
     }
-    return { ok: false, message: shownError(error, APPLE_HEALTH_REFRESH_ERROR) };
+    const message = shownError(error, APPLE_HEALTH_REFRESH_ERROR);
+    publishHealthRefresh({ cleared: false, error: message, detail: null, syncedAt: null, quiet: false });
+    return { ok: false, message };
   }
 }
 
@@ -246,9 +332,9 @@ async function runCatchUp(repo: HealthSink, deps: CatchUpDeps): Promise<HealthCa
   const refreshed = await deps.refresh(repo, { authorize: false, permissionChanged: status === 'requested' });
   if (!refreshed.ok) {
     if (!refreshed.message) return { status, imported: false, syncedAt: null, error: null, reason: null };
-    holdHealthUploadFailure(refreshed.message, refreshed.reason ?? null);
+    if (!refreshed.readFailure) holdHealthUploadFailure(refreshed.message, refreshed.reason ?? null);
     return { status, imported: false, syncedAt: null, error: refreshed.message, reason: refreshed.reason ?? null };
   }
   clearHealthUploadFailure();
-  return { status, imported: true, syncedAt: refreshed.syncedAt, error: null, reason: null };
+  return { status, imported: true, syncedAt: refreshed.syncedAt, error: null, reason: refreshed.detail ?? null };
 }

@@ -10,6 +10,12 @@ export const HEALTH_UPLOAD_CHUNK = 300;
 
 export const APPLE_HEALTH_READ_ERROR = "Apple Health couldn't be read";
 
+/** One calm line in Apple Health details when some kinds were read and some were not. */
+export const APPLE_HEALTH_PARTIAL_NOTE = 'Some readings were unavailable just now.';
+
+/** A HealthKit query that threw. The value stays on the error object and out of the log. */
+export type HealthReadFailure = { kind: string; error: unknown };
+
 export type HealthUploadRow = Pick<NewHealthSample, 'kind' | 'value' | 'unit' | 'recordedOn' | 'source'>;
 
 export function shiftIsoDay(day: string, delta: number): string {
@@ -186,8 +192,69 @@ function uploadFailureStep(error: unknown): string | null {
   return reason || 'error';
 }
 
-/** `read: timeout`, `upload: offline`, or `upload: 23514 health_samples_kind_check <kind>`. The Health values stay out of the log. */
+function readNumericCode(error: unknown, depth = 0): string {
+  if (!error || typeof error !== 'object' || depth > 2) return '';
+  const record = error as Record<string, unknown>;
+  for (const key of ['code', 'errorCode'] as const) {
+    const value = record[key];
+    if (typeof value === 'number' && Number.isInteger(value) && value > 0 && value < 10000) return String(value);
+    if (typeof value === 'string' && /^\d{1,4}$/.test(value.trim())) return value.trim();
+  }
+  for (const key of ['nativeError', 'userInfo'] as const) {
+    const nested = readNumericCode(record[key], depth + 1);
+    if (nested) return nested;
+  }
+  return '';
+}
+
+/** HealthKit's numeric code only. A step count or a coordinate in the message stays out. */
+export function hkErrorCode(error: unknown): string {
+  const direct = readNumericCode(error);
+  if (direct) return direct;
+  const message = errorMessage(error);
+  const labeled = message.match(/\b(?:HKErrorDomain|com\.apple\.healthkit)\s+error\s+(\d{1,4})\b/i)
+    ?? message.match(/\bcode\s*[=:]\s*(\d{1,4})\b/i);
+  if (labeled?.[1]) return labeled[1];
+  if (/protected health data is inaccessible|protected data (?:is )?unavailable/i.test(message)) return '6';
+  return 'error';
+}
+
+/**
+ * Phone locked. HealthKit error 6, or the protected-data message when the bridge omits the code.
+ * The next open or foreground tries again. It is not a red error.
+ */
+export function isProtectedHealthDataError(error: unknown): boolean {
+  return hkErrorCode(error) === '6';
+}
+
+/**
+ * Red box only when every attempted kind failed for a reason other than a locked phone.
+ * A mix shows the details line. A locked phone is quiet.
+ */
+export function appleHealthReadFace(
+  failures: readonly HealthReadFailure[],
+  attempted: number,
+): { error: string | null; detail: string | null; quiet: boolean } {
+  if (failures.length === 0) return { error: null, detail: null, quiet: false };
+  const noisy = failures.filter((failure) => !isProtectedHealthDataError(failure.error));
+  const everyFailed = attempted > 0 && failures.length >= attempted;
+  if (noisy.length === 0) return { error: null, detail: null, quiet: everyFailed };
+  if (everyFailed) return { error: APPLE_HEALTH_READ_ERROR, detail: null, quiet: false };
+  return { error: null, detail: APPLE_HEALTH_PARTIAL_NOTE, quiet: false };
+}
+
+function isReadFailureList(error: unknown): error is HealthReadFailure[] {
+  return Array.isArray(error)
+    && error.length > 0
+    && error.every((item) => Boolean(item) && typeof item === 'object' && typeof (item as HealthReadFailure).kind === 'string' && 'error' in (item as HealthReadFailure));
+}
+
+/** `read: steps 6`, `read: timeout`, `upload: offline`, or `upload: 23514 health_samples_kind_check <kind>`. The Health values stay out of the log. */
 export function healthRefreshLogLine(step: 'read' | 'upload', error: unknown): string {
+  if (step === 'read' && isReadFailureList(error)) {
+    const parts = error.map((failure) => `${safeKind(failure.kind)} ${hkErrorCode(failure.error)}`);
+    return `read: ${parts.join('; ')}`;
+  }
   const partial = uploadFailureStep(error);
   if (partial) return `${step}: ${partial}`;
   let type = 'error';
