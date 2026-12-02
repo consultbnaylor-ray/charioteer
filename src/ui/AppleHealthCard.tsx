@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { SIGN_IN_FIRST } from '@/domain/errors';
+import { REFRESH_APPLE } from '@/domain/healthRefresh';
 import {
   APPLE_HEALTH_DETAILS,
   APPLE_HEALTH_INTRO,
@@ -105,6 +106,16 @@ export function AppleHealthCard({
           <T style={{ fontFamily: theme.font.bodyStrong }}>{line}</T>
         </Pressable>
       </View>
+      {ios && consent ? (
+        <Button
+          label={REFRESH_APPLE}
+          tone="primary"
+          pending={refreshing}
+          disabled={refreshing}
+          pendingLabel="Refreshing…"
+          onPress={onRefresh}
+        />
+      ) : null}
       {gaps.length ? (
         <ExpandableRow
           label={HEALTH_MISSING_DETAIL}

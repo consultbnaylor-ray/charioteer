@@ -26,7 +26,7 @@ import {
   type AppleHealthTurnOn,
 } from '@/health/connection';
 import { healthMissingReadings, type HealthVisibilityReport } from '@/domain/healthVisibility';
-import { catchUpAppleHealthReads, refreshAppleHealth } from '@/health/catchUp';
+import { catchUpAppleHealthReads, healthRefreshNotice, refreshAppleHealth, subscribeHealthRefresh } from '@/health/catchUp';
 import { APPLE_HEALTH_REFRESH_ERROR } from '@/domain/healthUpload';
 import { connectAppleHealth, openAppSettings, openHealthApp, readAppleHealthAccess, turnOnAppleHealthReads, askAppleHealthReads } from '@/health/link';
 import { readHealthVisibility } from '@/health/visibility';
@@ -132,7 +132,7 @@ export default function Health() {
       setSyncedAt(result.syncedAt);
       setAccess('connected');
       setRefreshError(null);
-      setRefreshReason(null);
+      setRefreshReason(result.reason);
       setUpdatedAt(result.syncedAt);
     }).catch((error: unknown) => {
       setRefreshError(shownError(error, APPLE_HEALTH_REFRESH_ERROR));
@@ -259,10 +259,33 @@ export default function Health() {
   }
 
   useEffect(() => {
+    const seen = healthRefreshNotice().generation;
+    return subscribeHealthRefresh(() => {
+      const next = healthRefreshNotice();
+      if (next.generation === seen || next.quiet) return;
+      if (next.cleared) {
+        setRefreshError(null);
+        setRefreshReason(next.detail);
+        if (next.syncedAt) {
+          setSyncedAt(next.syncedAt);
+          setUpdatedAt(next.syncedAt);
+          setAccess('connected');
+        }
+        return;
+      }
+      if (next.error) {
+        setRefreshError(next.error);
+        setRefreshReason(next.detail);
+        setUpdatedAt(null);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
     if (!manual.appleSucceeded) return;
-    setRefreshError((current) => (current === APPLE_HEALTH_REFRESH_ERROR ? null : current));
-    setRefreshReason(null);
-  }, [manual.appleSucceeded]);
+    setRefreshError(null);
+    setRefreshReason(manual.appleReason);
+  }, [manual.appleSucceeded, manual.appleReason]);
 
   useEffect(() => {
     if (!savedNote) return;
