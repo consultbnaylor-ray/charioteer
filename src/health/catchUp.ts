@@ -2,6 +2,7 @@ import type { Repository } from '@/data/types';
 import { clientAppBuild } from '@/domain/clientError';
 import { isoDay } from '@/domain/dates';
 import { shownError } from '@/domain/errors';
+import { countStoredHealthKinds, healthBackfillMarkersToStore, healthFullWindowKinds } from '@/domain/healthBackfill';
 import {
   APPLE_HEALTH_READ_ERROR,
   healthRefreshLogLine,
@@ -9,7 +10,9 @@ import {
   inHealthUploadWindow,
 } from '@/domain/healthUpload';
 import { APPLE_HEALTH_UNAVAILABLE, isHealthAccessDenied } from '@/health/connection';
+import { loadHealthBackfillMarkers, saveHealthBackfillMarkers } from '@/health/healthBackfillStore';
 import { ensureCurrentAppleHealthReads } from '@/health/link';
+import { loadHealthReadSet } from '@/health/readSet';
 import { loadLastSynced, saveLastSynced } from '@/health/syncedAt';
 import { syncAppleHealth } from '@/health/sync';
 
@@ -28,7 +31,7 @@ type HealthReads = 'requested' | 'current' | 'unavailable' | 'web';
 
 type CatchUpDeps = {
   ensureReads: () => Promise<HealthReads>;
-  refresh: (repo: HealthSink, options?: { authorize?: boolean }) => Promise<HealthRefresh>;
+  refresh: (repo: HealthSink, options?: { authorize?: boolean; permissionChanged?: boolean }) => Promise<HealthRefresh>;
 };
 
 /** Profile missing, profile loaded without consent, or ready to import. */
@@ -97,17 +100,29 @@ async function reportHealthRefresh(repo: HealthSink, step: 'read' | 'upload', er
 /**
  * Read Apple Health, then upload. The two failures stay separate.
  * The first import sends the whole read. Later imports send new or changed rows from the last 14 days.
+ * A kind with no stored rows sends the full year, once, until permission changes.
  */
 export async function refreshAppleHealth(
   repo: HealthSink,
-  options?: { authorize?: boolean },
+  options?: { authorize?: boolean; permissionChanged?: boolean },
 ): Promise<HealthRefresh> {
   const today = isoDay(new Date());
   const firstImport = (await loadLastSynced()) == null;
+  const [readSetKey, markers] = await Promise.all([
+    loadHealthReadSet(),
+    loadHealthBackfillMarkers(),
+  ]);
+  const fullWindowKinds = healthFullWindowKinds({
+    storedCounts: countStoredHealthKinds(repo.getSnapshot().health),
+    markers,
+    readSetKey,
+    permissionChanged: options?.permissionChanged === true,
+  });
   let result: Awaited<ReturnType<typeof syncAppleHealth>>;
   try {
     result = await syncAppleHealth(repo.getSnapshot().nutrition.workoutBuckets, {
       authorize: options?.authorize !== false,
+      fullWindowKinds,
     });
   } catch (error) {
     await reportHealthRefresh(repo, 'read', error);
@@ -125,6 +140,7 @@ export async function refreshAppleHealth(
       firstImport,
       today,
       stored: repo.getSnapshot().health,
+      fullWindowKinds,
     });
     await repo.saveHealth(samples);
     for (const row of result.composition ?? []) {
@@ -145,6 +161,10 @@ export async function refreshAppleHealth(
     }
     const syncedAt = new Date().toISOString();
     await saveLastSynced(syncedAt);
+    await saveHealthBackfillMarkers({
+      ...markers,
+      ...healthBackfillMarkersToStore({ attempted: fullWindowKinds, readSetKey }),
+    });
     return { ok: true, syncedAt };
   } catch (error) {
     if (repo.getSnapshot().profile == null) return { ok: false, message: '' };
@@ -169,7 +189,7 @@ async function runCatchUp(repo: HealthSink, deps: CatchUpDeps): Promise<HealthCa
   }
   if (!healthCatchUpImports(status)) return { status, imported: false, syncedAt: null, error: null };
   if (healthCatchUpGate(repo.getSnapshot()) !== 'run') return { status, imported: false, syncedAt: null, error: null };
-  const refreshed = await deps.refresh(repo, { authorize: false });
+  const refreshed = await deps.refresh(repo, { authorize: false, permissionChanged: status === 'requested' });
   if (!refreshed.ok) {
     if (!refreshed.message) return { status, imported: false, syncedAt: null, error: null };
     return { status, imported: false, syncedAt: null, error: refreshed.message };

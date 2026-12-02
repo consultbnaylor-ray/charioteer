@@ -87,7 +87,8 @@ describe('Apple Health catch-up', () => {
   it('returns a visible error and does not authorise again on the automatic import', () => {
     const source = readFileSync('src/health/catchUp.ts', 'utf8');
     expect(source).toContain('healthCatchUpImports(status)');
-    expect(source).toContain('{ authorize: false }');
+    expect(source).toContain('authorize: false');
+    expect(source).toContain("permissionChanged: status === 'requested'");
     expect(source).toContain('shownError');
     expect(source).toContain('APPLE_HEALTH_READ_ERROR');
     expect(source).toContain("logClientError('health-refresh'");

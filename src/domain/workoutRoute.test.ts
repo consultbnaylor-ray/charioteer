@@ -59,18 +59,14 @@ function filesUnder(dir: string): string[] {
 
 describe('VO2 estimate note', () => {
   it('names the last reading and nudges only after three days', () => {
-    expect(VO2_ESTIMATE_NOTE).toContain('outdoor run recorded as a workout with GPS and heart rate');
-    expect(VO2_ESTIMATE_NOTE).toContain('A walk does not update it');
-    expect(VO2_ESTIMATE_NOTE).toContain('No new reading means no qualifying workout yet.');
-    expect(VO2_APPLE_PART).toBe(`Apple Watch: ${VO2_ESTIMATE_NOTE.replace(/^Apple Watch /, '')}`);
-    expect(VO2_GARMIN_PART).toContain('outdoor run with GPS and heart rate');
-    expect(VO2_GARMIN_PART).toContain('cycling with a power meter');
-    expect(VO2_GARMIN_PART).toContain('A walk does not update it');
-    expect(VO2_GARMIN_PART).not.toMatch(/walks or runs/);
-    expect(VO2_ESTIMATE_NOTE).toContain('Your heart rate needs to reach 70% of maximum for a sustained period.');
-    expect(VO2_ESTIMATE_NOTE).toContain('The exercise needs to last at least 15 minutes.');
-    expect(VO2_APPLE_PART).toContain('Your heart rate needs to reach 70% of maximum for a sustained period.');
-    expect(VO2_APPLE_PART).toContain('The exercise needs to last at least 15 minutes.');
+    expect(VO2_ESTIMATE_NOTE).toBe('Apple Watch updates VO2 max after an outdoor walk, run or hike of about 20 minutes or more, recorded as a workout with GPS and heart rate.');
+    expect(VO2_ESTIMATE_NOTE).toBe(VO2_MEASURE_LINE);
+    expect(VO2_ESTIMATE_NOTE).not.toMatch(/walk does not/i);
+    expect(VO2_APPLE_PART).toBe(VO2_ESTIMATE_NOTE);
+    expect(VO2_GARMIN_PART).toBe("Garmin's running VO2 max comes from outdoor runs with GPS and heart rate.");
+    expect(VO2_GARMIN_PART).not.toMatch(/walk does not/i);
+    expect(VO2_ESTIMATE_NOTE).not.toContain('Your heart rate needs to reach 70% of maximum for a sustained period.');
+    expect(VO2_ESTIMATE_NOTE).not.toContain('The exercise needs to last at least 15 minutes.');
     expect(vo2MeasuredLine('2026-10-18', 'apple')).toBe('Last measured 18 Oct (Apple Health)');
     expect(vo2MeasuredLine('2026-10-21', 'garmin')).toBe('Last measured 21 Oct (Garmin)');
     expect(vo2NoteParts('apple')).toEqual([VO2_APPLE_PART, VO2_GARMIN_PART]);
@@ -125,7 +121,7 @@ describe('VO2 estimate note', () => {
     const workouts = readFileSync('src/app/(main)/workouts.tsx', 'utf8');
     expect(workouts).not.toContain('YourFitness');
     expect(workouts).not.toContain('onPlanOutdoor');
-    expect(VO2_MEASURE_LINE).toBe('To measure your VO2 max, record an outdoor run with GPS and heart rate, or a cycle with a power meter. A walk does not update it.');
+    expect(VO2_MEASURE_LINE).toBe('Apple Watch updates VO2 max after an outdoor walk, run or hike of about 20 minutes or more, recorded as a workout with GPS and heart rate.');
     expect(VO2_HEART_RATE_LINE).toBe('Your heart rate needs to reach 70% of maximum for a sustained period.');
     expect(VO2_DURATION_LINE).toBe('The exercise needs to last at least 15 minutes.');
     expect([...VO2_MEASURE_LINES]).toEqual([VO2_MEASURE_LINE, VO2_HEART_RATE_LINE, VO2_DURATION_LINE]);
@@ -153,7 +149,7 @@ describe('VO2 estimate note', () => {
     expect(board).toContain('{OUTSIDE_SAFETY_LINE}');
     expect(board).toContain('{OUTSIDE_CRISIS_LINE}');
     const note = readFileSync('src/ui/Vo2EstimateNote.tsx', 'utf8');
-    expect(note).toContain('vo2NoteParts(source).map');
+    expect(note).toContain('vo2NoteParts(source).filter((part) => part !== VO2_MEASURE_LINE).map');
     expect(note).toContain('vo2MeasuredLine(measuredOn, source)');
     expect(board).toContain("tile.id === 'vo2_max'");
     expect(board).toContain('<Vo2EstimateNote');

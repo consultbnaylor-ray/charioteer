@@ -400,6 +400,7 @@ export default function Health() {
       <HealthStatBoard
         omitTiles={[
           ...healthStatsOmittedTiles(),
+          // The MovementCharts card above is the one VO2 max figure and chart.
           'vo2_max',
           'mix',
           'workouts',

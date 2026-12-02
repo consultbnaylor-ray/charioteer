@@ -3,11 +3,11 @@ import { parseIsoDay } from '@/domain/dates';
 /** One short sentence on the card. The longer note stays behind More info. */
 export const VO2_CARD_LINE = 'VO2 max is how much oxygen your body can use at full effort.';
 
-/** Approved by Ben on 27 October 2026. Shown at the top of the cardio section. */
+/** How Apple Watch stores a VO2 max. One sentence. Pending Ben's approval. */
 export const VO2_MEASURE_LINE =
-  'To measure your VO2 max, record an outdoor run with GPS and heart rate, or a cycle with a power meter. A walk does not update it.';
+  'Apple Watch updates VO2 max after an outdoor walk, run or hike of about 20 minutes or more, recorded as a workout with GPS and heart rate.';
 
-/** Heart rate has to stay up. A walk is not what stores a VO2 max reading. */
+/** Heart rate has to stay up for the watch to store a VO2 max reading. */
 export const VO2_HEART_RATE_LINE =
   'Your heart rate needs to reach 70% of maximum for a sustained period.';
 
@@ -21,21 +21,18 @@ export const VO2_DURATION_LINE = 'The exercise needs to last at least 15 minutes
  */
 export const VO2_MEASURE_LINES = [VO2_MEASURE_LINE, VO2_HEART_RATE_LINE, VO2_DURATION_LINE] as const;
 
-const VO2_TRIGGER_TAIL = `${VO2_HEART_RATE_LINE} ${VO2_DURATION_LINE}`;
+/** Same Apple Watch fact as VO2_MEASURE_LINE. One sentence. */
+export const VO2_ESTIMATE_NOTE = VO2_MEASURE_LINE;
 
-/** How Apple Watch estimates VO2 max. Kept as its own sentence so the card can lead with it. */
-export const VO2_ESTIMATE_NOTE =
-  `Apple Watch estimates VO2 max after an outdoor run recorded as a workout with GPS and heart rate. A walk does not update it. No new reading means no qualifying workout yet. ${VO2_TRIGGER_TAIL}`;
-
-/** Apple half of the card. The existing sentence, labelled so it sits beside the Garmin half. */
-export const VO2_APPLE_PART = `Apple Watch: ${VO2_ESTIMATE_NOTE.replace(/^Apple Watch /, '')}`;
+/** Apple half of the note. The same sentence as the measure line, so a screen that already shows that line skips this copy. */
+export const VO2_APPLE_PART = VO2_ESTIMATE_NOTE;
 
 /**
- * Garmin half of the card. General, and true whether or not a reading has arrived.
- * No watch model, and no claim that Garmin has or has not sent a number.
+ * Garmin half of the note. Running VO2 max only.
+ * One sentence. No watch model, and no claim that a reading has or has not arrived.
  */
 export const VO2_GARMIN_PART =
-  `Garmin updates VO2 max from an outdoor run with GPS and heart rate, or from cycling with a power meter. A walk does not update it. ${VO2_TRIGGER_TAIL}`;
+  "Garmin's running VO2 max comes from outdoor runs with GPS and heart rate.";
 
 export type Vo2Source = 'apple' | 'garmin';
 

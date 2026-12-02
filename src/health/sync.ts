@@ -20,7 +20,7 @@ const HEALTH_HERE = 'Apple Health connects in the iPhone app. Here you can log r
 /** Web and Android read the account's saved readings. Apple Health is iOS-only. */
 export async function syncAppleHealth(
   _overrides: WorkoutBucketMap = {},
-  _options?: { authorize?: boolean },
+  _options?: { authorize?: boolean; fullWindowKinds?: readonly string[] },
 ): Promise<HealthSyncResult> {
   return { ok: false, message: HEALTH_HERE };
 }

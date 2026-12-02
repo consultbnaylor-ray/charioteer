@@ -68,7 +68,9 @@ import {
   type GarminChartInput,
 } from '@/domain/garminCharts';
 import { garminGetReadingSteps } from '@/domain/garminGetReadings';
-import { buildVo2HealthChart, VO2_APPLE_STEP, VO2_NO_READINGS_LEAD, vo2MeaningLines, type Vo2HealthChartInput } from '@/domain/vo2HealthChart';
+import { VO2_GARMIN_PART } from '@/domain/vo2Estimate';
+import { buildVo2HealthChart, VO2_APPLE_STEP, VO2_NO_READINGS_LEAD, vo2MeaningLines, type Vo2HealthChart, type Vo2HealthChartInput } from '@/domain/vo2HealthChart';
+import { selectVo2HealthCard, showMoreGarminVo2Chart, vo2CardFaceNote, vo2CardSource, vo2FigureText } from '@/domain/vo2Card';
 import type { MetricContext } from '@/domain/metricRegistry';
 import type { GarminActivityDetail, GarminBloodPressure, GarminBodyComp, GarminDaily, GarminEpoch, GarminHealthSnapshot, GarminHrvSummary, GarminMoveIq, GarminPulseOx, GarminRespiration, GarminSkinTemp, GarminSleep, GarminStressDetail, GarminUserMetric } from '@/domain/garminConnect';
 import type { NutritionGoal, NutritionSex } from '@/domain/nutrition';
@@ -574,7 +576,19 @@ export const MovementCharts = memo(function MovementCharts({
     dayFraction: chartWindow.period === 'day' && endDay === londonToday() ? openDayFraction() : null,
   };
   const hrvChart = detailCharts.find((chart) => chart.id === 'hrv') ?? null;
-  const details = detailCharts.filter((chart) => (showVo2Chart || chart.id !== 'vo2') && chart.id !== 'hrv');
+  const vo2Card = healthVo2Samples && showHealthStats && !detailsOnly
+    ? selectVo2HealthCard({ endDay, periodDays: chartWindow.days, garmin: userMetrics, samples: healthVo2Samples })
+    : null;
+  const vo2Health = vo2Card?.chart ?? null;
+  const detailsVo2 = detailsOnly && showHealthStats
+    ? buildVo2HealthChart({ endDay, periodDays: chartWindow.days, garmin: userMetrics, samples: healthVo2Samples ?? [] })
+    : null;
+  const showDetailsVo2 = showMoreGarminVo2Chart({ detailsOnly, readingCount: detailsVo2?.readingCount ?? 0 });
+  const details = detailCharts.filter((chart) => {
+    if (chart.id === 'hrv') return false;
+    if (chart.id === 'vo2' && (showDetailsVo2 || !showVo2Chart)) return false;
+    return true;
+  });
   const fitnessChart = showGarminOnlyChart(
     garminConnected,
     Boolean(detailCharts.find((chart) => chart.id === 'fitness_age')),
@@ -588,9 +602,6 @@ export const MovementCharts = memo(function MovementCharts({
     garminHasReadings: Boolean(hrvChart),
     appleHasReadings: seriesHasValue(sdnnPoints),
   });
-  const vo2Health = healthVo2Samples && showHealthStats && !detailsOnly
-    ? buildVo2HealthChart({ endDay, periodDays: chartWindow.days, garmin: userMetrics, samples: healthVo2Samples })
-    : null;
   const green = statsToneColors(theme.scheme).good.ink;
   function garminCard(chart: (typeof foldDetails)[number] | NonNullable<typeof fitnessChart>) {
     return (
@@ -613,10 +624,37 @@ export const MovementCharts = memo(function MovementCharts({
       />
     );
   }
+  function vo2ChartCard(chart: Vo2HealthChart, note: string | null) {
+    return (
+      <ActivityBars
+        framed={framed}
+        title="VO2 max"
+        points={chart.points}
+        span={chart.days}
+        unit="ml/kg/min"
+        selected={selected}
+        source={vo2CardSource(chart.latest, chart.points) ?? 'both'}
+        scale={null}
+        cumulative={false}
+        divider={!framed}
+        caption={chart.caption}
+        figure={chart.latest ? vo2FigureText(chart.latest.value) : null}
+        note={note}
+        format={(point) => `${Math.round(point.value * 10) / 10}`}
+        garminNote={chart.latest ? null : chart.sourceLine}
+        meaningLines={chart.latest ? vo2MeaningLines({ chart, age, sex }) : null}
+        lead={chart.latest ? null : VO2_NO_READINGS_LEAD}
+        emptySteps={chart.latest ? null : [...garminGetReadingSteps('vo2'), VO2_APPLE_STEP]}
+        emptyGarminLink={!chart.latest}
+        onSelect={setSelected}
+      />
+    );
+  }
   if (detailsOnly) {
     if (!garminConnected) return null;
     return (
       <View style={{ gap: 22 }}>
+        {showDetailsVo2 && detailsVo2 ? vo2ChartCard(detailsVo2, VO2_GARMIN_PART) : null}
         {foldDetails.map((chart) => garminCard(chart))}
       </View>
     );
@@ -649,28 +687,7 @@ export const MovementCharts = memo(function MovementCharts({
           onSelect={setSelected}
         />
       ) : null}
-      {vo2Health?.latest ? (
-        <ActivityBars
-          framed={framed}
-          title="VO2 max"
-          points={vo2Health.points}
-          span={vo2Health.days}
-          unit="ml/kg/min"
-          selected={selected}
-          source="both"
-          scale={null}
-          cumulative={false}
-          divider={!framed}
-          caption={vo2Health.caption}
-          format={(point) => `${Math.round(point.value * 10) / 10}`}
-          garminNote={vo2Health.latest ? null : vo2Health.sourceLine}
-          meaningLines={vo2Health.latest ? vo2MeaningLines({ chart: vo2Health, age, sex }) : null}
-          lead={vo2Health.latest ? null : VO2_NO_READINGS_LEAD}
-          emptySteps={vo2Health.latest ? null : [...garminGetReadingSteps('vo2'), VO2_APPLE_STEP]}
-          emptyGarminLink={!vo2Health.latest}
-          onSelect={setSelected}
-        />
-      ) : null}
+      {vo2Health?.latest ? vo2ChartCard(vo2Health, vo2CardFaceNote(vo2Card?.source ?? null)) : null}
       {showHealthStats && showSharedChart(seriesHasValue(distance)) ? (
         <ActivityBars
           framed={framed}
@@ -1002,6 +1019,8 @@ function ActivityBars({
   caption = null,
   divider = false,
   meaningLines = null,
+  figure = null,
+  note = null,
   onSelect,
 }: {
   title: string;
@@ -1029,6 +1048,10 @@ function ActivityBars({
   emptyGarminLink?: boolean;
   /** One short line on the card face under the title, e.g. the latest reading and how far back the chart looks. */
   caption?: string | null;
+  /** The current figure, shown above the chart. */
+  figure?: string | null;
+  /** One sentence under the figure. */
+  note?: string | null;
   /** Thin line above the title, for a chart that is not in its own card. */
   divider?: boolean;
   /** Plain lines that lead "What this data means". They carry their own caveat, so the generic one is left off. */
@@ -1094,7 +1117,9 @@ function ActivityBars({
   const body = (
     <>
       <ChartSectionHeading icon={icon} divider={divider} source={cardSource}>{title}</ChartSectionHeading>
-      {caption ? <T variant="muted">{caption}</T> : null}
+      {figure ? <T variant="display">{figure}</T> : null}
+      {note ? <T>{note}</T> : null}
+      {caption && !figure ? <T variant="muted">{caption}</T> : null}
       {distanceSummary ? <T variant="display">{distanceSummary.total}</T> : null}
       {guide?.warning ? <RestingWarning text={guide.cardCare || 'Contact your GP or NHS 111.'} /> : null}
       {showLine ? (
@@ -1111,6 +1136,7 @@ function ActivityBars({
           onSelectDay={onSelect}
         />
       ) : null}
+      {caption && figure ? <T variant="muted">{caption}</T> : null}
       {drawBars ? (
         <View style={{ alignSelf: 'stretch', paddingHorizontal: 2, gap: 2 }}>
           {span <= 7 ? (

@@ -8,6 +8,7 @@
 
 import { healthStatDataSource, type CardSource } from '@/domain/cardSource';
 import { currentVo2Max } from '@/domain/currentVo2';
+import { VO2_MEASURE_LINE } from '@/domain/vo2Estimate';
 import { completedDayStats } from '@/domain/statWindow';
 import { targetWeightStatusLine } from '@/domain/targetWeight';
 import {
@@ -142,7 +143,7 @@ const HEALTH_STAT_GAPS: Record<string, { source: string; healthType: string | nu
     manual: false,
   },
   vo2_max: {
-    source: 'VO2 max comes from an outdoor run with GPS and heart rate, or a cycle with a power meter. A walk does not update it.',
+    source: VO2_MEASURE_LINE,
     healthType: 'HKQuantityTypeIdentifierVO2Max',
     manual: false,
   },

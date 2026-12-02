@@ -16,6 +16,7 @@ import { parseBodyFatPct, parseLeanMassKg } from '@/domain/nutrition';
 import { dedupeWorkouts, parseWorkoutActivityType, workoutBucket, workoutTypeKind, workoutTypeMinutes, type WorkoutActivitySlice, type WorkoutSourceMinute, type WorkoutSpan } from '@/domain/fitnessSnapshot';
 import { saveWorkoutSources } from '@/health/workoutSources';
 import type { WorkoutBucket, WorkoutBucketMap } from '@/domain/nutrition';
+import { healthQueryUsesHistory, logVo2QueryFailure } from '@/domain/healthBackfill';
 import { HEALTH_SAMPLE_DAYS } from '@/domain/healthVisibility';
 import { sleepHoursByWakeDay } from '@/domain/sleepNights';
 import { APPLE_HEALTH_READ_TYPES, type AppleHealthBody, type AppleHealthComposition } from '@/health/connection';
@@ -130,14 +131,16 @@ function minutes(quantity: number, unit: string): number {
 }
 
 /**
- * Quantity samples and daily statistics cover the last 365 days in one query
- * each. Active energy keeps a recent daily average, because a year of empty
+ * Steps, resting heart rate, and heart rate variability cover the last 365 days.
+ * Sleep, weight, workouts, VO2 max, walking heart rate, and heart rate recovery
+ * cover 365 days while that kind has no stored rows, then the last 14 days.
+ * Active energy keeps a recent daily average, because a year of empty
  * days would pull that average down. Food and water are written separately
  * when a meal is saved.
  */
 export async function syncAppleHealth(
   overrides: WorkoutBucketMap = {},
-  options?: { authorize?: boolean },
+  options?: { authorize?: boolean; fullWindowKinds?: readonly string[] },
 ): Promise<HealthSyncResult> {
   try {
     if (!isHealthDataAvailable()) {
@@ -153,6 +156,8 @@ export async function syncAppleHealth(
     const historyStart = new Date(end.getTime() - HEALTH_SAMPLE_DAYS * 24 * 60 * 60 * 1000);
     const fitnessFilter = { date: { startDate: historyStart, endDate: end } };
     const recentFilter = { date: { startDate: recentStart, endDate: end } };
+    const fullWindowKinds = options?.fullWindowKinds ?? [];
+    const filterFor = (kind: string) => (healthQueryUsesHistory(kind, fullWindowKinds) ? fitnessFilter : recentFilter);
     const samples: NewHealthSample[] = [];
 
     const steps = await queryStatisticsCollectionForQuantity(
@@ -169,7 +174,7 @@ export async function syncAppleHealth(
     }
     samples.push(...rows('steps', 'steps', stepDays, Math.round));
 
-    const sleep = await queryCategorySamples('HKCategoryTypeIdentifierSleepAnalysis', { limit: 0, filter: fitnessFilter });
+    const sleep = await queryCategorySamples('HKCategoryTypeIdentifierSleepAnalysis', { limit: 0, filter: filterFor('sleep_hours') });
     // The same year as the other samples. A night is the
     // morning it ended. Watch stages win over a plain "asleep" sample, and a
     // night stored only as time in bed is still kept.
@@ -204,7 +209,7 @@ export async function syncAppleHealth(
     const weight = await queryQuantitySamples('HKQuantityTypeIdentifierBodyMass', {
       limit: 0,
       unit: 'kg',
-      filter: fitnessFilter,
+      filter: filterFor('weight_kg'),
     });
     const weightDays = new Map<string, number>();
     for (const sample of weight) weightDays.set(isoDay(sample.startDate), sample.quantity);
@@ -245,7 +250,7 @@ export async function syncAppleHealth(
       .map(([recordedOn, value]) => ({ recordedOn, bodyFatPct: value.bodyFatPct, leanMassKg: value.leanMassKg }))
       .filter((row) => row.bodyFatPct != null || row.leanMassKg != null);
 
-    const workouts = await queryWorkoutSamples({ limit: 0, filter: fitnessFilter });
+    const workouts = await queryWorkoutSamples({ limit: 0, filter: filterFor('workout_minutes') });
     const workoutDays = new Map<string, number>();
     const bucketDays: Record<WorkoutBucket, Map<string, number>> = {
       strength: new Map(),
@@ -347,19 +352,19 @@ export async function syncAppleHealth(
       const vo2 = await queryQuantitySamples('HKQuantityTypeIdentifierVO2Max', {
         limit: 0,
         unit: 'ml/(kg*min)',
-        filter: fitnessFilter,
+        filter: filterFor('vo2_max'),
       });
       const vo2Days = new Map<string, number>();
       for (const sample of vo2) vo2Days.set(isoDay(sample.startDate), sample.quantity);
       samples.push(...rows('vo2_max', 'ml/kg/min', vo2Days, (value) => Math.round(value * 10) / 10));
-    } catch {
-      // Cardio fitness is absent until the watch has a reading.
+    } catch (error) {
+      logVo2QueryFailure(error);
     }
     try {
       const walking = await queryQuantitySamples('HKQuantityTypeIdentifierWalkingHeartRateAverage', {
         limit: 0,
         unit: 'count/min',
-        filter: fitnessFilter,
+        filter: filterFor('walking_heart_rate'),
       });
       const walkingDays = new Map<string, number>();
       for (const sample of walking) walkingDays.set(isoDay(sample.startDate), sample.quantity);
@@ -371,7 +376,7 @@ export async function syncAppleHealth(
       const recovery = await queryQuantitySamples('HKQuantityTypeIdentifierHeartRateRecoveryOneMinute', {
         limit: 0,
         unit: 'count/min',
-        filter: fitnessFilter,
+        filter: filterFor('heart_rate_recovery'),
       });
       const recoveryDays = new Map<string, number>();
       for (const sample of recovery) recoveryDays.set(isoDay(sample.startDate), sample.quantity);

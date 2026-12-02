@@ -72,7 +72,7 @@ describe('Health Stats VO2 max chart', () => {
       'VO2 max estimates how much oxygen your body can use at full effort, in ml/kg/min. Higher usually means fitter heart and lungs.',
       '45 is Good for men aged 40–49, in about the top quarter. The middle half for that group is 31.9 to 45 (Kaminsky and others, 2015).',
       'Over the last 90 days it went from 46.9 on 20 Sep down to a low of 41.4 on 25 Oct, and is now 45 (29 Nov), up 3.6 since the low.',
-      'It tends to rise with regular easy zone 2 sessions plus some interval training. Garmin updates it after outdoor runs or walks with GPS and heart rate.',
+      'It tends to rise with regular easy zone 2 sessions plus some interval training.',
       'Source: Garmin running VO2 max.',
       'Garmin and Apple Watch work it out differently, so their figures can differ by a few points.',
       'This is an approximation. Not medical advice.',
@@ -92,7 +92,9 @@ describe('Health Stats VO2 max chart', () => {
 
   it('leads What this data means with the VO2 lines and drops the bar strip when sparse', () => {
     const charts = readFileSync('src/ui/DailyActivity.tsx', 'utf8');
-    expect(charts).toContain('meaningLines={vo2Health.latest ? vo2MeaningLines({ chart: vo2Health, age, sex }) : null}');
+    expect(charts).toContain('meaningLines={chart.latest ? vo2MeaningLines({ chart, age, sex }) : null}');
+    expect(charts).toContain('selectVo2HealthCard');
+    expect(charts).toContain('vo2FigureText');
     expect(charts).toContain('{drawBars ? (');
   });
 });
