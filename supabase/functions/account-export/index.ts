@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.117.3';
+import { withGarminExportCredit } from '../_shared/garmin.ts';
 import { json, preflight } from '../_shared/http.ts';
 
 const PHOTO_BUCKET = 'progress-photos';
@@ -99,5 +100,5 @@ Deno.serve(async (req) => {
       false,
     );
   }
-  return json({ ok: true, data: record });
+  return json({ ok: true, data: withGarminExportCredit(record) });
 });

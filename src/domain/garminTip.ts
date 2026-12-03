@@ -3,7 +3,7 @@ export const GARMIN_CONNECT_BUTTON = 'Connect Garmin';
 
 /** One line under the Health and fitness connect card. */
 export const GARMIN_CONNECT_HINT =
-  'Connect your Garmin to bring in workouts, heart rate and sleep. Route maps still need an Apple Watch or iPhone-recorded workout.';
+  'Connect your Garmin to bring in workouts, heart rate and sleep. Route maps use your Apple Watch, iPhone or Garmin workout.';
 
 /** Shown once the link has succeeded. The tick is part of the words. */
 export const GARMIN_CONNECTED_LABEL = 'Garmin connected ✓';

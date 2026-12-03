@@ -361,16 +361,17 @@ describe('strength from Garmin and Apple Health', () => {
 });
 
 describe('source line', () => {
-  it('names the feed on the workout detail screen and nowhere in the list or the charts', () => {
+  it('names Garmin on the workout detail screen and on Garmin rows in the list', () => {
     const detail = readFileSync('src/app/(main)/workout/[id].tsx', 'utf8');
     const list = readFileSync('src/ui/WorkoutList.tsx', 'utf8');
     const health = readFileSync('src/app/(main)/health.tsx', 'utf8');
     const profile = readFileSync('src/app/(main)/profile.tsx', 'utf8');
     expect(detail).toContain('workoutSourceLine');
     expect(detail).not.toContain('From Garmin');
-    expect(list).not.toContain('From Garmin');
+    expect(list).toContain('workoutSourceLine');
+    expect(list).toContain('garminListCredit');
+    expect(list).toContain('WORKOUT_SOURCE_GARMIN');
     expect(list).not.toContain('From Apple Health');
-    expect(list).not.toContain('workoutSourceLine');
     expect(health).not.toContain('GarminReadings');
     expect(health).not.toContain('From Garmin');
     expect(health).toContain('useHealthSources');

@@ -41,6 +41,7 @@ import {
   type DifficultyMark,
 } from '@/domain/workoutDay';
 import { workoutSelectedHeading } from '@/domain/workoutHistoryCharts';
+import { WORKOUT_SOURCE_GARMIN, workoutSourceLine } from '@/domain/healthSources';
 import { routeSummaryLine, VIEW_ROUTE_MAP, type DeviceWorkout } from '@/domain/workoutRoute';
 import { workoutTypeColor } from '@/domain/workoutTypeColor';
 import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
@@ -78,29 +79,38 @@ function dayNumber(day: string): string {
   return String(Number(day.slice(8, 10)));
 }
 
+function garminListCredit(workout: DeviceWorkout): string | null {
+  return workoutSourceLine(workout.origin) === WORKOUT_SOURCE_GARMIN ? WORKOUT_SOURCE_GARMIN : null;
+}
+
 function WorkoutRow({ workout, routeDetail = false }: { workout: DeviceWorkout; routeDetail?: boolean }) {
   const router = useRouter();
   const theme = useAppTheme();
   const line = workoutRowLine(workout);
   const stats = routeDetail ? routeSummaryLine(workout) : null;
   const glyph = workoutStatIcon(workout.activityType);
+  const credit = garminListCredit(workout);
   if (!workout.routeExpected) {
     return (
       <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ width: 28, alignItems: 'center', flexShrink: 0 }}>
           <StatGlyph name={glyph} color={theme.colors.muted} label={workout.label} />
         </View>
-        <T style={{ flex: 1, minWidth: 0 }}>{line}</T>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <T>{line}</T>
+          {credit ? <T variant="muted">{credit}</T> : null}
+        </View>
       </View>
     );
   }
   return (
     <TapRow
-      label={`${VIEW_ROUTE_MAP}, ${line}`}
+      label={`${VIEW_ROUTE_MAP}, ${line}${credit ? `, ${credit}` : ''}`}
       title={workout.label}
       detail={workoutHistoryDetail(workout)}
       glyph={glyph}
       glyphLabel={workout.label}
+      credit={credit}
       onPress={() => router.push(`/workout/${encodeURIComponent(workout.id)}` as never)}
       extra={stats ? <T>{stats}</T> : routeDetail ? <T style={{ textDecorationLine: 'underline' }}>{VIEW_ROUTE_MAP}</T> : null}
     />
@@ -114,6 +124,7 @@ function TapRow({
   onPress,
   expanded,
   extra,
+  credit,
   glyph,
   glyphLabel,
 }: {
@@ -123,6 +134,7 @@ function TapRow({
   onPress: () => void;
   expanded?: boolean;
   extra?: ReactNode;
+  credit?: string | null;
   glyph?: StatIcon | null;
   glyphLabel?: string;
 }) {
@@ -156,6 +168,7 @@ function TapRow({
         <T style={{ fontFamily: theme.font.bodyStrong }}>{title}</T>
         {detail ? <T variant="muted">{detail}</T> : null}
         {extra}
+        {credit ? <T variant="muted">{credit}</T> : null}
       </View>
       <T style={{ fontSize: 22, lineHeight: 26, flexShrink: 0 }}>{ROUTE_MARK}</T>
     </Pressable>
@@ -359,14 +372,17 @@ function WorkoutHistory({
       {rows.length === 0 ? <T>{historyDay ? 'No workouts on this day.' : WORKOUT_HISTORY_EMPTY}</T> : <T variant="muted">{WORKOUT_OPEN_HINT}</T>}
       {shown.map((workout) => {
         const line = workoutHistoryLine(workout);
+        const credit = garminListCredit(workout);
+        const creditLabel = credit ? ` ${credit}.` : '';
         return (
           <TapRow
             key={workout.id}
-            label={workout.routeExpected ? `${line}. ${VIEW_ROUTE_MAP}.` : `${line}. Open workout.`}
+            label={workout.routeExpected ? `${line}. ${VIEW_ROUTE_MAP}.${creditLabel}` : `${line}. Open workout.${creditLabel}`}
             title={workout.label}
             detail={workoutHistoryDetail(workout)}
             glyph={workoutStatIcon(workout.activityType)}
             glyphLabel={workout.label}
+            credit={credit}
             onPress={() => router.push(`/workout/${encodeURIComponent(workout.id)}` as never)}
             extra={workout.routeExpected ? <T style={{ textDecorationLine: 'underline' }}>{VIEW_ROUTE_MAP}</T> : null}
           />
@@ -474,7 +490,7 @@ export function WorkoutList({
     <Card>
       <T variant="label">Workout History</T>
       <MoreInfo title="About routes" about="workout routes">
-        <T variant="muted">A route stays on this iPhone. It is not uploaded or shared.</T>
+        <T variant="muted">An Apple Health route stays on this iPhone. A shortened Garmin route is saved for the map. Neither is shared.</T>
       </MoreInfo>
       {day !== today ? (
         <Pressable

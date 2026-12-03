@@ -5,10 +5,10 @@ import type { GarminActivity, GarminDaily, GarminReadings, GarminSleep, GarminUs
 import { londonDay } from '@/domain/healthInsights';
 import { routeExpected, type DeviceWorkout } from '@/domain/workoutRoute';
 
-/** Shown on the workout detail screen only. */
+/** Shown on a Garmin workout row and on the workout detail screen. */
 export const WORKOUT_SOURCE_GARMIN = 'From Garmin';
 
-/** Shown on the workout detail screen only. */
+/** Shown on the workout detail screen. */
 export const WORKOUT_SOURCE_APPLE = 'From Apple Health';
 
 const TWO_MINUTES_MS = 2 * 60 * 1000;

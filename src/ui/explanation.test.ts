@@ -11,7 +11,7 @@ describe('explanation split', () => {
   it('keeps the first sentence and leaves the rest for a tab', () => {
     expect(explanationSplit(GARMIN_CONNECT_HINT)).toEqual({
       lead: 'Connect your Garmin to bring in workouts, heart rate and sleep.',
-      rest: 'Route maps still need an Apple Watch or iPhone-recorded workout.',
+      rest: 'Route maps use your Apple Watch, iPhone or Garmin workout.',
     });
     expect(explanationSplit(GARMIN_PRIVACY).lead).toBe('Garmin readings stay on your account, the same way Apple Health readings do.');
     expect(explanationSplit(GARMIN_PRIVACY).rest).toContain('not sold');

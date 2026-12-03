@@ -6,6 +6,7 @@ export type SharedHealthPoint = {
   kind: string;
   value: number;
   recordedOn: string;
+  source?: 'garmin';
 };
 
 /**
@@ -47,9 +48,9 @@ export function sharedHealthSamples(
   });
 
   const added: SharedHealthPoint[] = [
-    ...[...resting].map(([recordedOn, value]) => ({ kind: 'resting_heart_rate', value, recordedOn })),
-    ...[...sleep].map(([recordedOn, value]) => ({ kind: 'sleep_hours', value, recordedOn })),
-    ...[...workouts].map(([recordedOn, value]) => ({ kind: 'workout_minutes', value, recordedOn })),
+    ...[...resting].map(([recordedOn, value]) => ({ kind: 'resting_heart_rate', value, recordedOn, source: 'garmin' as const })),
+    ...[...sleep].map(([recordedOn, value]) => ({ kind: 'sleep_hours', value, recordedOn, source: 'garmin' as const })),
+    ...[...workouts].map(([recordedOn, value]) => ({ kind: 'workout_minutes', value, recordedOn, source: 'garmin' as const })),
   ];
   return [...kept, ...added];
 }

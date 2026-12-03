@@ -230,7 +230,9 @@ function healthTile(
       id: kind,
       label,
       value: average == null ? 'No readings in the last 7 days' : formatHealthValue(kind, average),
-      caption: 'Last 7 days',
+      caption: view.health.some((line) => HEADLINE_KIND.some((item) => item.kind === kind && item.pattern.test(line) && line.includes('From Garmin')))
+        ? 'Last 7 days · From Garmin'
+        : 'Last 7 days',
       chart: chartFor(shape, values),
     };
   }

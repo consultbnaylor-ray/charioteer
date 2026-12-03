@@ -1,6 +1,7 @@
 /**
  * Garmin Connect, push only. Tokens and health values are never written to logs.
- * A path or position is never copied onto a stored row or a coach line.
+ * A shortened activity track is stored for the route map. Do not log a position.
+ * A path is not copied onto a coach line.
  * The OAuth URLs match Garmin's OAuth 2.0 PKCE guide. Webhook field names follow
  * the Health API push shape; the portal still hides the full field list.
  */
@@ -54,7 +55,14 @@ export const PKCE_TTL_MS = 10 * 60 * 1000;
 export const PKCE_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
 
 export const GARMIN_PRIVACY =
-  'Garmin readings stay on your account, the same way Apple Health readings do. They are not sold, not shared for ads, and not used to train AI. Thumos sees them only when health data and the coach are on, and personal data is allowed. A path is not stored.';
+  'Garmin readings stay on your account, the same way Apple Health readings do. They are not sold, not shared for ads, and not used to train AI. Thumos sees them only when health data and the coach are on, and personal data is allowed. A shortened Garmin route is saved for the map. It is not sent to Thumos.';
+
+/** Shown beside a Thumos reply that was built with Garmin readings. */
+export const THUMOS_GARMIN_NOTE = 'Uses your Garmin data';
+
+/** First line of a data download that contains Garmin sections. Coordinates stay out of the file. */
+export const GARMIN_EXPORT_CREDIT =
+  'Data from Garmin. Garmin sections in this file are from Garmin and are not used to train AI.';
 
 /** Every stored Garmin summary. Account deletion removes these. Disconnect leaves them. */
 export const GARMIN_SUMMARY_TABLES = [
@@ -1144,6 +1152,43 @@ export function garminFigures(readings: GarminReadings): {
     sleepChart: sleepNights.map((night) => Math.round((night.seconds / 3600) * 10) / 10).slice(-14),
     effortChart: effortSeries(dailies, activities).slice(-14),
   };
+}
+
+/** True when a stored Garmin summary has a figure the coach or a chart can show. */
+export function garminContextHasReadings(readings: GarminReadings): boolean {
+  const shown = garminFigures(readings);
+  if (shown.heartRate || shown.sleep || shown.sleepStages.length || shown.effort || shown.anaerobic || shown.workouts.length) return true;
+  const lists = [
+    readings.dailies,
+    readings.activities,
+    readings.sleep,
+    readings.userMetrics,
+    readings.respiration,
+    readings.pulseOx,
+    readings.hrv,
+    readings.bloodPressure,
+    readings.bodyComp,
+    readings.skinTemp,
+    readings.stress,
+    readings.epochs,
+    readings.healthSnapshot,
+    readings.moveIq,
+    readings.activityDetails,
+  ];
+  return lists.some((rows) => (rows?.length ?? 0) > 0);
+}
+
+/** Puts the Garmin credit first when any garmin_* section has rows. An empty list stays out. */
+export function withGarminExportCredit<T extends Record<string, unknown>>(record: T): T & { garmin_credit?: string } {
+  const hasGarmin = Object.entries(record).some(([key, value]) => {
+    if (!key.startsWith('garmin_') || key === 'garmin_credit') return false;
+    if (value == null) return false;
+    if (Array.isArray(value)) return value.length > 0;
+    if (typeof value === 'object') return Object.keys(value as object).length > 0;
+    return true;
+  });
+  if (!hasGarmin) return record;
+  return { garmin_credit: GARMIN_EXPORT_CREDIT, ...record };
 }
 
 export function garminCoachLines(input: {

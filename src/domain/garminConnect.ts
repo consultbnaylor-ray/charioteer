@@ -1,6 +1,10 @@
 export {
+  GARMIN_EXPORT_CREDIT,
   GARMIN_PRIVACY,
+  THUMOS_GARMIN_NOTE,
   emptyGarminReadings,
+  garminContextHasReadings,
+  withGarminExportCredit,
   garminFigures,
   garminReturnFromUrl,
   type GarminActivity,
