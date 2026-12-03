@@ -16,7 +16,7 @@ describe('Garmin connect card', () => {
   it('says how to connect, and that route maps still need an Apple workout', () => {
     expect(GARMIN_CONNECT_BUTTON).toBe('Connect Garmin');
     expect(GARMIN_CONNECT_HINT).toBe(
-      'Connect your Garmin to bring in workouts, heart rate and sleep. Route maps still need an Apple Watch or iPhone-recorded workout.',
+      'Connect your Garmin to bring in workouts, heart rate and sleep. Route maps use your Apple Watch, iPhone or Garmin workout.',
     );
     expect(GARMIN_CONNECTED_LABEL).toBe('Garmin connected ✓');
     expect(GARMIN_ONBOARDING_CARD).toBe('Using a Garmin? Connect it to bring in workouts, heart rate and sleep.');
