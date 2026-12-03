@@ -74,6 +74,11 @@ export type MetricContext = {
   windowDays?: number | null;
   /** Share of an open Day view, from openDayFraction. Running totals are rated against this share. */
   dayFraction?: number | null;
+  /**
+   * Someone else's profile. Weight is not placed on BMI, and the card does not
+   * say that height is missing. Height itself is never passed in.
+   */
+  omitBmiPlacement?: boolean;
   /** Highest recorded max, or 220 minus age. Used to write interval targets in bpm. */
   maxHeartRate?: { bpm: number; source: 'recorded' | 'estimate' } | null;
   calorieTarget?: number | null;
@@ -239,7 +244,7 @@ function ageNote(ctx: MetricContext): string {
 }
 
 function usualClause(value: number, usual: number | null, unit: string): string {
-  if (usual == null || !Number.isFinite(usual)) return ' There is not yet a run of your own readings beside this one.';
+  if (usual == null || !Number.isFinite(usual)) return ' Not enough weigh-ins yet to compare with your usual.';
   const shown = Math.round(usual * 10) / 10;
   const gap = Math.abs(value - usual);
   if (gap <= Math.max(Math.abs(usual) * 0.1, 0.5)) return ` This is about the same as your usual of ${shown} ${unit}.`;
@@ -556,6 +561,9 @@ function rateBmiValue(id: string, bmi: number, ctx: MetricContext): MetricReadin
 
 function rateWeight(id: string, value: number | null, ctx: MetricContext): MetricReading {
   if (value == null || value <= 0) return blank(id, NHS_BMI, 'No weight in this window. A kilogram figure is not rated without a height, because the NHS range is a BMI.');
+  if (ctx.omitBmiPlacement) {
+    return made(id, NHS_BMI, 'Usual', `${Math.round(value * 10) / 10} kg.${usualClause(value, ctx.ownUsual, 'kg')}`, { more: '' });
+  }
   const bmi = bmiOf(value, ctx.heightCm);
   if (bmi == null) {
     return made(id, NHS_BMI, 'Usual', `${Math.round(value * 10) / 10} kg. Height is not set, so this is not placed on the NHS BMI range.${usualClause(value, ctx.ownUsual, 'kg')}`, { more: 'Add a height and the card can use BMI. Nothing here is guessed.' });

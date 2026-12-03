@@ -53,7 +53,7 @@ const HEADLINE_KIND: { kind: string; pattern: RegExp }[] = [
  */
 export function profileStatBoard(
   view: PublicProfileView,
-  options: { audience: 'owner' | 'member'; sharing?: ProfileSharing },
+  options: { audience: 'owner' | 'member'; sharing?: ProfileSharing; heightCm?: number | null },
 ): ProfileStatBoard {
   const owner = options.audience === 'owner' && options.sharing != null;
   const sharing = owner ? options.sharing ?? null : null;
@@ -84,12 +84,19 @@ export function profileStatBoard(
   pushFlag(tiles, notShared, owner, sharing?.healthPlan === true, 'Health plan', () => planTile(view), 'No plan yet');
 
   return {
-    tiles: tiles.map((tile) => withProfileRating(tile)),
+    tiles: tiles.map((tile) => withProfileRating(tile, {
+      audience: options.audience,
+      heightCm: owner ? options.heightCm ?? null : null,
+    })),
     notShared: owner ? notShared : [],
   };
 }
 
-function withProfileRating(tile: ProfileStatTile): ProfileStatTile {
+function withProfileRating(
+  tile: ProfileStatTile,
+  input: { audience: 'owner' | 'member'; heightCm: number | null },
+): ProfileStatTile {
+  const owner = input.audience === 'owner';
   const scale: MetricScale | null = tile.id === 'mood' || tile.id === 'mood-streak'
     ? 'streak'
     : tile.id === 'calories' || tile.id === 'quality' || tile.id === 'goal' || tile.id === 'body-figures'
@@ -103,6 +110,8 @@ function withProfileRating(tile: ProfileStatTile): ProfileStatTile {
       goal: null,
       ownUsual: null,
       scale,
+      heightCm: owner ? input.heightCm : null,
+      omitBmiPlacement: !owner,
     }),
   };
 }
