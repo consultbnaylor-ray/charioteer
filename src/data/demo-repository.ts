@@ -41,7 +41,7 @@ import { assertRouteFindingAllowed } from '@/data/routeConsentStore';
 import { filterStarterPlaces, mockRoute, type RoutePlace, type RoutePlan, type RoutePlanInput } from '@/domain/findRoute';
 import { outdoorRouteFromDraft, routeTitleOf, type OutdoorRouteDraft } from '@/domain/outdoorRoute';
 import { ROUTE_NEEDS_NAME } from '@/domain/savedRoute';
-import { emptyGarminReadings, type GarminReadings } from '../../supabase/functions/_shared/garmin';
+import { emptyGarminReadings, withGarminExportCredit, type GarminReadings } from '../../supabase/functions/_shared/garmin';
 import { shareInflight } from '@/domain/writes';
 import { isoDay } from '@/domain/dates';
 import { isGratitudeCategory, localGratitudeReflect, planGratitudeEntry, sortGratitude, type GratitudeEntry, type GratitudeReflect } from '@/domain/gratitude';
@@ -2109,7 +2109,7 @@ export class DemoRepository implements Repository {
   async exportData(): Promise<Record<string, unknown>> {
     const account = this.me();
     const id = account.profile.id;
-    return {
+    return withGarminExportCredit({
       exportedAt: new Date().toISOString(),
       mode: 'demo',
       profile: account.profile,
@@ -2180,7 +2180,7 @@ export class DemoRepository implements Repository {
       garmin_dailies: [],
       garmin_activities: [],
       garmin_sleep: [],
-    };
+    });
   }
 
   async loadGarmin(): Promise<GarminReadings> {

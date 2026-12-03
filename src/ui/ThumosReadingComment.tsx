@@ -20,6 +20,7 @@ import { refreshAppleHealth } from '@/health/catchUp';
 import { reloadHealthSources, useHealthSources } from '@/health/useHealthSources';
 import { useStatPeriod } from '@/health/useStatPeriod';
 import { MoreInfo } from '@/ui/MoreInfo';
+import { ThumosGarminNote } from '@/ui/ThumosGarminNote';
 import { Button, Card, T } from '@/ui/ui';
 
 /** Ben's label. Re-reads Apple Health with the permission already granted. Nothing is sent. */
@@ -124,6 +125,7 @@ export function ThumosReadingComment({ analyse = false }: { analyse?: boolean })
   return (
     <Card>
       <T variant="label">{THUMOS_READING_LABEL}</T>
+      <ThumosGarminNote show={sentences.some((line) => line.includes('Garmin'))} />
       {sentences.map((line) => <T key={line}>{line}</T>)}
       <MoreInfo about="this Thumos note">
         {view.more.map((line) => <T key={line}>{line}</T>)}

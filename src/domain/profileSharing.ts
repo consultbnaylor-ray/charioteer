@@ -1,6 +1,7 @@
 import { formatUkDate, isoDay, parseIsoDay } from './dates';
 import { PROFILE_PHOTO_WORDING } from './profilePhotos';
-import { averageValue, formatHealthValue, HEALTH_KINDS, HEALTH_METRICS, seriesForWindow } from './healthInsights';
+import { WORKOUT_SOURCE_GARMIN } from './healthSources';
+import { averageValue, formatHealthValue, HEALTH_KINDS, HEALTH_METRICS, seriesForWindow, shiftDay } from './healthInsights';
 import { MILESTONES, milestoneReached } from './milestones';
 import { savingsFromTypicalWeek } from './savings';
 import { soberElapsed } from './sober';
@@ -254,7 +255,7 @@ export type ShareSource = {
   interestLabels: string[];
   reasons: { body: string; sortOrder: number }[];
   checkIns: { createdAt: string }[];
-  health: { kind: string; value: number; recordedOn: string }[];
+  health: { kind: string; value: number; recordedOn: string; source?: string }[];
   gratitude: { id: string; body: string; entryDate: string; photos: { id: string; caption: string; storagePath?: string; previewUrl?: string | null }[] }[];
   vision: { id: string; caption: string; area: string | null }[];
   /** `note` is private. `caption` is the only line copied onto a shared photo. */
@@ -361,12 +362,19 @@ function sharedHealthTrends(source: ShareSource, kinds: string[]): SharedHealthT
 }
 
 function healthHeadlines(source: ShareSource, kinds: string[]): string[] {
+  const start = shiftDay(source.today, -6);
   return kinds.flatMap((kind) => {
     const points = seriesForWindow(source.health, kind, source.today, 7);
     const average = averageValue(points);
     if (average == null) return [];
     const label = HEALTH_METRICS.find((metric) => metric.kind === kind)?.label ?? kind;
-    return [`${label} average ${formatHealthValue(kind, average)}`];
+    const fromGarmin = source.health.some((sample) => {
+      if (sample.kind !== kind || sample.source !== 'garmin') return false;
+      const day = sample.recordedOn.slice(0, 10);
+      return day >= start && day <= source.today;
+    });
+    const line = `${label} average ${formatHealthValue(kind, average)}`;
+    return [fromGarmin ? `${line} · ${WORKOUT_SOURCE_GARMIN}` : line];
   });
 }
 

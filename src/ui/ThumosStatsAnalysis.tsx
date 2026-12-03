@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { useRepository, useSnapshot } from '@/data';
 import { isoDay } from '@/domain/dates';
-import { emptyGarminReadings } from '@/domain/garminConnect';
+import { emptyGarminReadings, garminContextHasReadings } from '@/domain/garminConnect';
 import { resolvedFitnessGoal } from '@/domain/fitnessGoal';
 import { competitionCutActive } from '@/domain/targetWeight';
 import { londonDay } from '@/domain/healthInsights';
@@ -12,6 +12,7 @@ import { THUMOS_ANALYSE_AGAIN } from '@/domain/thumosReading';
 import { useHealthSources } from '@/health/useHealthSources';
 import { useAppTheme } from '@/ui/theme';
 import { AiCreditLine } from '@/ui/AiCreditLine';
+import { ThumosGarminNote } from '@/ui/ThumosGarminNote';
 import { isAiGateNotice } from '@/domain/aiGate';
 import { Button, Card, T } from '@/ui/ui';
 
@@ -113,6 +114,7 @@ export function ThumosStatsAnalysis() {
           ))}
         </View>
       ))}
+      <ThumosGarminNote show={profile.consentHealth === true && garminContextHasReadings(readings ?? emptyGarminReadings())} />
       {notice ? <T variant="muted">{notice}</T> : local ? <T variant="muted">{THUMOS_ANALYSE_LOCAL}</T> : null}
       <T variant="muted">{THUMOS_ANALYSIS_CAVEAT}</T>
       <Button

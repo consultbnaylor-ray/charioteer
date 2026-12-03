@@ -48,7 +48,9 @@ export default function Milestones() {
   const saved = savedEstimate(profile.weeklySpendGbp, profile.weeklyUnits, started, snap.relapses, now);
   const month = soberDaysThisMonth(started, snap.relapses, now);
   const london = londonDay(now);
-  const monthDistance = weekDistanceSummary(distanceSeries(london, Number(london.slice(8, 10)), readings.dailies, appleDistanceDays(samples)), london, now);
+  const monthPoints = distanceSeries(london, Number(london.slice(8, 10)), readings.dailies, appleDistanceDays(samples));
+  const monthDistance = weekDistanceSummary(monthPoints, london, now);
+  const monthDistanceFromGarmin = monthPoints.some((point) => point.source === 'garmin' && point.value > 0 && point.empty !== true);
   const checkIns = snap.checkIns.filter((item) => {
     const date = new Date(item.createdAt);
     return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
@@ -70,6 +72,7 @@ export default function Milestones() {
     days: month.days,
     checkIns,
     distance: monthDistance?.total ?? null,
+    distanceFromGarmin: monthDistanceFromGarmin,
     saved: monthSaved,
     resets: month.resets.length,
   });
@@ -215,6 +218,7 @@ function monthShare(input: {
   days: number;
   checkIns: number;
   distance: string | null;
+  distanceFromGarmin?: boolean;
   saved: { moneyGbp: number } | null;
   resets: number;
 }): ShareCardModel {
@@ -222,7 +226,7 @@ function monthShare(input: {
     `${input.days} sober days this month.`,
     `${input.checkIns} check-ins.`,
   ];
-  if (input.distance) lines.push(`${input.distance} moved.`);
+  if (input.distance) lines.push(input.distanceFromGarmin ? `${input.distance} moved. From Garmin.` : `${input.distance} moved.`);
   if (input.saved) lines.push(`Saved ${formatWholePounds(input.saved.moneyGbp)}, estimated from the usual week.`);
   if (input.resets > 0) lines.push(input.resets === 1 ? 'One reset is already in the history.' : `${input.resets} resets are already in the history.`);
   return {

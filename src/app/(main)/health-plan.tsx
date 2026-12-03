@@ -14,6 +14,7 @@ import { useStatPeriod } from '@/health/useStatPeriod';
 import { StatPeriodToggle } from '@/ui/StatPeriodToggle';
 import { GoalChoices } from '@/ui/GoalChoices';
 import { ThumosStatsAnalysis } from '@/ui/ThumosStatsAnalysis';
+import { garminContextHasReadings } from '@/domain/garminConnect';
 import { useHealthSources } from '@/health/useHealthSources';
 import { planDayFromSessionText } from '@/domain/plannedSession';
 import { WorkoutsLink } from '@/ui/WorkoutsLink';
@@ -24,6 +25,7 @@ import { MeasureBarsView, MeasureRingView } from '@/ui/MeasuredFigure';
 import { StatTile } from '@/ui/StatTile';
 import { usePendingPress } from '@/ui/pendingAction';
 import { AiCreditLine } from '@/ui/AiCreditLine';
+import { ThumosGarminNote } from '@/ui/ThumosGarminNote';
 import { Button, Card, ErrorNote, Field, Screen, T } from '@/ui/ui';
 
 const PROGRESS_IDS = ['sober', 'mood', 'calories', 'protein', 'body', 'weight'];
@@ -56,7 +58,7 @@ export default function HealthPlanScreen() {
   const [limits, setLimits] = useState(plan?.limits ?? '');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const { samples: mergedHealth, workouts } = useHealthSources();
+  const { samples: mergedHealth, workouts, readings } = useHealthSources();
   const limitsRef = useRef(limits);
   const planRef = useRef(plan);
   const queue = useRef(Promise.resolve());
@@ -151,6 +153,7 @@ export default function HealthPlanScreen() {
           <Card>
             <T variant="label">This week's focus</T>
             <T variant="muted">Ticked automatically from your Garmin and Apple Health data where we can; tap to tick the rest.</T>
+            <ThumosGarminNote show={profile.consentHealth === true && garminContextHasReadings(readings)} />
             {focus.map((action) => (
               <ActionRow key={action.id} action={action} disabled={refreshing} onToggle={tick} />
             ))}

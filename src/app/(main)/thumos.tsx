@@ -13,6 +13,7 @@ import { AiGateNotice } from '@/domain/aiGate';
 import { coachUsageSnapshot, subscribeCoachUsage } from '@/domain/coachUsage';
 import { usageNearlyFull } from '@/domain/tierLimits';
 import { asUserFacing, shownError } from '@/domain/errors';
+import { garminContextHasReadings } from '@/domain/garminConnect';
 import { OUTSIDE_CRISIS_LINE } from '@/domain/outdoorRoute';
 import { showsSoberRecord } from '@/domain/stage';
 import { VISIBLE_SAFETY_LINE } from '@/domain/visibleSafety';
@@ -26,11 +27,13 @@ import { clearUrge, restartUrge } from '@/features/urgeSession';
 import { VOICE_COPY } from '@/domain/voice';
 import { VOICE_ENABLED } from '@/domain/voiceFlag';
 import { createVoiceRuntime, voiceStatusLabel, type VoiceRuntime } from '@/domain/voiceSession';
+import { useHealthSources } from '@/health/useHealthSources';
 import { briefingFromSnapshot } from '@/voice/briefing';
 import { VoiceCall } from '@/voice/call';
 import { ExpandableRow } from '@/ui/ExpandableRow';
 import { HELMET_ASPECT, HELMET_D, HELMET_VIEWBOX } from '@/ui/helmet';
 import { PausedCoachingLink } from '@/ui/PausedCoachingLink';
+import { ThumosGarminNote } from '@/ui/ThumosGarminNote';
 import { markThumosIntroSeen, thumosIntroSeen } from '@/ui/thumosIntroMemory';
 import { MoreInfo } from '@/ui/MoreInfo';
 import { accentFrame, Button, Card, ErrorNote, Field, Screen, T, useScreenScroller } from '@/ui/ui';
@@ -41,6 +44,7 @@ export default function Thumos() {
   const sos = params.mode === 'craving';
   const snap = useSnapshot();
   const repo = useRepository();
+  const { readings } = useHealthSources();
   const router = useRouter();
   const theme = useAppTheme();
   const profile = snap.profile;
@@ -122,6 +126,11 @@ export default function Thumos() {
 
   if (!profile) return null;
   const thread = snap.thumos.filter((message) => !(message.role === 'guide' && message.content === CRAVING_LINE));
+  const latestAssistant = [...thread].reverse().find((message) => message.role !== 'user');
+  const garminNote = profile.consentAi === true
+    && profile.consentHealth === true
+    && !(latestAssistant && isPausedCoachingText(latestAssistant.content))
+    && garminContextHasReadings(readings);
   const { visible, earlier } = visibleThumos(thread, keptSend);
   const activity = `${outgoing ?? ''}|${liveReply}|${pending ? 1 : 0}`;
   const pinToken = introOpen === null
@@ -313,6 +322,7 @@ export default function Thumos() {
           liveReply={liveReply}
           statusLine={sendState ? EDGE_STATE_LABEL[sendState] : null}
         />
+        <ThumosGarminNote show={garminNote} />
         {VOICE_ENABLED && inCall && voice ? (
           <Card style={{ borderColor: theme.colors.ink, borderWidth: 2 }}>
             <T variant="label">Voice</T>
