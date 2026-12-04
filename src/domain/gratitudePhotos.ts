@@ -27,6 +27,16 @@ export function sharedGratitudePreviewUrl(value: unknown): string | null {
   return null;
 }
 
+/**
+ * True when the diary row points at another file, such as a library photo.
+ * A diary file of its own ends with /{photo id}.jpg.
+ */
+export function referencesLibraryFile(photo: { id: string; storagePath: string }): boolean {
+  const path = photo.storagePath.trim();
+  if (!path || path.includes('..') || !photo.id) return false;
+  return !path.endsWith(`/${photo.id}.jpg`);
+}
+
 /** Owner folder only. The file name is the photo id. */
 export function gratitudeStoragePath(userId: string, photoId: string): string {
   const id = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -72,6 +82,7 @@ export function gratitudePhotosFromRows(rows: unknown): GratitudePhoto[] {
       createdAt: String(record.created_at ?? ''),
       previewUrl: null,
       caption: typeof record.caption === 'string' ? record.caption : '',
+      libraryPhotoId: typeof record.library_photo_id === 'string' ? record.library_photo_id : null,
     });
   }
   return photos;

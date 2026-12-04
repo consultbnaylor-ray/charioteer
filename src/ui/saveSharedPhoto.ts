@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import { SAVE_PHOTOS_USAGE } from '@/domain/sharedPhotos';
 
@@ -25,6 +25,12 @@ export async function saveJpegToLibrary(uri: string): Promise<'saved' | 'denied'
   const { saveToLibraryAsync } = await import('expo-media-library');
   await saveToLibraryAsync(local);
   return 'saved';
+}
+
+/** Opens this app's page in Settings. Used when Add Photos was denied. Does not block a share. */
+export async function openPhotoSettings(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  await Linking.openSettings();
 }
 
 async function localJpeg(uri: string): Promise<string> {

@@ -172,17 +172,16 @@ describe('buddy photo push', () => {
     const sheet = readFileSync('src/ui/SharePhotoCard.tsx', 'utf8');
     const submitStart = sheet.indexOf('async function submit');
     const submit = sheet.slice(submitStart, sheet.indexOf('return (', submitStart));
-    const sendAt = submit.indexOf('enqueueSharedPhoto');
-    const guardAt = submit.lastIndexOf('selected.length > 0', sendAt);
-    expect(guardAt).toBeGreaterThan(-1);
-    expect(submit.slice(guardAt, sendAt)).not.toContain('saveGratitude');
-    const gratitude = sheet.slice(sheet.indexOf('async function saveGratitude'), sheet.indexOf('async function submit'));
-    expect(gratitude).toContain('addGratitudeEntry');
-    expect(gratitude).toContain('addGratitudePhoto');
-    expect(gratitude).not.toContain('sendSharedPhoto');
-    expect(gratitude).not.toContain('enqueueSharedPhoto');
-    expect(gratitude).not.toContain('notify-buddy-photo');
+    expect(submit).toContain('enqueueSharedPhoto');
+    expect(submit).not.toContain('saveGratitude');
+    expect(submit).not.toContain('addGratitudePhoto');
+    expect(submit).not.toContain('notify-buddy-photo');
     expect(sheet).not.toContain('notify-buddy-photo');
+    const queue = readFileSync('src/ui/PhotoSendQueue.tsx', 'utf8');
+    expect(queue).toContain('linkLibraryPhotoToGratitude');
+    expect(queue).not.toContain('addGratitudePhoto');
+    expect(send).toContain("void this.client.functions.invoke('notify-buddy-photo'");
+    expect(send).not.toContain('await this.client.functions.invoke');
 
     const demo = readFileSync('src/data/demo-repository.ts', 'utf8');
     const demoSend = demo.slice(demo.indexOf('async sendSharedPhoto'), demo.indexOf('async deleteSharedPhoto'));

@@ -49,6 +49,7 @@ import {
   gratitudePhotoLimitMessage,
   gratitudePhotosFromRows,
   gratitudeStoragePath,
+  referencesLibraryFile,
   withGratitudePhotos,
 } from '@/domain/gratitudePhotos';
 import {
@@ -1009,9 +1010,16 @@ export class SupabaseRepository implements Repository {
       return [];
     }
     const parsed = gratitudePhotosFromRows(rows);
-    const paths = parsed.map((photo) => photo.storagePath);
-    const signedByPath = await this.signedUrlMap(GRATITUDE_BUCKET, paths, GRATITUDE_SIGNED_URL_SECONDS);
-    return parsed.map((photo) => ({ ...photo, previewUrl: signedByPath.get(photo.storagePath) ?? null }));
+    const linked = parsed.filter((photo) => referencesLibraryFile(photo));
+    const own = parsed.filter((photo) => !referencesLibraryFile(photo));
+    const [ownSigned, linkedSigned] = await Promise.all([
+      this.signedUrlMap(GRATITUDE_BUCKET, own.map((photo) => photo.storagePath), GRATITUDE_SIGNED_URL_SECONDS),
+      this.signedUrlMap(BUDDY_PHOTO_BUCKET, linked.map((photo) => photo.storagePath), GRATITUDE_SIGNED_URL_SECONDS),
+    ]);
+    return parsed.map((photo) => ({
+      ...photo,
+      previewUrl: (referencesLibraryFile(photo) ? linkedSigned : ownSigned).get(photo.storagePath) ?? null,
+    }));
   }
 
   private async signedVisionItems(rows: unknown, queryError: string | undefined) {
@@ -2568,6 +2576,7 @@ export class SupabaseRepository implements Repository {
     const userId = await this.userId();
     const entry = this.snapshot.gratitude.find((item) => item.id === id);
     const paths = (entry?.photos ?? [])
+      .filter((photo) => !referencesLibraryFile(photo))
       .map((photo) => photo.storagePath)
       .filter((path) => path.startsWith(`${userId}/`) && !path.includes('..'));
     if (paths.length) {
@@ -2625,6 +2634,89 @@ export class SupabaseRepository implements Repository {
       entryDate: isoDay(new Date()),
     });
     await this.addGratitudePhoto(entryId, input.bytes);
+  }
+
+  /**
+   * The library file is already stored. This adds a diary line that points at it.
+   * It does not upload the JPEG again, and it does not reload the whole account.
+   */
+  async linkLibraryPhotoToGratitude(input: { libraryPhotoId: string; caption: string; previewUri?: string | null }): Promise<void> {
+    const libraryPhotoId = input.libraryPhotoId.trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(libraryPhotoId)) {
+      throw new UserFacingError('Could not save that to Gratitude.', 'generic');
+    }
+    const userId = await this.userId();
+    const path = `${userId}/${libraryPhotoId}.jpg`;
+    const existing = await this.client.from('gratitude_photos').select('id').eq('user_id', userId).eq('storage_path', path).limit(1);
+    if (existing.error) {
+      if (missingColumn(existing.error.message, 'library_photo_id') || /library_photo_id/i.test(existing.error.message)) {
+        throw new UserFacingError('The photo library update is not on the server yet.', 'generic');
+      }
+      throw asUserFacing(existing.error, 'general');
+    }
+    if ((existing.data ?? []).length > 0) return;
+
+    const today = isoDay(new Date());
+    const plan = planGratitudeEntry(gratitudeLineFromSharedCaption(input.caption), today, today);
+    if (!plan.ok) throw new UserFacingError(plan.message, 'generic');
+    const inserted = await this.client.from('gratitude_entries').insert({
+      user_id: userId,
+      body: plan.body,
+      category: null,
+      is_favourite: false,
+      entry_date: plan.entryDate,
+    }).select('id').single();
+    if (inserted.error) throw asUserFacing(inserted.error, 'general');
+    const entryId = inserted.data?.id;
+    if (typeof entryId !== 'string' || !entryId) throw new UserFacingError('Could not save that line.', 'generic');
+
+    const photoId = randomId();
+    const photoInserted = await this.client.from('gratitude_photos').insert({
+      id: photoId,
+      entry_id: entryId,
+      user_id: userId,
+      storage_path: path,
+      library_photo_id: libraryPhotoId,
+    });
+    if (photoInserted.error) {
+      await this.client.from('gratitude_entries').delete().eq('id', entryId).eq('user_id', userId);
+      if (missingColumn(photoInserted.error.message, 'library_photo_id') || /library_photo_id|gratitude_photos_path_owner/i.test(photoInserted.error.message)) {
+        throw new UserFacingError('The photo library update is not on the server yet.', 'generic');
+      }
+      throw asUserFacing(photoInserted.error, 'general');
+    }
+
+    const stamp = new Date().toISOString();
+    const preview = typeof input.previewUri === 'string' && input.previewUri && !input.previewUri.includes('..')
+      ? input.previewUri
+      : null;
+    const latest = this.snapshot;
+    this.emit({
+      ...latest,
+      gratitude: withSavedGratitudeEntry(latest.gratitude, {
+        id: entryId,
+        body: plan.body,
+        category: null,
+        isFavourite: false,
+        entryDate: plan.entryDate,
+        createdAt: stamp,
+        updatedAt: stamp,
+        photos: [{
+          id: photoId,
+          entryId,
+          storagePath: path,
+          createdAt: stamp,
+          previewUrl: preview,
+          caption: '',
+          libraryPhotoId,
+        }],
+      }),
+    });
+    try {
+      await this.shareAddedGratitude({ entryId, photoId });
+    } catch (error) {
+      console.warn('Could not follow sharing for a linked gratitude photo', error instanceof Error ? error.message : error);
+    }
   }
 
   /** A new line or photo follows Share Whole Section only when the person opted in. */
@@ -2731,8 +2823,11 @@ export class SupabaseRepository implements Repository {
     const path = known?.storagePath && known.storagePath.startsWith(`${userId}/`) && !known.storagePath.includes('..')
       ? known.storagePath
       : gratitudeStoragePath(userId, id);
-    const removed = await this.client.storage.from(GRATITUDE_BUCKET).remove([path]);
-    if (removed.error && !/not found/i.test(removed.error.message)) throw asUserFacing(removed.error, 'general');
+    const linked = known ? referencesLibraryFile(known) : false;
+    if (!linked) {
+      const removed = await this.client.storage.from(GRATITUDE_BUCKET).remove([path]);
+      if (removed.error && !/not found/i.test(removed.error.message)) throw asUserFacing(removed.error, 'general');
+    }
     const { error } = await this.client.from('gratitude_photos').delete().eq('id', id).eq('user_id', userId);
     if (error) throw asUserFacing(error, 'general');
     await this.refresh();
@@ -4442,9 +4537,16 @@ export class SupabaseRepository implements Repository {
     }
     const rows = Array.isArray(data) ? data as Record<string, unknown>[] : [];
     const names = new Map(this.snapshot.directory.map((card) => [card.id, card.displayName]));
+    const userId = await this.userId();
+    const ownerPaths = rows.flatMap((row) => {
+      if (row.mine !== true || row.published === false) return [];
+      const id = String(row.id ?? '');
+      return id ? [`${userId}/${id}.jpg`] : [];
+    });
+    const ownerByPath = await this.signedUrlMap(BUDDY_PHOTO_BUCKET, ownerPaths, 60 * 60);
     const signable = rows.flatMap((row) => {
       const id = String(row.id ?? '');
-      return row.published !== false && id ? [id] : [];
+      return row.published !== false && row.mine !== true && id ? [id] : [];
     });
     const signedById = await this.signBuddyPhotos(signable);
     const photos: SharedPhotoCard[] = [];
@@ -4453,7 +4555,8 @@ export class SupabaseRepository implements Repository {
       const mine = row.mine === true;
       const recipientIds = Array.isArray(row.recipients) ? row.recipients.map((value) => String(value)) : [];
       const ownerId = String(row.ownerId ?? '');
-      const imageUrl = row.published === false ? null : signedById.get(id) ?? null;
+      const ownUrl = mine ? ownerByPath.get(`${userId}/${id}.jpg`) ?? null : null;
+      const imageUrl = row.published === false ? null : ownUrl ?? signedById.get(id) ?? null;
       photos.push({
         id,
         mine,
@@ -4532,6 +4635,18 @@ export class SupabaseRepository implements Repository {
     );
   }
 
+  async setBuddyPhotoShares(photoId: string, buddyIds: string[], allowSave: boolean): Promise<void> {
+    const { error } = await this.client.rpc('set_buddy_photo_shares', {
+      photo: photoId,
+      recipients: buddyIds,
+      allow_save: allowSave,
+    });
+    if (error) {
+      if (buddyPhotoUnavailable(error.message)) throw new UserFacingError(SHARED_PHOTOS_TABLE, 'generic');
+      throw asUserFacing(error, 'general');
+    }
+  }
+
   async deleteSharedPhoto(photoId: string): Promise<void> {
     const { error } = await this.client.rpc('delete_buddy_photo', { photo: photoId });
     if (error) {
@@ -4539,7 +4654,17 @@ export class SupabaseRepository implements Repository {
       throw asUserFacing(error, 'general');
     }
     const userId = await this.userId();
-    await this.client.storage.from(BUDDY_PHOTO_BUCKET).remove([`${userId}/${photoId}.jpg`]);
+    const path = `${userId}/${photoId}.jpg`;
+    await this.client.storage.from(BUDDY_PHOTO_BUCKET).remove([path]);
+    const latest = this.snapshot;
+    let dropped = false;
+    const gratitude = latest.gratitude.map((entry) => {
+      const photos = entry.photos.filter((photo) => photo.storagePath !== path && photo.libraryPhotoId !== photoId);
+      if (photos.length === entry.photos.length) return entry;
+      dropped = true;
+      return { ...entry, photos };
+    });
+    if (dropped) this.emit({ ...latest, gratitude });
   }
 
   async hideSharedPhoto(photoId: string): Promise<void> {

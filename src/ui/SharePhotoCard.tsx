@@ -4,7 +4,7 @@ import { Modal, Platform, Pressable, ScrollView, Switch, useWindowDimensions, Vi
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useRouter } from 'expo-router';
 
-import { useRepository, useSnapshot } from '@/data';
+import { useSnapshot } from '@/data';
 import { connectionOtherId, memberDisplayName } from '@/domain/connections';
 import { shownError } from '@/domain/errors';
 import type { CropRect } from '@/domain/photoCrop';
@@ -14,38 +14,31 @@ import {
   ALSO_ON_PUBLIC_PROFILE,
   AUTO_SAVE_LABEL,
   GRATITUDE_DIARY_TICK,
-  SHARE_PHOTO_SHEET_TITLE,
   GRATITUDE_ONLY_LABEL,
-  GRATITUDE_SAVED_LABEL,
+  LIBRARY_PRIVATE_LINE,
   ONLY_CHOSEN_NOTE,
   PUBLIC_PROFILE_CLOSED,
   PUBLIC_PROFILE_MEANS,
-  PUBLIC_PROFILE_SHOWN,
   PUBLIC_PROFILE_TURN_ON,
   SCREENSHOT_NOTE,
   SENDER_SAVE_NOTE,
-  SENT_NOT_IN_LIBRARY,
+  SHARE_PHOTO_SHEET_TITLE,
   SHARED_PHOTOS_LABEL,
   buddyPhotoCaption,
-  quickShareNeedsDestination,
   sharePhotoButtonLabel,
+  toggleBuddyId,
+  type PhotoSource,
 } from '@/domain/sharedPhotos';
 import { encodeProfileCrop, pickProfilePhoto } from '@/ui/prepareProgressPhoto';
 import { PhotoCropper } from '@/ui/PhotoCropper';
 import { usePhotoSendQueue } from '@/ui/PhotoSendQueue';
 import { CAMERA_INK, HEADER_CAMERA_GLYPH, headerCameraTap } from '@/ui/headerCamera';
-import { cardAccent, statsToneColors } from '@/ui/statsPalette';
+import { MoreInfo } from '@/ui/MoreInfo';
+import { cardAccent } from '@/ui/statsPalette';
 import { useAppTheme } from '@/ui/theme';
 import { Button, Card, ErrorNote, Field, T } from '@/ui/ui';
 
 const AUTO_SAVE_KEY = 'charioteer.sharedPhotos.autoSaveMine';
-
-function localDay(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
-}
 
 function acceptedBuddies(snap: ReturnType<typeof useSnapshot>, me: string) {
   return snap.connections
@@ -117,11 +110,13 @@ export function SharePhotoCard() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   return (
-    <Card style={{ borderColor: cardAccent(theme.scheme) }}>
+    <Card style={{ borderColor: cardAccent(theme.scheme), alignSelf: 'stretch', width: '100%' }}>
       <T style={{ fontFamily: theme.font.bodyStrong, fontSize: 16, lineHeight: 22 }}>Share a photo</T>
       <T>{ONLY_CHOSEN_NOTE}</T>
       <T>{SCREENSHOT_NOTE}</T>
-      <T>{SENDER_SAVE_NOTE}</T>
+      <MoreInfo about="saving a shared photo">
+        <T>{SENDER_SAVE_NOTE}</T>
+      </MoreInfo>
       <Button label="Share a photo" accessibilityLabel="Share a photo" onPress={() => setOpen(true)} />
       <Button label={SHARED_PHOTOS_LABEL} tone="quiet" onPress={() => router.push('/shared-photos' as never)} />
       {open ? <SharePhotoComposer onClose={() => setOpen(false)} maxHeight={520} /> : null}
@@ -132,31 +127,27 @@ export function SharePhotoCard() {
 function SharePhotoComposer({ onClose, maxHeight }: { onClose: () => void; maxHeight?: number }) {
   const theme = useAppTheme();
   const router = useRouter();
-  const repo = useRepository();
   const { enqueue: enqueueSharedPhoto } = usePhotoSendQueue();
   const snap = useSnapshot();
   const me = snap.profile?.id ?? '';
   const buddies = acceptedBuddies(snap, me);
   const [picked, setPicked] = useState<{ uri: string; width: number; height: number } | null>(null);
-  const [prepared, setPrepared] = useState<{ bytes: Uint8Array; previewUri: string } | null>(null);
+  const [shot, setShot] = useState<PhotoSource>('library');
+  const [prepared, setPrepared] = useState<{ bytes: Uint8Array; previewUri: string; source: PhotoSource } | null>(null);
   const [caption, setCaption] = useState('');
   const [diary, setDiary] = useState(false);
   const [onProfile, setOnProfile] = useState(false);
-  const [chooserOpen, setChooserOpen] = useState(false);
-  const [chosen, setChosen] = useState<string[] | null>(null);
+  const [chosen, setChosen] = useState<string[]>([]);
   const [allowSave, setAllowSave] = useState(true);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
-  const [gratitudeSaved, setGratitudeSaved] = useState(false);
-  const [sent, setSent] = useState(false);
-  const selected = chosen ?? buddies.map((buddy) => buddy.id);
+  const selected = chosen;
   const communityOn = communitySharingOn(snap.profile);
   const buttonLabel = sharePhotoButtonLabel(selected.length, diary, onProfile);
-  const green = statsToneColors(theme.scheme).good.ink;
 
-  async function pick(source: 'camera' | 'library') {
+  async function pick(source: PhotoSource) {
     setError(null);
+    setShot(source);
     setPending(true);
     try {
       const image = await pickProfilePhoto(source);
@@ -174,7 +165,7 @@ function SharePhotoComposer({ onClose, maxHeight }: { onClose: () => void; maxHe
     setError(null);
     try {
       const encoded = await encodeProfileCrop(picked.uri, picked.width, picked.height, crop);
-      setPrepared(encoded);
+      setPrepared({ ...encoded, source: shot });
       setPicked(null);
     } catch (caught) {
       setError(shownError(caught, 'Could not use that photo.'));
@@ -183,23 +174,8 @@ function SharePhotoComposer({ onClose, maxHeight }: { onClose: () => void; maxHe
     }
   }
 
-  async function saveGratitude(bytes: Uint8Array): Promise<boolean> {
-    const entryId = await repo.addGratitudeEntry({
-      body: caption.trim(),
-      category: null,
-      isFavourite: false,
-      entryDate: localDay(),
-    });
-    await repo.addGratitudePhoto(entryId, bytes);
-    return true;
-  }
-
   async function submit() {
     if (!prepared) return;
-    if (quickShareNeedsDestination({ buddyCount: selected.length, gratitude: diary, onProfile })) {
-      setError('Choose a buddy, save it to Gratitude, or show it on your public profile.');
-      return;
-    }
     if (diary && !caption.trim()) {
       setError('Write a line first.');
       return;
@@ -208,100 +184,24 @@ function SharePhotoComposer({ onClose, maxHeight }: { onClose: () => void; maxHe
       setError(PUBLIC_PROFILE_CLOSED);
       return;
     }
-    setPending(true);
     setError(null);
-    setNote(null);
-    let sentNow = sent;
-    let justSent = false;
-    let profileSaved = false;
-    let libraryMissed = false;
     try {
-      if (selected.length > 0 && !sentNow) {
-        enqueueSharedPhoto({
-          caption: buddyPhotoCaption(caption),
-          bytes: prepared.bytes,
-          previewUri: prepared.previewUri,
-          buddyIds: selected,
-          buddyNames: buddies.filter((buddy) => selected.includes(buddy.id)).map((buddy) => buddy.name),
-          allowSave,
-        });
-        sentNow = true;
-        justSent = true;
-        setSent(true);
-      }
+      enqueueSharedPhoto({
+        caption: buddyPhotoCaption(caption),
+        bytes: prepared.bytes,
+        previewUri: prepared.previewUri,
+        buddyIds: selected,
+        buddyNames: buddies.filter((buddy) => selected.includes(buddy.id)).map((buddy) => buddy.name),
+        allowSave,
+        source: prepared.source,
+        gratitude: diary,
+        onProfile,
+      });
     } catch (caught) {
       setError(shownError(caught, 'Could not send that photo.'));
-      setPending(false);
       return;
     }
-    if (justSent) {
-      try {
-        const auto = (await AsyncStorage.getItem(AUTO_SAVE_KEY)) === '1';
-        if (auto && Platform.OS !== 'web') {
-          const { saveJpegToLibrary } = await import('@/ui/saveSharedPhoto');
-          const saved = await saveJpegToLibrary(prepared.previewUri);
-          if (saved !== 'saved') libraryMissed = true;
-        }
-      } catch {
-        libraryMissed = true;
-      }
-    }
-    const libraryNote = libraryMissed ? SENT_NOT_IN_LIBRARY : null;
-    try {
-      if (onProfile) {
-        try {
-          await repo.addProfilePhoto({
-            bytes: prepared.bytes,
-            role: 'gallery',
-            caption: caption.trim(),
-          });
-          profileSaved = true;
-        } catch (caught) {
-          const lead = sentNow ? 'The buddy photo was sent. It was not added to your public profile. ' : '';
-          setError(`${lead}${shownError(caught, 'Could not add that photo to your public profile.')}`);
-          setPending(false);
-          return;
-        }
-      }
-      if (diary) {
-        try {
-          await saveGratitude(prepared.bytes);
-          setGratitudeSaved(true);
-        } catch (caught) {
-          const lead = sentNow ? 'The buddy photo was sent. The diary copy was not saved. ' : '';
-          setError(`${lead}${shownError(caught, 'Could not save that to Gratitude.')}`);
-          setPending(false);
-          return;
-        }
-      }
-      if (sentNow && !diary && !profileSaved) {
-        if (libraryNote) setNote(libraryNote);
-        try {
-          onClose();
-          router.push('/shared-photos' as never);
-        } catch {
-          setNote(libraryNote ?? 'Sent to your buddies.');
-        }
-        return;
-      }
-      if (sentNow && profileSaved) setNote(libraryNote ?? `Sent to your buddies. ${PUBLIC_PROFILE_SHOWN}`);
-      else if (sentNow) setNote(libraryNote ?? 'Sent to your buddies.');
-      else if (profileSaved) setNote(PUBLIC_PROFILE_SHOWN);
-    } catch (caught) {
-      if (sentNow) {
-        setNote(libraryNote ?? 'Sent to your buddies.');
-        try {
-          onClose();
-          router.push('/shared-photos' as never);
-        } catch {
-          setNote(libraryNote ?? 'Sent to your buddies.');
-        }
-        return;
-      }
-      setError(shownError(caught, 'Could not send that photo.'));
-    } finally {
-      setPending(false);
-    }
+    onClose();
   }
 
   return (
@@ -320,12 +220,12 @@ function SharePhotoComposer({ onClose, maxHeight }: { onClose: () => void; maxHe
         accessibilityLabel={GRATITUDE_DIARY_TICK}
         accessibilityState={{ checked: diary }}
         onPress={() => setDiary((value) => !value)}
-        style={{ minHeight: 44, justifyContent: 'center', borderWidth: 1, borderColor: theme.colors.ink, borderRadius: 8, paddingHorizontal: 12 }}
+        style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'stretch', borderWidth: 1, borderColor: theme.colors.ink, borderRadius: 8, paddingHorizontal: 12 }}
       >
         <T style={{ fontFamily: theme.font.bodyStrong }}>{diary ? '✓' : '○'} {GRATITUDE_DIARY_TICK}</T>
       </Pressable>
       {communityOn ? (
-        <View style={{ gap: 8 }}>
+        <View style={{ gap: 8, alignSelf: 'stretch' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <T style={{ flex: 1 }}>{ALSO_ON_PUBLIC_PROFILE}</T>
             <Switch
@@ -334,11 +234,16 @@ function SharePhotoComposer({ onClose, maxHeight }: { onClose: () => void; maxHe
               onValueChange={setOnProfile}
             />
           </View>
-          <T variant="muted">{PUBLIC_PROFILE_MEANS}</T>
+          <MoreInfo about="showing a photo on your public profile">
+            <T variant="muted">{PUBLIC_PROFILE_MEANS}</T>
+          </MoreInfo>
         </View>
       ) : (
-        <View style={{ gap: 8 }}>
-          <T variant="muted">{PUBLIC_PROFILE_CLOSED} {PUBLIC_PROFILE_MEANS}</T>
+        <View style={{ gap: 8, alignSelf: 'stretch' }}>
+          <T variant="muted">{PUBLIC_PROFILE_CLOSED}</T>
+          <MoreInfo about="showing a photo on your public profile">
+            <T variant="muted">{PUBLIC_PROFILE_MEANS}</T>
+          </MoreInfo>
           <Button
             label={PUBLIC_PROFILE_TURN_ON}
             tone="quiet"
@@ -352,64 +257,44 @@ function SharePhotoComposer({ onClose, maxHeight }: { onClose: () => void; maxHe
       {prepared ? (
         <>
           <Field label="Caption" value={caption} onChangeText={setCaption} maxLength={140} hint="Optional, unless you save to Gratitude. 140 characters." />
-          <Button label="Choose buddies" tone="quiet" onPress={() => setChooserOpen(true)} />
-          <T variant="muted">
-            {selected.length === 0
-              ? 'No buddies selected.'
-              : chooserOpen
-                ? `${selected.length} selected.`
-                : 'All accepted buddies are included until you open the list.'}
-          </T>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={GRATITUDE_ONLY_LABEL}
-            onPress={() => { setChosen([]); setDiary(true); setChooserOpen(false); }}
-            style={{ minHeight: 44, justifyContent: 'center' }}
-          >
-            <T>{selected.length === 0 && diary ? '✓' : '○'} {GRATITUDE_ONLY_LABEL}</T>
-          </Pressable>
-          {chooserOpen ? buddies.map((buddy) => {
+          <T>{LIBRARY_PRIVATE_LINE}</T>
+          {buddies.map((buddy) => {
             const on = selected.includes(buddy.id);
             return (
               <Pressable
                 key={buddy.id}
                 accessibilityRole="checkbox"
+                accessibilityLabel={buddy.name}
                 accessibilityState={{ checked: on }}
-                onPress={() => {
-                  const next = new Set(selected);
-                  if (on) next.delete(buddy.id);
-                  else next.add(buddy.id);
-                  setChosen([...next]);
-                }}
-                style={{ minHeight: 44, justifyContent: 'center' }}
+                onPress={() => setChosen((current) => toggleBuddyId(current, buddy.id))}
+                style={{ minHeight: 56, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 12 }}
               >
-                <T>{on ? '✓' : '○'} {buddy.name}</T>
+                <TickBox on={on} />
+                <T style={{ flex: 1, fontSize: 18, lineHeight: 24 }}>{buddy.name}</T>
               </Pressable>
             );
-          }) : null}
+          })}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={GRATITUDE_ONLY_LABEL}
+            onPress={() => { setChosen([]); setDiary(true); }}
+            style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'stretch' }}
+          >
+            <T>{selected.length === 0 && diary ? '✓' : '○'} {GRATITUDE_ONLY_LABEL}</T>
+          </Pressable>
           {buddies.length === 0 ? (
             <Button label="People" tone="quiet" onPress={() => { onClose(); router.push('/people' as never); }} />
           ) : null}
           {selected.length > 0 ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch' }}>
               <T style={{ flex: 1 }}>{ALLOW_SAVE_LABEL}</T>
               <Switch accessibilityLabel={ALLOW_SAVE_LABEL} value={allowSave} onValueChange={setAllowSave} />
             </View>
           ) : null}
-          {gratitudeSaved ? null : <Button label={buttonLabel} pending={pending} onPress={() => void submit()} />}
+          <Button label={buttonLabel} onPress={() => void submit()} />
         </>
       ) : null}
-      {gratitudeSaved ? (
-        <T style={{ color: green, fontFamily: theme.font.bodyStrong }}>✓ {GRATITUDE_SAVED_LABEL}</T>
-      ) : null}
       <ErrorNote>{error}</ErrorNote>
-      {note ? <T>{note}</T> : null}
-      {gratitudeSaved && selected.length > 0 ? (
-        <Button label={SHARED_PHOTOS_LABEL} tone="quiet" onPress={() => { onClose(); router.push('/shared-photos' as never); }} />
-      ) : null}
-      {note === PUBLIC_PROFILE_SHOWN || (note ?? '').includes(PUBLIC_PROFILE_SHOWN) ? (
-        <Button label="Edit profile" tone="quiet" onPress={() => { onClose(); router.push('/public-profile' as never); }} />
-      ) : null}
       <Button label="Close" tone="quiet" onPress={onClose} />
       {picked ? (
         <PhotoCropper
@@ -425,6 +310,26 @@ function SharePhotoComposer({ onClose, maxHeight }: { onClose: () => void; maxHe
   );
 }
 
+function TickBox({ on }: { on: boolean }) {
+  const theme = useAppTheme();
+  return (
+    <View
+      style={{
+        width: 32,
+        height: 32,
+        borderRadius: 8,
+        borderWidth: 2,
+        borderColor: theme.colors.ink,
+        backgroundColor: on ? theme.colors.ink : 'transparent',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {on ? <T style={{ color: theme.colors.bg, fontSize: 18, lineHeight: 22 }}>✓</T> : null}
+    </View>
+  );
+}
+
 export function AutoSaveSwitch() {
   const [on, setOn] = useState(false);
   const [ready, setReady] = useState(false);
@@ -435,7 +340,7 @@ export function AutoSaveSwitch() {
     });
   }, []);
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 8, alignSelf: 'stretch' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <T style={{ flex: 1 }}>{AUTO_SAVE_LABEL}</T>
         <Switch
@@ -448,7 +353,9 @@ export function AutoSaveSwitch() {
           }}
         />
       </View>
-      <T variant="muted">This starts off. It applies only to photos you send. A photo you receive is never saved on its own.</T>
+      <MoreInfo about="saving photos you share">
+        <T variant="muted">This starts off. It applies only to photos you send. A photo you receive is never saved on its own.</T>
+      </MoreInfo>
       {Platform.OS === 'web' ? <T variant="muted">Saving to the photo library is available on the phone.</T> : null}
     </View>
   );
