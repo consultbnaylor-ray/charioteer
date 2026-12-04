@@ -79,6 +79,36 @@ describe('profile stat tiles', () => {
     expect(board.tiles.find((tile) => tile.id === 'mood')?.value).toBe('2 days in a row');
   });
 
+  it('places the owner weight card with their saved height and omits BMI placement for everyone else', () => {
+    const sharing = toggleHealthKind(defaultProfileSharing(), 'weight_kg', true);
+    const view = projectPublicProfile(source(), sharing);
+    const owner = profileStatBoard(view, { audience: 'owner', sharing, heightCm: 178 });
+    const ownWeight = owner.tiles.find((tile) => tile.id === 'weight_kg');
+    const metres = 1.78;
+    const bmi = Math.round((74.5 / (metres * metres)) * 10) / 10;
+    expect(ownWeight?.value).toBe('74.5 kg');
+    expect(ownWeight?.rating?.where).toContain(`BMI ${bmi}`);
+    expect(ownWeight?.rating?.where).not.toContain('Height is not set');
+    expect(JSON.stringify(ownWeight)).not.toContain('178');
+
+    const missing = profileStatBoard(view, { audience: 'owner', sharing, heightCm: null });
+    const missingWhere = missing.tiles.find((tile) => tile.id === 'weight_kg')?.rating?.where ?? '';
+    expect(missingWhere).toContain('Height is not set, so this is not placed on the NHS BMI range.');
+    expect(missingWhere).toContain('Not enough weigh-ins yet to compare with your usual.');
+    expect(missingWhere).not.toContain('There is not yet a run of your own readings beside this one.');
+
+    const member = profileStatBoard(view, { audience: 'member', heightCm: 178 });
+    const theirWeight = member.tiles.find((tile) => tile.id === 'weight_kg');
+    const packed = JSON.stringify(member);
+    expect(theirWeight?.rating?.where).toBe('74.5 kg. Not enough weigh-ins yet to compare with your usual.');
+    expect(theirWeight?.rating?.where).not.toContain('Height is not set');
+    expect(theirWeight?.rating?.where).not.toContain('BMI');
+    expect(theirWeight?.rating?.more ?? '').not.toMatch(/height/i);
+    expect(packed).not.toContain('178');
+    expect(packed).not.toContain('Height is not set');
+    expect(packed).not.toContain('Add a height');
+  });
+
   it('gives another member only the shared tiles, with no not-shared list and no other health series', () => {
     const sharing = toggleHealthKind(defaultProfileSharing(), 'weight_kg', true);
     const view = projectPublicProfile(source(), sharing);

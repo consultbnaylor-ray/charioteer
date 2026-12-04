@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { healthSampleChart, healthWindowChart, waistChart } from '@/domain/chartSeries';
@@ -349,11 +349,14 @@ export function WeightFields({
   heightText,
   resetToken,
   onDraft,
+  beforeDate,
 }: {
   canSave: boolean;
   heightText: string;
   resetToken: number;
   onDraft?: (draft: WeightReadingDraft | null) => void;
+  /** You adds height here. The body page keeps its own height field. */
+  beforeDate?: ReactNode;
 }) {
   const [unit, setUnit] = useState<WeightUnitMode>('kg');
   const [kgText, setKgText] = useState('');
@@ -438,6 +441,7 @@ export function WeightFields({
       />
       {!waist.ok ? <T>{waist.error}</T> : null}
       <T variant="muted">{WAIST_PRIVATE_NOTE}</T>
+      {beforeDate}
       <DateField label="Date" value={day} onChange={setDay} maximumDate={new Date()} />
     </View>
   );

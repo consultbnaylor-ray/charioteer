@@ -115,7 +115,7 @@ function StatTile({ tile }: { tile: ProfileStatTile }) {
         <DataMeaning about={tile.label}>
           {caption ? <T variant="muted">{caption}</T> : null}
           <MetricRatingLines rating={tile.rating} />
-          {tile.rating ? <T variant="muted">{tile.rating.more}</T> : null}
+          {tile.rating?.more ? <T variant="muted">{tile.rating.more}</T> : null}
           {tile.rating ? <T variant="label">Source</T> : null}
           {tile.rating ? <T variant="muted">{tile.rating.source}</T> : null}
           <T variant="muted">{METRIC_CAVEAT}</T>

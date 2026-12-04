@@ -271,7 +271,7 @@ describe('weight entry', () => {
     expect(card).not.toContain('ShareOnProfile');
     expect(card).not.toContain('shareBodyFigures');
     expect(card).not.toContain('syncAppleHealth');
-    expect(card).toContain('disabled={!consent || pending || draft == null}');
+    expect(card).toContain('disabled={!consent || pending || (draft == null && !heightDirty)}');
     const fields = readFileSync('src/ui/HealthBoard.tsx', 'utf8');
     expect(fields).toContain('{WAIST_PRIVATE_NOTE}');
     expect(fields).toContain('label="kg"');
