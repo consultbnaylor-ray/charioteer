@@ -1,0 +1,330 @@
+{
+  "exercises": [
+    {
+      "id": "knee-push-up",
+      "name": "Knee push-ups",
+      "cues": [
+        "Hands under your shoulders.",
+        "Knees down, body in one line.",
+        "Chest near the floor, then press."
+      ],
+      "defaultReps": 10
+    },
+    {
+      "id": "push-up",
+      "name": "Push-ups",
+      "cues": [
+        "Hands under your shoulders.",
+        "Body straight, head to heels.",
+        "Chest near the floor, then press."
+      ],
+      "defaultReps": 8
+    },
+    {
+      "id": "tricep-dip",
+      "name": "Tricep dips",
+      "cues": [
+        "Hands on a sturdy chair.",
+        "Elbows point back.",
+        "Shoulders stay down."
+      ],
+      "defaultReps": 8
+    },
+    {
+      "id": "diamond-push-up",
+      "name": "Diamond push-ups",
+      "cues": [
+        "Hands together under your chest.",
+        "Elbows stay close to your sides.",
+        "Lower with control."
+      ],
+      "defaultReps": 6
+    },
+    {
+      "id": "arm-circle",
+      "name": "Arm circles",
+      "cues": [
+        "Arms out to the sides.",
+        "Small circles.",
+        "Change direction halfway."
+      ],
+      "defaultSeconds": 20
+    },
+    {
+      "id": "plank-shoulder-tap",
+      "name": "Plank shoulder taps",
+      "cues": [
+        "Shoulders over your hands.",
+        "Hips stay level.",
+        "Tap the opposite shoulder."
+      ],
+      "defaultSeconds": 20
+    },
+    {
+      "id": "squat",
+      "name": "Squats",
+      "cues": [
+        "Feet about shoulder width.",
+        "Knees track over your toes.",
+        "Sit back, then stand."
+      ],
+      "defaultReps": 10
+    },
+    {
+      "id": "reverse-lunge",
+      "name": "Reverse lunges",
+      "cues": [
+        "Step one foot back.",
+        "Front knee stays over the ankle.",
+        "Swap sides halfway through the reps."
+      ],
+      "defaultReps": 8
+    },
+    {
+      "id": "glute-bridge",
+      "name": "Glute bridges",
+      "cues": [
+        "Feet flat, knees bent.",
+        "Squeeze your glutes as you lift.",
+        "Lower with control."
+      ],
+      "defaultReps": 10
+    },
+    {
+      "id": "calf-raise",
+      "name": "Calf raises",
+      "cues": [
+        "Stand tall. Hold a wall if you need it.",
+        "Rise onto your toes.",
+        "Lower slowly."
+      ],
+      "defaultReps": 12
+    },
+    {
+      "id": "wall-sit",
+      "name": "Wall sit",
+      "cues": [
+        "Back flat on the wall.",
+        "Knees over your ankles.",
+        "Breathe, and hold still."
+      ],
+      "defaultSeconds": 20
+    },
+    {
+      "id": "high-knees",
+      "name": "High knees",
+      "cues": [
+        "Run on the spot.",
+        "Lift your knees.",
+        "Land softly."
+      ],
+      "defaultSeconds": 20
+    }
+  ],
+  "programmes": [
+    {
+      "id": "arms",
+      "name": "Arms",
+      "blurb": "Bodyweight arms. No kit.",
+      "sessionType": "strength",
+      "levels": [
+        {
+          "id": "beginner",
+          "name": "Beginner",
+          "restSeconds": 20,
+          "days": [
+            {
+              "day": 1,
+              "moves": [
+                { "exerciseId": "knee-push-up" },
+                { "exerciseId": "arm-circle", "seconds": 20 },
+                { "exerciseId": "plank-shoulder-tap" },
+                { "exerciseId": "knee-push-up", "reps": 8 }
+              ]
+            },
+            {
+              "day": 2,
+              "moves": [
+                { "exerciseId": "knee-push-up", "reps": 12 },
+                { "exerciseId": "tricep-dip", "reps": 6 },
+                { "exerciseId": "arm-circle" },
+                { "exerciseId": "plank-shoulder-tap" }
+              ]
+            },
+            {
+              "day": 3,
+              "moves": [
+                { "exerciseId": "knee-push-up", "reps": 10 },
+                { "exerciseId": "tricep-dip" },
+                { "exerciseId": "arm-circle", "seconds": 30 },
+                { "exerciseId": "plank-shoulder-tap" },
+                { "exerciseId": "knee-push-up", "reps": 8 }
+              ]
+            },
+            {
+              "day": 4,
+              "moves": [
+                { "exerciseId": "knee-push-up", "reps": 12 },
+                { "exerciseId": "tricep-dip", "reps": 8 },
+                { "exerciseId": "plank-shoulder-tap", "seconds": 30 },
+                { "exerciseId": "arm-circle" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "intermediate",
+          "name": "Intermediate",
+          "restSeconds": 15,
+          "days": [
+            {
+              "day": 1,
+              "moves": [
+                { "exerciseId": "push-up" },
+                { "exerciseId": "tricep-dip" },
+                { "exerciseId": "arm-circle" },
+                { "exerciseId": "plank-shoulder-tap" }
+              ]
+            },
+            {
+              "day": 2,
+              "moves": [
+                { "exerciseId": "push-up", "reps": 10 },
+                { "exerciseId": "diamond-push-up" },
+                { "exerciseId": "tricep-dip", "reps": 10 },
+                { "exerciseId": "plank-shoulder-tap" }
+              ]
+            },
+            {
+              "day": 3,
+              "moves": [
+                { "exerciseId": "push-up" },
+                { "exerciseId": "diamond-push-up" },
+                { "exerciseId": "arm-circle", "seconds": 30 },
+                { "exerciseId": "tricep-dip" },
+                { "exerciseId": "plank-shoulder-tap", "seconds": 30 }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "advanced",
+          "name": "Advanced",
+          "restSeconds": 10,
+          "days": [
+            {
+              "day": 1,
+              "moves": [
+                { "exerciseId": "push-up", "reps": 12 },
+                { "exerciseId": "diamond-push-up", "reps": 8 },
+                { "exerciseId": "tricep-dip", "reps": 12 },
+                { "exerciseId": "plank-shoulder-tap", "seconds": 30 }
+              ]
+            },
+            {
+              "day": 2,
+              "moves": [
+                { "exerciseId": "diamond-push-up", "reps": 10 },
+                { "exerciseId": "push-up", "reps": 12 },
+                { "exerciseId": "tricep-dip", "reps": 12 },
+                { "exerciseId": "arm-circle", "seconds": 30 },
+                { "exerciseId": "plank-shoulder-tap", "seconds": 30 }
+              ]
+            },
+            {
+              "day": 3,
+              "moves": [
+                { "exerciseId": "push-up", "reps": 15 },
+                { "exerciseId": "diamond-push-up", "reps": 10 },
+                { "exerciseId": "tricep-dip", "reps": 15 },
+                { "exerciseId": "plank-shoulder-tap", "seconds": 40 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "legs",
+      "name": "Legs",
+      "blurb": "Bodyweight legs. No kit.",
+      "sessionType": "strength",
+      "levels": [
+        {
+          "id": "beginner",
+          "name": "Beginner",
+          "restSeconds": 20,
+          "days": [
+            {
+              "day": 1,
+              "moves": [
+                { "exerciseId": "squat" },
+                { "exerciseId": "glute-bridge" },
+                { "exerciseId": "calf-raise" }
+              ]
+            },
+            {
+              "day": 2,
+              "moves": [
+                { "exerciseId": "squat", "reps": 12 },
+                { "exerciseId": "reverse-lunge" },
+                { "exerciseId": "wall-sit" }
+              ]
+            },
+            {
+              "day": 3,
+              "moves": [
+                { "exerciseId": "squat" },
+                { "exerciseId": "glute-bridge", "reps": 12 },
+                { "exerciseId": "reverse-lunge" },
+                { "exerciseId": "calf-raise", "seconds": 20 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "home-gym-hiit",
+      "name": "Home-gym HIIT",
+      "blurb": "Short timed sets at home.",
+      "sessionType": "hiit",
+      "levels": [
+        {
+          "id": "beginner",
+          "name": "Beginner",
+          "restSeconds": 15,
+          "days": [
+            {
+              "day": 1,
+              "moves": [
+                { "exerciseId": "high-knees" },
+                { "exerciseId": "squat", "seconds": 20 },
+                { "exerciseId": "knee-push-up", "reps": 8 },
+                { "exerciseId": "arm-circle" }
+              ]
+            },
+            {
+              "day": 2,
+              "moves": [
+                { "exerciseId": "squat", "seconds": 20 },
+                { "exerciseId": "glute-bridge", "seconds": 20 },
+                { "exerciseId": "plank-shoulder-tap" },
+                { "exerciseId": "high-knees" }
+              ]
+            },
+            {
+              "day": 3,
+              "moves": [
+                { "exerciseId": "knee-push-up", "reps": 10 },
+                { "exerciseId": "high-knees" },
+                { "exerciseId": "wall-sit" },
+                { "exerciseId": "arm-circle" }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
