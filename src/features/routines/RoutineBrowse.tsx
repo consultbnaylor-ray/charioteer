@@ -21,10 +21,20 @@ function one(value: string | string[] | undefined): string {
 
 export function GuidedRoutinesEntry({ onPress }: { onPress: () => void }) {
   return (
-    <Card onPress={onPress} accessibilityLabel="Guided routines">
-      <T variant="title">Guided routines</T>
-      <T>Arms, legs, core, and a short HIIT.</T>
-      <T variant="muted">Hint: start with Arms, then pick a level.</T>
+    <Card>
+      <Pressable accessible={false} onPress={onPress}>
+        <T variant="title">Guided routines</T>
+        <T>Arms, legs, core, and a short HIIT.</T>
+      </Pressable>
+      <Button
+        label="Start a routine ›"
+        accessibilityLabel="Start a routine"
+        tone="success"
+        onPress={onPress}
+      />
+      <Pressable accessible={false} onPress={onPress}>
+        <T variant="muted">Hint: start with Arms, then pick a level.</T>
+      </Pressable>
     </Card>
   );
 }

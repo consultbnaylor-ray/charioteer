@@ -201,6 +201,10 @@ describe('routine catalogue', () => {
     const product = filesUnder('src/features/routines').map((file) => readFileSync(file, 'utf8')).join('\n');
     expect(product.toLowerCase()).not.toContain('calor');
     expect(product).not.toMatch(/healthkit|saveWorkout|HKWorkout|HKQuantity/i);
-    expect(readFileSync('src/features/routines/RoutineBrowse.tsx', 'utf8')).toContain('Hint:');
+    const browse = readFileSync('src/features/routines/RoutineBrowse.tsx', 'utf8');
+    expect(browse).toContain('Hint:');
+    expect(browse).toContain('label="Start a routine ›"');
+    expect(browse).toContain('accessibilityLabel="Start a routine"');
+    expect(browse).toContain('tone="success"');
   });
 });
