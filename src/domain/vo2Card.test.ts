@@ -24,7 +24,7 @@ describe('VO2 max card selection', () => {
     expect(card.chart.readingCount).toBe(1);
   });
 
-  it('keeps the Garmin figure and labels Apple Health + Garmin when both are on the chart', () => {
+  it('keeps the Garmin figure and labels Garmin and Apple Health separately when both are on the chart', () => {
     const card = selectVo2HealthCard({
       endDay,
       periodDays: 30,
@@ -34,7 +34,7 @@ describe('VO2 max card selection', () => {
     expect(card.show).toBe(true);
     expect(card.figure).toEqual({ value: 45, day: '2026-11-20', source: 'garmin' });
     expect(card.source).toBe('both');
-    expect(sourceLabel(card.source!)).toBe('Apple Health + Garmin');
+    expect(sourceLabel(card.source!)).toBe('Garmin. Apple Health');
   });
 
   it('falls back to the latest Apple Health reading when Garmin is older than 60 days', () => {

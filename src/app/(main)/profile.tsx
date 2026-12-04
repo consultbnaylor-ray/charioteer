@@ -28,6 +28,7 @@ import { TrainingScheduleCard } from '@/ui/TrainingSchedule';
 import { WagonFlag } from '@/ui/NutritionShare';
 import { MY_PHOTOS_LINK } from '@/domain/myPhotos';
 import { YouSectionShare } from '@/ui/SectionShare';
+import { withGarminExportCredit } from '@/domain/garminConnect';
 import { GarminConnectRow } from '@/ui/GarminConnectRow';
 import { ShareOnProfile } from '@/ui/ShareOnProfile';
 import { ConsentChoices } from '@/ui/ConsentChoices';
@@ -243,7 +244,7 @@ export default function Profile() {
   async function download() {
     setError(null);
     try {
-      const data = await repo.exportData();
+      const data = withGarminExportCredit(await repo.exportData());
       const text = JSON.stringify(data, null, 2);
       if (Platform.OS === 'web' && typeof document !== 'undefined') {
         const blob = new Blob([text], { type: 'application/json' });

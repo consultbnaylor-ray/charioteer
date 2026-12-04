@@ -226,7 +226,7 @@ function monthShare(input: {
     `${input.days} sober days this month.`,
     `${input.checkIns} check-ins.`,
   ];
-  if (input.distance) lines.push(input.distanceFromGarmin ? `${input.distance} moved. From Garmin.` : `${input.distance} moved.`);
+  if (input.distance) lines.push(input.distanceFromGarmin ? `${input.distance} moved. Garmin.` : `${input.distance} moved.`);
   if (input.saved) lines.push(`Saved ${formatWholePounds(input.saved.moneyGbp)}, estimated from the usual week.`);
   if (input.resets > 0) lines.push(input.resets === 1 ? 'One reset is already in the history.' : `${input.resets} resets are already in the history.`);
   return {

@@ -1,5 +1,5 @@
-/** Button on Health, onboarding, and You. */
-export const GARMIN_CONNECT_BUTTON = 'Connect Garmin';
+/** Button on Health, onboarding, and You. The words are pending in garminBrand. */
+export { GARMIN_CONNECT_BUTTON_LABEL as GARMIN_CONNECT_BUTTON } from '@/domain/garminBrand';
 
 /** One line under the Health and fitness connect card. */
 export const GARMIN_CONNECT_HINT =

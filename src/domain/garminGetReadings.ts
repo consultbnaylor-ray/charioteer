@@ -14,7 +14,7 @@
 
 export const GET_READINGS_HEADING = 'To get readings';
 
-export const OPEN_GARMIN_CONNECT = 'Open Garmin Connect';
+export const OPEN_GARMIN_CONNECT = 'Open Garmin Connect™';
 
 const SYNC = 'Then open Garmin Connect so it syncs.';
 

@@ -4,6 +4,7 @@ import { GarminPermissionNotice } from '@/ui/GarminPermissionNotice';
 import { GarminRefreshButton } from '@/ui/GarminRefreshCard';
 import { Explain, MoreInfo } from '@/ui/MoreInfo';
 import { useGarminConnect } from '@/ui/useGarminConnect';
+import { GarminConnectMark } from '@/ui/GarminAttribution';
 import { Button, Card, ErrorNote, T } from '@/ui/ui';
 
 /** Health and fitness card. Always visible, in the same monochrome cards as the rest of the screen. */
@@ -12,6 +13,7 @@ export function GarminTip() {
 
   return (
     <Card>
+      <GarminConnectMark />
       {connected ? (
         <>
           <T>{GARMIN_CONNECTED_LABEL}</T>

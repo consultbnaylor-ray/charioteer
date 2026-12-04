@@ -104,6 +104,8 @@ export type DeviceWorkout = {
    * Garmin track with it when Apple Health has no path.
    */
   garminSummaryId?: string | null;
+  /** Activity API device name. Missing means the attribution is Garmin. */
+  deviceName?: string | null;
 };
 
 export type RoutePoint = {

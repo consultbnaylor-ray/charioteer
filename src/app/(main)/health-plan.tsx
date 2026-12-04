@@ -152,8 +152,8 @@ export default function HealthPlanScreen() {
         <>
           <Card>
             <T variant="label">This week's focus</T>
-            <T variant="muted">Ticked automatically from your Garmin and Apple Health data where we can; tap to tick the rest.</T>
             <ThumosGarminNote show={profile.consentHealth === true && garminContextHasReadings(readings)} />
+            <T>Ticked automatically from your Garmin and Apple Health data where we can; tap to tick the rest.</T>
             {focus.map((action) => (
               <ActionRow key={action.id} action={action} disabled={refreshing} onToggle={tick} />
             ))}

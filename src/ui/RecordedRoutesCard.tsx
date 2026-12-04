@@ -16,6 +16,7 @@ import { VIEW_ROUTE_MAP, type DistanceUnit } from '@/domain/workoutRoute';
 import { loadDistanceUnit } from '@/health/distanceUnit';
 import { currentMergedWorkouts, useHealthSources } from '@/health/useHealthSources';
 import { useSourceRefresh } from '@/health/useSourceRefresh';
+import { AppleHealthLabel, GarminAttribution } from '@/ui/GarminAttribution';
 import { GarminPermissionNotice } from '@/ui/GarminPermissionNotice';
 import { Button, Card, ErrorNote, T } from '@/ui/ui';
 
@@ -64,7 +65,9 @@ export function RecordedRoutesCard() {
         >
           <View style={{ gap: 2 }}>
             <T style={{ textDecorationLine: 'underline' }}>{`${VIEW_ROUTE_MAP}: ${row.title}`}</T>
-            <T variant="muted">{row.line}</T>
+            {row.garmin ? <GarminAttribution model={row.deviceName} /> : null}
+            {row.apple ? <AppleHealthLabel /> : null}
+            <T>{row.line}</T>
           </View>
         </Pressable>
       ))}

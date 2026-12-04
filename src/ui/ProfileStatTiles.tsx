@@ -6,6 +6,7 @@ import Svg, { Circle, Polyline } from 'react-native-svg';
 import { METRIC_CAVEAT } from '@/domain/metricRegistry';
 import type { SharedMealPhoto } from '@/domain/nutrition';
 import { PROFILE_NOT_SHARED, type ProfileStatChart, type ProfileStatTile } from '@/domain/profileStatTiles';
+import { GarminAttribution } from '@/ui/GarminAttribution';
 import { MetricRatingLines, RatingChip } from '@/ui/MetricRating';
 import { DataMeaning } from '@/ui/MoreInfo';
 import { useAppTheme } from '@/ui/theme';
@@ -108,6 +109,7 @@ function StatTile({ tile }: { tile: ProfileStatTile }) {
       }}
     >
       <T variant="label">{tile.label}</T>
+      {tile.garmin ? <GarminAttribution /> : null}
       <T numberOfLines={4} style={{ fontFamily: theme.font.bodyStrong }}>{tile.value}</T>
       <TileChart chart={tile.chart} />
       {tile.rating && !tile.rating.pending ? <RatingChip label={tile.rating.label} plain /> : null}

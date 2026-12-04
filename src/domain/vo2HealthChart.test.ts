@@ -26,14 +26,14 @@ describe('Health Stats VO2 max chart', () => {
     expect(chart.points.find((point) => point.day === '2026-11-20')).toMatchObject({ value: 45, source: 'garmin' });
     expect(chart.points.find((point) => point.day === '2026-10-10')).toMatchObject({ value: 42.5, source: 'apple' });
     expect(chart.latest).toEqual({ value: 45, day: '2026-11-20', source: 'garmin' });
-    expect(chart.caption).toBe('Latest 45 ml/kg/min on 20 Nov (Garmin). Showing the last 90 days, not just the selected period, because VO2 max only updates after some workouts. 3 readings in that time.');
+    expect(chart.caption).toBe('Latest 45 ml/kg/min on 20 Nov. Showing the last 90 days, not just the selected period, because VO2 max only updates after some workouts. 3 readings in that time.');
   });
 
   it('keeps a longer selected period', () => {
     const chart = buildVo2HealthChart({ endDay, periodDays: 180, garmin: [], samples: [{ kind: 'vo2_max', value: 40, recordedOn: '2026-07-01' }] });
     expect(chart.days).toBe(180);
     expect(chart.caption).toContain('Showing the last 180 days.');
-    expect(chart.caption).toContain('(Apple Health)');
+    expect(chart.caption).toContain('Showing the last 180 days.');
   });
 
   it('stretches back to an older latest reading, up to a year', () => {
@@ -73,7 +73,7 @@ describe('Health Stats VO2 max chart', () => {
       '45 is Good for men aged 40–49, in about the top quarter. The middle half for that group is 31.9 to 45 (Kaminsky and others, 2015).',
       'Over the last 90 days it went from 46.9 on 20 Sep down to a low of 41.4 on 25 Oct, and is now 45 (29 Nov), up 3.6 since the low.',
       'It tends to rise with regular easy zone 2 sessions plus some interval training.',
-      'Source: Garmin running VO2 max.',
+      'This chart was created using data provided by Garmin devices.',
       'Garmin and Apple Watch work it out differently, so their figures can differ by a few points.',
       'This is an approximation. Not medical advice.',
     ]);

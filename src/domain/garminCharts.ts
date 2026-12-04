@@ -533,7 +533,7 @@ export const HRV_MEASURES_DIFFER =
   'Apple Health HRV is SDNN. Garmin overnight HRV is RMSSD. They are different measures, so they are not averaged together.';
 
 /** One source line on the Garmin card. Not mixed with the Apple figure. */
-export const GARMIN_HRV_SOURCE = 'Garmin overnight HRV';
+export { OVERNIGHT_HRV_TITLE as GARMIN_HRV_SOURCE } from '@/domain/garminBrand';
 
 export const GARMIN_HRV_EMPTY =
   'Garmin records HRV overnight on supported watches; wear it to sleep and it will appear here.';
@@ -818,10 +818,10 @@ export function garminDetailCharts(input: GarminChartInput): GarminDetailChart[]
       guide: batteryGuide(input.period, kind),
     });
   };
-  battery('body_battery_charged', 'Body battery charged', 'charged', charged);
-  battery('body_battery_drained', 'Body battery drained', 'drained', drained);
-  battery('body_battery_highest', 'Body battery highest', 'highest', highest);
-  battery('body_battery_lowest', 'Body battery lowest', 'lowest', lowest);
+  battery('body_battery_charged', 'Body Battery™ charged', 'charged', charged);
+  battery('body_battery_drained', 'Body Battery™ drained', 'drained', drained);
+  battery('body_battery_highest', 'Body Battery™ highest', 'highest', highest);
+  battery('body_battery_lowest', 'Body Battery™ lowest', 'lowest', lowest);
   add({
     id: 'sleep_score',
     title: 'Sleep score',
@@ -873,7 +873,7 @@ export function garminDetailCharts(input: GarminChartInput): GarminDetailChart[]
   const hrvPoints = seriesFrom(input.endDay, input.period, hrv, 'Overnight HRV', 'ms', countText, false);
   add({
     id: 'hrv',
-    title: 'Heart rate variability (Garmin overnight RMSSD)',
+    title: 'Overnight HRV',
     unit: 'ms',
     points: hrvPoints,
     includeZero: false,
@@ -952,10 +952,10 @@ function metricChart(
 /** Every More Garmin Stats card, including the ones that have not synced yet. Activity files are not a card: the file itself is not stored. */
 export const GARMIN_CARD_CATALOGUE: readonly { id: string; title: string; unit: string; line: string; signed?: boolean }[] = [
   { id: 'stress', title: 'Average stress', unit: 'score', line: 'Stress is Garmin\'s daytime stress score. Wear the watch and it will appear here.' },
-  { id: 'body_battery_charged', title: 'Body battery charged', unit: 'score', line: 'Body battery is Garmin\'s charge and drain through the day. It appears after a sync.' },
-  { id: 'body_battery_drained', title: 'Body battery drained', unit: 'score', line: 'Drained is how many Body Battery points the day took off. It appears after a sync.' },
-  { id: 'body_battery_highest', title: 'Body battery highest', unit: 'score', line: 'Highest is the top Body Battery level that day. It appears after a sync.' },
-  { id: 'body_battery_lowest', title: 'Body battery lowest', unit: 'score', line: 'Lowest is the bottom Body Battery level that day. It appears after a sync.' },
+  { id: 'body_battery_charged', title: 'Body Battery™ charged', unit: 'score', line: 'Body Battery™ is the charge and drain through the day. It appears after a sync.' },
+  { id: 'body_battery_drained', title: 'Body Battery™ drained', unit: 'score', line: 'Drained is how many Body Battery™ points the day took off. It appears after a sync.' },
+  { id: 'body_battery_highest', title: 'Body Battery™ highest', unit: 'score', line: 'Highest is the top Body Battery™ level that day. It appears after a sync.' },
+  { id: 'body_battery_lowest', title: 'Body Battery™ lowest', unit: 'score', line: 'Lowest is the bottom Body Battery™ level that day. It appears after a sync.' },
   { id: 'sleep_score', title: 'Sleep score', unit: 'score', line: 'Sleep score is Garmin\'s own score for that night. It appears after a night on the watch.' },
   { id: 'sleep_duration', title: 'Sleep duration', unit: 'hours', line: 'Sleep duration is the hours Garmin stored for that night. It appears after a night on the watch.' },
   { id: 'respiration', title: 'Breathing rate', unit: 'breaths/min', line: 'Breathing rate is Garmin\'s breaths per minute while you are still.' },

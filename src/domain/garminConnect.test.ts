@@ -11,6 +11,7 @@ import {
   GARMIN_SUMMARY_TABLES,
   GARMIN_REDIRECT_URI,
   activityRowsFor,
+  garminAttributionLabel,
   applyGarminPush,
   disconnectGarminAccount,
   forgetGarminAccount,
@@ -164,6 +165,7 @@ describe('Garmin webhook mapping', () => {
       averageHeartRateInBeatsPerMinute: 142,
       aerobicTrainingEffect: 3.2,
       anaerobicTrainingEffect: 0.4,
+      deviceName: 'Garmin Forerunner 965',
       startLatInDegree: 51.5,
       startLongInDegree: -0.12,
       samples: [{ position: 4 }],
@@ -201,7 +203,26 @@ describe('Garmin webhook mapping', () => {
       durationSeconds: 1920,
       averageHeartRateBpm: 142,
       trainingEffect: 3.2,
+      deviceName: 'Garmin Forerunner 965',
     });
+    expect(activityRowsFor(plan, new Map([['garmin1', 'user-1']]))[0]).toMatchObject({ device_name: 'Garmin Forerunner 965' });
+    expect(garminAttributionLabel('Garmin Forerunner 965')).toBe('Garmin Forerunner 965');
+    expect(garminAttributionLabel('Forerunner 965')).toBe('Garmin Forerunner 965');
+    expect(garminAttributionLabel('Garmin')).toBe('Garmin');
+    expect(garminAttributionLabel(null)).toBe('Garmin');
+    expect(garminAttributionLabel('  garmin  ')).toBe('Garmin');
+    const unnamed = mapGarminPush({
+      dailies: [{ userId: 'garmin1', calendarDate: '2026-10-21', restingHeartRateInBeatsPerMinute: 60, deviceName: 'fenix 7' }],
+      sleeps: [{ userId: 'garmin1', summaryId: 'night-x', calendarDate: '2026-10-21', durationInSeconds: 1000, deviceName: 'fenix 7' }],
+      hrv: [{ userId: 'garmin1', summaryId: 'hrv-x', calendarDate: '2026-10-21', lastNightAvg: 42, deviceName: 'fenix 7' }],
+      stressDetails: [{ userId: 'garmin1', summaryId: 'stress-x', calendarDate: '2026-10-21', averageStressLevel: 20, deviceName: 'fenix 7' }],
+      userMetrics: [{ userId: 'garmin1', summaryId: 'vo2-x', calendarDate: '2026-10-21', vo2Max: 45, deviceName: 'fenix 7' }],
+    });
+    expect(JSON.stringify(unnamed.dailies)).not.toContain('fenix');
+    expect(JSON.stringify(unnamed.sleep)).not.toContain('fenix');
+    expect(JSON.stringify(unnamed.hrv)).not.toContain('fenix');
+    expect(JSON.stringify(unnamed.stress)).not.toContain('fenix');
+    expect(JSON.stringify(unnamed.userMetrics)).not.toContain('fenix');
     const named = mapGarminPush({
       activities: [{
         userId: 'garmin1',

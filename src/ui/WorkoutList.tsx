@@ -41,7 +41,8 @@ import {
   type DifficultyMark,
 } from '@/domain/workoutDay';
 import { workoutSelectedHeading } from '@/domain/workoutHistoryCharts';
-import { WORKOUT_SOURCE_GARMIN, workoutSourceLine } from '@/domain/healthSources';
+import { garminAttributionAccessibilityLabel } from '@/domain/garminBrand';
+import { GarminAttribution } from '@/ui/GarminAttribution';
 import { routeSummaryLine, VIEW_ROUTE_MAP, type DeviceWorkout } from '@/domain/workoutRoute';
 import { workoutTypeColor } from '@/domain/workoutTypeColor';
 import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
@@ -79,8 +80,8 @@ function dayNumber(day: string): string {
   return String(Number(day.slice(8, 10)));
 }
 
-function garminListCredit(workout: DeviceWorkout): string | null {
-  return workoutSourceLine(workout.origin) === WORKOUT_SOURCE_GARMIN ? WORKOUT_SOURCE_GARMIN : null;
+function garminListCredit(workout: DeviceWorkout): boolean {
+  return workout.origin === 'garmin';
 }
 
 function WorkoutRow({ workout, routeDetail = false }: { workout: DeviceWorkout; routeDetail?: boolean }) {
@@ -90,6 +91,8 @@ function WorkoutRow({ workout, routeDetail = false }: { workout: DeviceWorkout; 
   const stats = routeDetail ? routeSummaryLine(workout) : null;
   const glyph = workoutStatIcon(workout.activityType);
   const credit = garminListCredit(workout);
+  const creditNode = credit ? <GarminAttribution model={workout.deviceName} /> : null;
+  const creditLabel = credit ? garminAttributionAccessibilityLabel(workout.deviceName) : '';
   if (!workout.routeExpected) {
     return (
       <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -98,19 +101,19 @@ function WorkoutRow({ workout, routeDetail = false }: { workout: DeviceWorkout; 
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <T>{line}</T>
-          {credit ? <T variant="muted">{credit}</T> : null}
+          {creditNode}
         </View>
       </View>
     );
   }
   return (
     <TapRow
-      label={`${VIEW_ROUTE_MAP}, ${line}${credit ? `, ${credit}` : ''}`}
+      label={`${VIEW_ROUTE_MAP}, ${line}${creditLabel ? `, ${creditLabel}` : ''}`}
       title={workout.label}
       detail={workoutHistoryDetail(workout)}
       glyph={glyph}
       glyphLabel={workout.label}
-      credit={credit}
+      credit={creditNode}
       onPress={() => router.push(`/workout/${encodeURIComponent(workout.id)}` as never)}
       extra={stats ? <T>{stats}</T> : routeDetail ? <T style={{ textDecorationLine: 'underline' }}>{VIEW_ROUTE_MAP}</T> : null}
     />
@@ -134,7 +137,7 @@ function TapRow({
   onPress: () => void;
   expanded?: boolean;
   extra?: ReactNode;
-  credit?: string | null;
+  credit?: ReactNode;
   glyph?: StatIcon | null;
   glyphLabel?: string;
 }) {
@@ -168,7 +171,7 @@ function TapRow({
         <T style={{ fontFamily: theme.font.bodyStrong }}>{title}</T>
         {detail ? <T variant="muted">{detail}</T> : null}
         {extra}
-        {credit ? <T variant="muted">{credit}</T> : null}
+        {credit}
       </View>
       <T style={{ fontSize: 22, lineHeight: 26, flexShrink: 0 }}>{ROUTE_MARK}</T>
     </Pressable>
@@ -373,7 +376,7 @@ function WorkoutHistory({
       {shown.map((workout) => {
         const line = workoutHistoryLine(workout);
         const credit = garminListCredit(workout);
-        const creditLabel = credit ? ` ${credit}.` : '';
+        const creditLabel = credit ? ` ${garminAttributionAccessibilityLabel(workout.deviceName)}.` : '';
         return (
           <TapRow
             key={workout.id}
@@ -382,7 +385,7 @@ function WorkoutHistory({
             detail={workoutHistoryDetail(workout)}
             glyph={workoutStatIcon(workout.activityType)}
             glyphLabel={workout.label}
-            credit={credit}
+            credit={credit ? <GarminAttribution model={workout.deviceName} /> : null}
             onPress={() => router.push(`/workout/${encodeURIComponent(workout.id)}` as never)}
             extra={workout.routeExpected ? <T style={{ textDecorationLine: 'underline' }}>{VIEW_ROUTE_MAP}</T> : null}
           />

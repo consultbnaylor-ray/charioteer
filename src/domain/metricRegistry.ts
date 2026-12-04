@@ -155,6 +155,7 @@ export const ACTIVITY_BAR_TITLES: Record<string, string> = {
   'Exercise minutes': 'exercise',
   'Active calories': 'active_energy',
   'Heart rate variability': 'hrv',
+  'Overnight HRV': 'hrv',
   'VO2 max': 'vo2_max',
 };
 

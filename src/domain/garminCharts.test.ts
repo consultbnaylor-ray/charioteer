@@ -101,7 +101,7 @@ describe('garmin charts follow the shared period', () => {
     expect(week[0]?.day).toBe('2026-10-16');
     expect(month[0]?.day).toBe('2026-09-23');
     expect(chartSourceCaption(week)).toBe('(Apple Health)');
-    expect(chartSourceCaption(month)).toBe('(Apple Health and Garmin)');
+    expect(chartSourceCaption(month)).toBe('This chart was created in part using data provided by Garmin devices.');
     expect(week.find((point) => point.day === '2026-10-01')).toBeUndefined();
     expect(month.find((point) => point.day === '2026-10-01')).toMatchObject({ value: 4000, source: 'garmin' });
     expect(month.find((point) => point.source == null)?.label).not.toContain(GARMIN_SOURCE);
@@ -141,8 +141,8 @@ describe('garmin charts follow the shared period', () => {
     const monthStress = month.find((chart) => chart.id === 'stress');
     expect(weekStress?.points).toHaveLength(7);
     expect(monthStress?.points).toHaveLength(30);
-    expect(garminSourceCaption(weekStress!)).toBe(GARMIN_SOURCE);
-    expect(garminSourceCaption(monthStress!)).toBe(GARMIN_SOURCE);
+    expect(garminSourceCaption(weekStress!)).toBe('This chart was created using data provided by Garmin devices.');
+    expect(garminSourceCaption(monthStress!)).toBe('This chart was created using data provided by Garmin devices.');
     expect(weekStress?.points.find((point) => point.day === '2026-10-01')).toBeUndefined();
     expect(monthStress?.points.find((point) => point.day === '2026-10-01')).toMatchObject({ value: 40, source: 'garmin' });
     expect(monthStress?.points.find((point) => point.day === '2026-10-01')?.label).toContain(GARMIN_SOURCE);
@@ -290,7 +290,7 @@ describe('garmin chart bands', () => {
     expect(byId.get('hrv')?.guide.about).toContain('42 ms');
     expect(byId.get('hrv')?.guide.rating?.where).toContain('better recovery');
     expect(byId.get('hrv')?.guide.rating?.source).toContain('Nunan, Sandercock and Brodie, 2010');
-    expect(byId.get('hrv')?.title).toContain('Garmin overnight RMSSD');
+    expect(byId.get('hrv')?.title).toBe('Overnight HRV');
     expect(byId.get('hrv')?.guide.legend).toBe('');
     const longer = garminDetailCharts({
       endDay: end,
@@ -309,7 +309,7 @@ describe('garmin chart bands', () => {
 
     expect(byId.get('vo2')?.guide.dailyTypical).toEqual({ low: 31.9, high: 45 });
     expect(byId.get('vo2')?.points.find((point) => point.day === '2026-10-21')?.empty).toBe(true);
-    expect(byId.get('vo2')?.points.find((point) => point.day === end)?.label).toContain('42 ml/kg/min (Garmin)');
+    expect(byId.get('vo2')?.points.find((point) => point.day === end)?.label).toContain('42 ml/kg/min Garmin');
     const noAge = garminDetailCharts({
       endDay: end,
       period: '7',

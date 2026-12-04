@@ -106,6 +106,7 @@ export function ThumosStatsAnalysis() {
   return (
     <Card>
       <T variant="label">Thumos</T>
+      <ThumosGarminNote show={profile.consentHealth === true && garminContextHasReadings(readings ?? emptyGarminReadings())} />
       {sections.map((section, index) => (
         <View key={`${section.title}-${index}`} style={{ gap: 2 }}>
           <T variant="label" style={{ textTransform: 'none', letterSpacing: 0, color: theme.colors.ink, fontSize: 15 }}>{section.title}</T>
@@ -114,7 +115,6 @@ export function ThumosStatsAnalysis() {
           ))}
         </View>
       ))}
-      <ThumosGarminNote show={profile.consentHealth === true && garminContextHasReadings(readings ?? emptyGarminReadings())} />
       {notice ? <T variant="muted">{notice}</T> : local ? <T variant="muted">{THUMOS_ANALYSE_LOCAL}</T> : null}
       <T variant="muted">{THUMOS_ANALYSIS_CAVEAT}</T>
       <Button

@@ -38,7 +38,7 @@ import {
 import { CompareBars, ProgressRing, RangeTrack, ToneMark, TrendLine } from '@/ui/DistanceCharts';
 import { sourceLabel as cardSourceLabel } from '@/domain/cardSource';
 import { ChartMeaningCopy, ReadingChart } from '@/ui/ReadingChart';
-import { SourcePill } from '@/ui/SourcePill';
+import { CardSourceMark, GarminChartSentence } from '@/ui/GarminAttribution';
 import { DateField } from '@/ui/DateField';
 import { GoalLine } from '@/ui/GoalLine';
 import { statsToneColors } from '@/ui/statsPalette';
@@ -314,7 +314,8 @@ function StatTile({
       {tile.id === 'vo2_max' ? <Vo2MeasureBanner /> : null}
       <Pressable accessibilityRole="button" accessibilityLabel={spoken} onPress={onOpen} style={{ gap: 6 }}>
         {icon ? <IconLabel name={icon}>{tile.title}</IconLabel> : <T style={{ fontFamily: theme.font.bodyStrong, fontSize: 16, lineHeight: 22 }}>{tile.title}</T>}
-        <SourcePill source={tile.dataSource} />
+        <CardSourceMark source={tile.dataSource} />
+        {charted && (tile.dataSource === 'garmin' || tile.dataSource === 'both') ? <GarminChartSentence source={tile.dataSource} /> : null}
         {tile.warning ? (
           <View accessibilityRole="alert" style={{ backgroundColor: '#FFE14A', borderWidth: 2, borderColor: '#1A1400', padding: 8 }}>
             <T style={{ color: '#1A1400', fontFamily: theme.font.bodyStrong }}>⚠ Contact your GP or NHS 111.</T>

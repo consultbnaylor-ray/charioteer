@@ -19,6 +19,7 @@ import {
   type ChartPoint,
 } from '@/domain/readingChart';
 import { formatReadingSpan, formatSpanAmount, readingSpan } from '@/domain/readingSpan';
+import type { CardSource } from '@/domain/cardSource';
 import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
 import { DATA_MEANING_TITLE, MoreInfo } from '@/ui/MoreInfo';
 import { useAppTheme } from '@/ui/theme';
@@ -71,6 +72,8 @@ export function ReadingChart({
   spanWindow = false,
   today,
   rangeLine,
+  source = null,
+  garminModel = null,
 }: {
   points: readonly ChartPoint[];
   start: string;
@@ -113,6 +116,9 @@ export function ReadingChart({
    * Omitted charts keep that line, so other pages do not change.
    */
   rangeLine?: string;
+  /** Garmin tag, or Garmin plus Apple Health, under the chart title. */
+  source?: CardSource | null;
+  garminModel?: string | null;
 }) {
   const theme = useAppTheme();
   const screen = useWindowDimensions().width;
@@ -216,7 +222,7 @@ export function ReadingChart({
     <View accessibilityLabel={spoken} style={{ gap: 8, alignSelf: 'stretch' }}>
       {title || subtitle ? (
         <View style={{ gap: 2 }}>
-          {title ? <ChartSectionHeading>{title}</ChartSectionHeading> : null}
+          {title ? <ChartSectionHeading source={source} garminModel={garminModel}>{title}</ChartSectionHeading> : null}
           {subtitle ? <T variant="muted">{subtitle}</T> : null}
         </View>
       ) : null}

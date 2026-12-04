@@ -2214,8 +2214,15 @@ export class DemoRepository implements Repository {
         signed_url: item.previewUrl,
       })),
       garmin_connection: null,
-      garmin_dailies: [],
-      garmin_activities: [],
+      garmin_dailies: [{ calendar_date: '2026-12-01', steps: 4200 }],
+      garmin_activities: [{
+        summary_id: DEMO_GARMIN_RUN_ID,
+        activity_type: 'RUNNING',
+        activity_name: 'Morning run',
+        device_name: 'Forerunner 265',
+        started_at: '2026-12-02T07:40:00.000Z',
+        duration_seconds: 1880,
+      }],
       garmin_sleep: [],
     });
   }

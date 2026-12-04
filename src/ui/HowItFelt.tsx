@@ -9,6 +9,7 @@ import type { GarminSleep } from '@/domain/garminConnect';
 import type { DeviceWorkout } from '@/domain/workoutRoute';
 import { feelPatternLine, mealsBeforeSession, sleepHoursOnDay } from '@/domain/workoutFeel';
 import { ExpandableRow } from '@/ui/ExpandableRow';
+import { GarminAttribution } from '@/ui/GarminAttribution';
 import { statsToneColors } from '@/ui/statsPalette';
 import { useAppTheme } from '@/ui/theme';
 import { Button, Choice, Field, T, playSavedHaptic } from '@/ui/ui';
@@ -86,7 +87,8 @@ export function HowItFelt({
         <View style={{ gap: 8 }}>
           <T>{formatUkDate(day)}</T>
           <T variant="muted">{workouts.length ? workouts.map((row) => row.label).join(', ') : 'No workout on this day. You can still note how the day felt.'}</T>
-          <T>{hours == null ? 'Last night’s sleep: not logged' : `Last night’s sleep: ${hours} h${garminNight ? ' · From Garmin' : ''}`}</T>
+          <T>{hours == null ? 'Last night’s sleep: not logged' : `Last night’s sleep: ${hours} h`}</T>
+          {garminNight && hours != null ? <GarminAttribution /> : null}
           <T>{meals.count ? `${meals.count} meal${meals.count === 1 ? '' : 's'} before the session, ${meals.kcal} kcal` : 'No meals logged before the session'}</T>
           {pattern ? <T style={{ color: green }}>{pattern}</T> : null}
           <T variant="label">Effort, 1 to 10</T>

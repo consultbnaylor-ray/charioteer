@@ -11,9 +11,6 @@ export const SOURCE_APPLE = 'Apple Health';
 /** NOT APPROVED */
 export const SOURCE_GARMIN = 'Garmin';
 
-/** NOT APPROVED */
-export const SOURCE_BOTH = 'Apple Health + Garmin';
-
 /** NOT APPROVED. Waist and other figures typed in the app. */
 export const SOURCE_MANUAL = 'Logged in IronFire';
 
@@ -31,7 +28,7 @@ export const EMPTY_MANUAL = 'No readings logged yet';
 
 export function sourceLabel(source: CardSource): string {
   if (source === 'garmin') return SOURCE_GARMIN;
-  if (source === 'both') return SOURCE_BOTH;
+  if (source === 'both') return `${SOURCE_GARMIN}. ${SOURCE_APPLE}`;
   if (source === 'manual') return SOURCE_MANUAL;
   return SOURCE_APPLE;
 }
