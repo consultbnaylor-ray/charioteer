@@ -10,8 +10,11 @@ import {
   GARMIN_DEREGISTER_URL,
   GARMIN_SUMMARY_TABLES,
   GARMIN_REDIRECT_URI,
+  activityDeviceName,
   activityRowsFor,
+  activityUpsertBatches,
   garminAttributionLabel,
+  preferActivityWrite,
   applyGarminPush,
   disconnectGarminAccount,
   forgetGarminAccount,
@@ -211,6 +214,74 @@ describe('Garmin webhook mapping', () => {
     expect(garminAttributionLabel('Garmin')).toBe('Garmin');
     expect(garminAttributionLabel(null)).toBe('Garmin');
     expect(garminAttributionLabel('  garmin  ')).toBe('Garmin');
+    expect(activityDeviceName('  Forerunner 965  ')).toBe('Forerunner 965');
+    expect(activityDeviceName('   ')).toBeNull();
+    expect(activityDeviceName(undefined)).toBeNull();
+    expect(activityDeviceName(965)).toBeNull();
+    expect(activityDeviceName('x'.repeat(81))).toBe('x'.repeat(80));
+    const namedRow = activityRowsFor(plan, new Map([['garmin1', 'user-1']]))[0];
+    expect(namedRow).not.toHaveProperty('samples');
+    const blank = activityRowsFor(mapGarminPush({
+      activities: [{
+        userId: 'garmin1',
+        summaryId: 'plain',
+        activityType: 'RUNNING',
+        activityName: 'Forerunner 965',
+        startTimeInSeconds: 1761000000,
+        durationInSeconds: 600,
+      }],
+    }), new Map([['garmin1', 'user-1']]))[0];
+    expect(blank).not.toHaveProperty('device_name');
+    expect(blank?.activity_name).toBe('Forerunner 965');
+    const paired = activityRowsFor(mapGarminPush({
+      activities: [
+        {
+          userId: 'garmin1',
+          summaryId: 'with-name',
+          activityType: 'RUNNING',
+          activityName: 'Run',
+          deviceName: 'fenix 7',
+          startTimeInSeconds: 1761000000,
+          durationInSeconds: 600,
+        },
+        {
+          userId: 'garmin1',
+          summaryId: 'without-name',
+          activityType: 'CYCLING',
+          activityName: 'Ride',
+          startTimeInSeconds: 1761003600,
+          durationInSeconds: 900,
+        },
+      ],
+    }), new Map([['garmin1', 'user-1']]));
+    expect(paired.find((row) => row.summary_id === 'with-name')?.device_name).toBe('fenix 7');
+    const ride = paired.find((row) => row.summary_id === 'without-name');
+    expect(ride).not.toHaveProperty('device_name');
+    const otherOnly = activityRowsFor(mapGarminPush({
+      activities: [{
+        userId: 'garmin1',
+        summaryId: 'other',
+        activityType: 'WALKING',
+        activityName: 'Walk',
+        startTimeInSeconds: 1761007200,
+        durationInSeconds: 400,
+      }],
+    }), new Map([['garmin1', 'user-1']]))[0];
+    expect(otherOnly).not.toHaveProperty('device_name');
+    const kept = preferActivityWrite(
+      { user_id: 'user-1', summary_id: 'run1', activity_name: 'Run', device_name: 'fenix 7' },
+      { user_id: 'user-1', summary_id: 'run1', activity_name: 'Morning run', duration_seconds: 1920, average_heart_rate_bpm: 142, device_name: null },
+    );
+    expect(kept.device_name).toBe('fenix 7');
+    expect(kept.activity_name).toBe('Morning run');
+    const [withName, withoutName] = activityUpsertBatches([
+      { user_id: 'user-1', summary_id: 'run1', device_name: 'fenix 7' },
+      { user_id: 'user-1', summary_id: 'walk1', device_name: null },
+      { user_id: 'user-1', summary_id: 'ride1' },
+    ]);
+    expect(withName).toEqual([{ user_id: 'user-1', summary_id: 'run1', device_name: 'fenix 7' }]);
+    expect(withoutName?.every((row) => !('device_name' in row))).toBe(true);
+    expect(withoutName?.map((row) => row.summary_id)).toEqual(['walk1', 'ride1']);
     const unnamed = mapGarminPush({
       dailies: [{ userId: 'garmin1', calendarDate: '2026-10-21', restingHeartRateInBeatsPerMinute: 60, deviceName: 'fenix 7' }],
       sleeps: [{ userId: 'garmin1', summaryId: 'night-x', calendarDate: '2026-10-21', durationInSeconds: 1000, deviceName: 'fenix 7' }],
@@ -556,6 +627,8 @@ describe('Garmin webhook mapping', () => {
       expect(webhook, table).toContain(`'${table}'`);
     }
     expect(webhook).toContain('preferLastComplete');
+    expect(webhook).toContain('preferActivityWrite');
+    expect(webhook).toContain('activityUpsertBatches');
     expect(webhook).toContain('preferLargerDuration');
     const callback = readFileSync('supabase/functions/garmin-oauth-callback/index.ts', 'utf8');
     expect(callback.match(/\.upsert\(/g)).toHaveLength(1);

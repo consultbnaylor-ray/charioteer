@@ -838,11 +838,21 @@ export function dailyRowsFor(plan: GarminPushPlan, userIdByGarmin: ReadonlyMap<s
   });
 }
 
+/**
+ * Activity API deviceName only. Trimmed, cut to 80 characters, null when missing or blank.
+ * A number or any other field is not a device name.
+ */
+export function activityDeviceName(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 80);
+  return trimmed || null;
+}
+
 export function activityRowsFor(plan: GarminPushPlan, userIdByGarmin: ReadonlyMap<string, string>): Record<string, unknown>[] {
   return plan.activities.flatMap((row) => {
     const userId = userIdByGarmin.get(row.garminUserId);
     if (!userId) return [];
-    return [{
+    const stored: Record<string, unknown> = {
       user_id: userId,
       summary_id: row.summaryId,
       activity_type: row.activityType,
@@ -852,9 +862,46 @@ export function activityRowsFor(plan: GarminPushPlan, userIdByGarmin: ReadonlyMa
       average_heart_rate_bpm: row.averageHeartRateBpm,
       training_effect: row.trainingEffect,
       anaerobic_effect: row.anaerobicEffect,
-      device_name: row.deviceName ?? null,
-    }];
+    };
+    const deviceName = activityDeviceName(row.deviceName);
+    if (deviceName) stored.device_name = deviceName;
+    return [stored];
   });
+}
+
+/**
+ * Same activity (same conflict key) keeps a device name if either copy of that summary has one.
+ * A name is never taken from a different summary.
+ */
+export function preferActivityWrite(current: Record<string, unknown>, incoming: Record<string, unknown>): Record<string, unknown> {
+  const winner = preferLastComplete(current, incoming);
+  const name = activityDeviceName(winner.device_name)
+    ?? activityDeviceName(current.device_name)
+    ?? activityDeviceName(incoming.device_name);
+  const next = { ...winner };
+  if (name) next.device_name = name;
+  else delete next.device_name;
+  return next;
+}
+
+/**
+ * PostgREST treats a missing key in a mixed batch as null and would clear device_name.
+ * Rows with a name are one upsert. Rows without a name omit the column, so a conflict leaves the stored name.
+ */
+export function activityUpsertBatches(rows: readonly Record<string, unknown>[]): Record<string, unknown>[][] {
+  const named: Record<string, unknown>[] = [];
+  const unnamed: Record<string, unknown>[] = [];
+  for (const row of rows) {
+    const name = activityDeviceName(row.device_name);
+    if (name) {
+      named.push({ ...row, device_name: name });
+      continue;
+    }
+    const next = { ...row };
+    delete next.device_name;
+    unnamed.push(next);
+  }
+  return [named, unnamed].filter((batch) => batch.length > 0);
 }
 
 export function sleepRowsFor(plan: GarminPushPlan, userIdByGarmin: ReadonlyMap<string, string>): Record<string, unknown>[] {
@@ -2089,7 +2136,7 @@ function mapActivity(row: Record<string, unknown>): GarminPushPlan['activities']
     averageHeartRateBpm: bounded(row.averageHeartRateInBeatsPerMinute, 20, 250),
     trainingEffect: bounded(row.aerobicTrainingEffect ?? row.trainingEffect, 0, 5),
     anaerobicEffect: bounded(row.anaerobicTrainingEffect, 0, 5),
-    deviceName: text(row.deviceName, 80) || null,
+    deviceName: activityDeviceName(row.deviceName),
   };
 }
 
