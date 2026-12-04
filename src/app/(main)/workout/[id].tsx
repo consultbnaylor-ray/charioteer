@@ -35,6 +35,7 @@ import type { Repository } from '@/data/types';
 import { garminTrackRoute, ROUTE_PURPOSE_GARMIN } from '@/domain/workoutTrace';
 import { readDeviceRoute } from '@/health/workoutRoute';
 import { rememberedWorkout } from '@/health/workoutRouteMemory';
+import { GarminAttribution } from '@/ui/GarminAttribution';
 import { RouteBoundary } from '@/ui/RouteBoundary';
 import { RouteMap } from '@/ui/RouteMap';
 import { WorkoutTraceCharts } from '@/ui/WorkoutTraceCharts';
@@ -221,10 +222,12 @@ function WorkoutRouteBody() {
     <Screen
       eyebrow="Workouts"
       title={workout?.label ?? 'Workout'}
-      intro={workout ? formatUkCompactWhen(workout.startedAt) : 'The path stays on this iPhone.'}
+      intro={workout ? undefined : 'The path stays on this iPhone.'}
     >
+      {workout?.origin === 'garmin' ? <GarminAttribution model={workout.deviceName} /> : null}
+      {workout?.origin === 'apple' && sourceLine ? <T>{sourceLine}</T> : null}
+      {workout ? <T>{formatUkCompactWhen(workout.startedAt)}</T> : null}
       <Button label="Back" tone="quiet" onPress={() => router.back()} />
-      {sourceLine ? <T variant="muted">{sourceLine}</T> : null}
       <RouteBoundary onError={report}>
       <T>{source === 'garmin' ? ROUTE_PURPOSE_GARMIN : ROUTE_PURPOSE}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -243,11 +246,11 @@ function WorkoutRouteBody() {
         <View style={{ gap: 8 }}>
           {mapLine || failed || !drawable ? null : (
             <RouteBoundary onError={report}>
-              <RouteMap points={points} active={active.length > 1 ? active : points} onProblem={report} />
+              <RouteMap points={points} active={active.length > 1 ? active : points} onProblem={report} showGarmin={workout?.origin === 'garmin'} garminModel={workout?.deviceName} />
             </RouteBoundary>
           )}
           <StatRows stats={stats} />
-          <WorkoutTraceCharts points={points} heartSamples={samples} climb={climb} />
+          <WorkoutTraceCharts points={points} heartSamples={samples} climb={climb} source={workout?.origin === 'garmin' ? 'garmin' : workout?.origin === 'apple' ? 'apple' : null} garminModel={workout?.deviceName} />
           <T variant="label">Splits</T>
           {stats.splits.map((split, index) => {
             const on = selected === index;

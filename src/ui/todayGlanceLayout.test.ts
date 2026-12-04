@@ -8,7 +8,7 @@ describe('Today tiles', () => {
   it('merges the week label and the source into one existing line', () => {
     expect(weekSourceLine(GARMIN_SOURCE)).toBe('This week · Garmin');
     expect(weekSourceLine(APPLE_SOURCE)).toBe('This week · Apple Health');
-    expect(weekSourceLine(APPLE_AND_GARMIN_SOURCE)).toBe('This week · Apple Health and Garmin');
+    expect(weekSourceLine(APPLE_AND_GARMIN_SOURCE)).toBe(`This week · ${APPLE_AND_GARMIN_SOURCE}`);
     expect(weekSourceLine(null)).toBe('This week');
     expect(weekSourceLine('()')).toBe('This week');
   });
@@ -72,8 +72,8 @@ describe('Today tiles', () => {
     expect(distanceTile).not.toContain(': null');
     expect(body).toContain('lines={index === 0 ? 2 : 1}');
     expect(body).not.toContain("flexDirection: distance ? 'row' : 'column'");
-    expect(body).toContain('weekSourceLine(chartSourceCaption(exerciseWeek))');
-    expect(body).toContain('weekSourceLine(chartSourceCaption(calorieWeek))');
+    expect(body).toContain('<WeekCredit points={exerciseWeek} />');
+    expect(body).toContain('<WeekCredit points={calorieWeek} />');
     expect(body).toContain('<ChartSlot>');
     expect(body).toContain('width={width}');
     expect(body).not.toContain('>This week<');

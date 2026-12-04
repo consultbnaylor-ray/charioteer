@@ -225,6 +225,7 @@ export function demoGarminReadings(now = new Date()): import('../../supabase/fun
       averageHeartRateBpm: 148,
       trainingEffect: 3.1,
       anaerobicEffect: 1.2,
+      deviceName: 'Forerunner 265',
     }],
     sleep: [],
     userMetrics: [],

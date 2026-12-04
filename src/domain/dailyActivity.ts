@@ -5,6 +5,7 @@ import {
   MODERATE_EMPTY,
   VIGOROUS_EMPTY,
 } from '@/domain/activityMinutes';
+import { GARMIN_CHART_SENTENCE, GARMIN_MIXED_CHART_SENTENCE, garminAttributionLabel } from '@/domain/garminBrand';
 import type { GarminDaily } from '@/domain/garminConnect';
 import { weekdayShort } from '@/domain/healthInsights';
 import { EARLY_DAY_HOUR, londonHour } from '@/domain/statWindow';
@@ -23,18 +24,18 @@ export const DAILY_ACTIVITY_TAP_HINT = "Tap a bar to see that day's activity.";
 export const DAILY_ACTIVITY_CONSENT =
   'Health data is off. Turn it on in Privacy & consent to see this.';
 
-/** Appended when that day's exercise minutes came from Garmin. */
-export const GARMIN_EXERCISE_SOURCE = '(Garmin, vigorous counted twice)';
+/** Text attribution on a single Garmin day. The tag is the visible credit. */
+export const GARMIN_EXERCISE_SOURCE = 'Garmin';
 
-/** Appended when that day's active calories came from Garmin. */
-export const GARMIN_CALORIE_SOURCE = '(Garmin)';
+/** Text attribution on a single Garmin day. The tag is the visible credit. */
+export const GARMIN_CALORIE_SOURCE = 'Garmin';
 
 export const APPLE_SOURCE = '(Apple Health)';
 
-export const GARMIN_SOURCE = '(Garmin)';
+export const GARMIN_SOURCE = 'Garmin';
 
-/** Whole-chart caption when the days on screen use both sources. */
-export const APPLE_AND_GARMIN_SOURCE = '(Apple Health and Garmin)';
+/** Whole-chart sentence when the days on screen use both sources. PENDING BEN APPROVAL. */
+export const APPLE_AND_GARMIN_SOURCE = GARMIN_MIXED_CHART_SENTENCE;
 
 export const EXERCISE_PERMISSION_HINT = 'Exercise minutes need permission in Apple Health.';
 
@@ -135,7 +136,7 @@ export function exerciseMinutesLabel(
   if (source === 'apple') return `Exercise minutes, ${name}: ${minutes} min. Apple Health. Not doubled.`;
   const moderate = parts?.moderate ?? 0;
   const vigorous = parts?.vigorous ?? 0;
-  return `Exercise minutes, ${name}: ${minutes} min. Garmin. ${moderate} moderate and ${vigorous} vigorous, vigorous counted twice.`;
+  return `Exercise minutes, ${name}: ${minutes} min. ${moderate} moderate and ${vigorous} vigorous, vigorous counted twice. ${garminAttributionLabel(null)}.`;
 }
 
 /** The line under Exercise minutes. It names only the sources that have a bar. */
@@ -157,9 +158,30 @@ export function exerciseChartCaption(
 
 export function activeCaloriesLabel(day: string, kcal: number, source: ActivitySource | null): string {
   const line = `Active calories, ${activityDayName(day)}: ${kcal} kcal`;
-  if (source === 'garmin') return `${line} ${GARMIN_CALORIE_SOURCE}`;
+  if (source === 'garmin') return `${line}. ${garminAttributionLabel(null)}`;
   if (source === 'apple') return `${line} ${APPLE_SOURCE}`;
   return line;
+}
+
+const ATTRIBUTION_NOTES = new Set<string>([
+  GARMIN_CHART_SENTENCE,
+  GARMIN_MIXED_CHART_SENTENCE,
+  GARMIN_SOURCE,
+  GARMIN_CALORIE_SOURCE,
+  GARMIN_EXERCISE_SOURCE,
+  '(Garmin)',
+  '(Garmin, vigorous counted twice)',
+  '(Apple Health and Garmin)',
+  '(Apple Health and Garmin, vigorous counted twice)',
+  'Garmin overnight HRV',
+  'Overnight HRV',
+]);
+
+/** Drops a source caption so it is not repeated in a collapsed footnote. */
+export function footnoteWithoutAttribution(note: string | null): string | null {
+  if (!note) return null;
+  const lines = note.split('\n').map((line) => line.trim()).filter((line) => line.length > 0 && !ATTRIBUTION_NOTES.has(line));
+  return lines.length ? lines.join('\n') : null;
 }
 
 /**
@@ -178,10 +200,8 @@ export function chartSourceCaption(
     if (point.source === 'apple') apple = true;
     if (point.source === 'garmin') garmin = true;
   }
-  if (apple && garmin) {
-    return options?.vigorous ? '(Apple Health and Garmin, vigorous counted twice)' : APPLE_AND_GARMIN_SOURCE;
-  }
-  if (garmin) return options?.vigorous ? GARMIN_EXERCISE_SOURCE : GARMIN_SOURCE;
+  if (apple && garmin) return GARMIN_MIXED_CHART_SENTENCE;
+  if (garmin) return GARMIN_CHART_SENTENCE;
   if (apple) return APPLE_SOURCE;
   return null;
 }

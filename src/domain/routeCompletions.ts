@@ -42,6 +42,8 @@ export type RecordedRouteWorkout = {
   energyKcal: number | null;
   elevationGainM: number | null;
   start: OutdoorPoint | null;
+  /** Activity API device name for this Garmin activity. Not taken from another row. */
+  deviceName?: string | null;
 };
 
 export type SavedRouteForMatch = {
@@ -66,6 +68,7 @@ export type RouteCompletion = {
   averageHeartRate: number | null;
   energyKcal: number | null;
   elevationGainM: number | null;
+  deviceName?: string | null;
 };
 
 export type RouteCompletionHistory = {
@@ -133,6 +136,7 @@ export function garminRouteWorkout(
     energyKcal: detail?.activeKilocalories != null && detail.activeKilocalories > 0 ? detail.activeKilocalories : null,
     elevationGainM: detail?.elevationGainMetres != null && detail.elevationGainMetres >= 0 ? detail.elevationGainMetres : null,
     start: detailStart(detail),
+    deviceName: activity.deviceName ?? null,
   };
 }
 
@@ -295,7 +299,6 @@ export function routeCompletionStatLine(row: RouteCompletion): string {
     row.averageHeartRate != null ? `${Math.round(row.averageHeartRate)} bpm` : null,
     row.energyKcal != null ? `${Math.round(row.energyKcal)} kcal` : null,
     row.elevationGainM != null ? `Elevation gain ${Math.round(row.elevationGainM)} m` : null,
-    row.source === 'garmin' ? 'Garmin' : 'Apple Health',
   ].filter((part): part is string => part != null && part.length > 0);
   return parts.join(' · ');
 }
@@ -381,6 +384,7 @@ function completionFrom(
     averageHeartRate: workout.averageHeartRate,
     energyKcal: workout.energyKcal,
     elevationGainM: workout.elevationGainM,
+    deviceName: workout.source === 'garmin' ? workout.deviceName ?? null : null,
   };
 }
 

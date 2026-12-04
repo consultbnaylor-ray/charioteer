@@ -57,12 +57,39 @@ export const PKCE_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx
 export const GARMIN_PRIVACY =
   'Garmin readings stay on your account, the same way Apple Health readings do. They are not sold, not shared for ads, and not used to train AI. Thumos sees them only when health data and the coach are on, and personal data is allowed. A shortened Garmin route is saved for the map. It is not sent to Thumos.';
 
-/** Shown beside a Thumos reply that was built with Garmin readings. */
-export const THUMOS_GARMIN_NOTE = 'Uses your Garmin data';
+/** OFFICIAL. Garmin Developer API Brand Guidelines V 6.30.2025. */
+export const GARMIN_CHART_SENTENCE = 'This chart was created using data provided by Garmin devices.';
 
-/** First line of a data download that contains Garmin sections. Coordinates stay out of the file. */
-export const GARMIN_EXPORT_CREDIT =
-  'Data from Garmin. Garmin sections in this file are from Garmin and are not used to train AI.';
+/** OFFICIAL. Garmin Developer API Brand Guidelines V 6.30.2025. */
+export const GARMIN_INSIGHTS_SENTENCE = 'Insights derived in part from Garmin device-sourced data.';
+
+/** Shown beside a Thumos reply that was built with Garmin readings. */
+export const THUMOS_GARMIN_NOTE = GARMIN_INSIGHTS_SENTENCE;
+
+/**
+ * File-level attribution when a download contains Garmin sections.
+ * The model, when the Activity API sent one, is on each activity record.
+ * This line does not mention training.
+ */
+export const GARMIN_EXPORT_CREDIT = 'Garmin';
+
+/**
+ * "Garmin" or "Garmin [device model]".
+ * A model that already starts with Garmin is not written twice.
+ * A blank model is "Garmin".
+ */
+export function garminAttributionLabel(model: string | null | undefined): string {
+  const trimmed = (model ?? '').replace(/\s+/g, ' ').trim();
+  if (!trimmed) return 'Garmin';
+  const rest = trimmed.replace(/^garmin\b[:\s-]*/i, '').trim();
+  if (!rest) return 'Garmin';
+  return `Garmin ${rest}`;
+}
+
+/** Export data_source. Same words as the on-screen attribution. */
+export function garminDataSource(model: string | null | undefined): string {
+  return garminAttributionLabel(model);
+}
 
 /** Every stored Garmin summary. Account deletion removes these. Disconnect leaves them. */
 export const GARMIN_SUMMARY_TABLES = [
@@ -184,6 +211,11 @@ export type GarminActivity = {
   averageHeartRateBpm: number | null;
   trainingEffect: number | null;
   anaerobicEffect: number | null;
+  /**
+   * Activity API deviceName. Null when that activity omitted it.
+   * Dailies, sleep, HRV, stress, and user metrics do not carry a model.
+   */
+  deviceName?: string | null;
 };
 
 export type GarminSleep = {
@@ -806,11 +838,21 @@ export function dailyRowsFor(plan: GarminPushPlan, userIdByGarmin: ReadonlyMap<s
   });
 }
 
+/**
+ * Activity API deviceName only. Trimmed, cut to 80 characters, null when missing or blank.
+ * A number or any other field is not a device name.
+ */
+export function activityDeviceName(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 80);
+  return trimmed || null;
+}
+
 export function activityRowsFor(plan: GarminPushPlan, userIdByGarmin: ReadonlyMap<string, string>): Record<string, unknown>[] {
   return plan.activities.flatMap((row) => {
     const userId = userIdByGarmin.get(row.garminUserId);
     if (!userId) return [];
-    return [{
+    const stored: Record<string, unknown> = {
       user_id: userId,
       summary_id: row.summaryId,
       activity_type: row.activityType,
@@ -820,8 +862,46 @@ export function activityRowsFor(plan: GarminPushPlan, userIdByGarmin: ReadonlyMa
       average_heart_rate_bpm: row.averageHeartRateBpm,
       training_effect: row.trainingEffect,
       anaerobic_effect: row.anaerobicEffect,
-    }];
+    };
+    const deviceName = activityDeviceName(row.deviceName);
+    if (deviceName) stored.device_name = deviceName;
+    return [stored];
   });
+}
+
+/**
+ * Same activity (same conflict key) keeps a device name if either copy of that summary has one.
+ * A name is never taken from a different summary.
+ */
+export function preferActivityWrite(current: Record<string, unknown>, incoming: Record<string, unknown>): Record<string, unknown> {
+  const winner = preferLastComplete(current, incoming);
+  const name = activityDeviceName(winner.device_name)
+    ?? activityDeviceName(current.device_name)
+    ?? activityDeviceName(incoming.device_name);
+  const next = { ...winner };
+  if (name) next.device_name = name;
+  else delete next.device_name;
+  return next;
+}
+
+/**
+ * PostgREST treats a missing key in a mixed batch as null and would clear device_name.
+ * Rows with a name are one upsert. Rows without a name omit the column, so a conflict leaves the stored name.
+ */
+export function activityUpsertBatches(rows: readonly Record<string, unknown>[]): Record<string, unknown>[][] {
+  const named: Record<string, unknown>[] = [];
+  const unnamed: Record<string, unknown>[] = [];
+  for (const row of rows) {
+    const name = activityDeviceName(row.device_name);
+    if (name) {
+      named.push({ ...row, device_name: name });
+      continue;
+    }
+    const next = { ...row };
+    delete next.device_name;
+    unnamed.push(next);
+  }
+  return [named, unnamed].filter((batch) => batch.length > 0);
 }
 
 export function sleepRowsFor(plan: GarminPushPlan, userIdByGarmin: ReadonlyMap<string, string>): Record<string, unknown>[] {
@@ -1178,17 +1258,73 @@ export function garminContextHasReadings(readings: GarminReadings): boolean {
   return lists.some((rows) => (rows?.length ?? 0) > 0);
 }
 
-/** Puts the Garmin credit first when any garmin_* section has rows. An empty list stays out. */
+function garminExportKey(key: string): boolean {
+  return key.startsWith('garmin_') && key !== 'garmin_credit';
+}
+
+function garminSectionHasRows(value: unknown): boolean {
+  if (value == null) return false;
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === 'object') {
+    const row = value as Record<string, unknown>;
+    if (Array.isArray(row.records)) return row.records.length > 0;
+    return Object.keys(row).length > 0;
+  }
+  return true;
+}
+
+function recordModel(row: Record<string, unknown>): string | null {
+  const name = row.device_name ?? row.deviceName;
+  return typeof name === 'string' && name.trim() ? name : null;
+}
+
+function tagGarminRecord(key: string, row: unknown): unknown {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) {
+    return { data_source: 'Garmin', value: row };
+  }
+  const record = row as Record<string, unknown>;
+  if (typeof record.data_source === 'string' && !('device_name' in record) && !('deviceName' in record)) {
+    return record;
+  }
+  const model = key === 'garmin_activities' ? recordModel(record) : null;
+  return { ...record, data_source: garminDataSource(model) };
+}
+
+function tagGarminExportValue(key: string, value: unknown): unknown {
+  if (Array.isArray(value)) {
+    const records = value.map((row) => tagGarminRecord(key, row));
+    const labels = new Set(records.map((row) => (
+      row && typeof row === 'object' && !Array.isArray(row) && typeof (row as Record<string, unknown>).data_source === 'string'
+        ? String((row as Record<string, unknown>).data_source)
+        : 'Garmin'
+    )));
+    const dataSource = labels.size === 1 ? [...labels][0] : 'Garmin';
+    return { data_source: dataSource, records };
+  }
+  if (value && typeof value === 'object') {
+    const row = value as Record<string, unknown>;
+    if (typeof row.data_source === 'string' && Array.isArray(row.records)) return value;
+    return tagGarminRecord(key, value);
+  }
+  return { data_source: 'Garmin', value };
+}
+
+/**
+ * Puts the Garmin credit first when any garmin_* section has rows.
+ * Each of those sections, and each record inside it, carries data_source.
+ * An empty list stays out. The credit line does not mention training.
+ */
 export function withGarminExportCredit<T extends Record<string, unknown>>(record: T): T & { garmin_credit?: string } {
-  const hasGarmin = Object.entries(record).some(([key, value]) => {
-    if (!key.startsWith('garmin_') || key === 'garmin_credit') return false;
-    if (value == null) return false;
-    if (Array.isArray(value)) return value.length > 0;
-    if (typeof value === 'object') return Object.keys(value as object).length > 0;
-    return true;
-  });
-  if (!hasGarmin) return record;
-  return { garmin_credit: GARMIN_EXPORT_CREDIT, ...record };
+  const keys = Object.keys(record).filter(garminExportKey);
+  if (!keys.some((key) => garminSectionHasRows(record[key]))) return record as T & { garmin_credit?: string };
+  const next: Record<string, unknown> = { ...record };
+  for (const key of keys) {
+    const value = record[key];
+    if (value == null) continue;
+    if (!Array.isArray(value) && typeof value !== 'object') continue;
+    next[key] = tagGarminExportValue(key, value);
+  }
+  return { garmin_credit: GARMIN_EXPORT_CREDIT, ...next } as T & { garmin_credit: string };
 }
 
 export function garminCoachLines(input: {
@@ -1302,6 +1438,7 @@ export function readingsFromRows(input: {
         averageHeartRateBpm: bounded(row.average_heart_rate_bpm, 20, 250),
         trainingEffect: bounded(row.training_effect, 0, 5),
         anaerobicEffect: bounded(row.anaerobic_effect, 0, 5),
+        deviceName: text(row.device_name, 80) || null,
       }];
     }),
     sleep: asList(input.sleep).flatMap((row) => {
@@ -1829,6 +1966,10 @@ function ukDay(iso: string): string {
   return `${weekday} ${dayPart} ${month} ${year}`.replace(/,/g, '');
 }
 
+/**
+ * Health API daily, sleep, HRV, stress, and user-metric summaries do not include deviceName.
+ * Only activity summaries do (Activity API). A model is never copied from another record.
+ */
 function mapDaily(row: Record<string, unknown>): GarminPushPlan['dailies'][number] | null {
   const garminUserId = ident(row.userId);
   const calendarDate = day(row.calendarDate);
@@ -1995,6 +2136,7 @@ function mapActivity(row: Record<string, unknown>): GarminPushPlan['activities']
     averageHeartRateBpm: bounded(row.averageHeartRateInBeatsPerMinute, 20, 250),
     trainingEffect: bounded(row.aerobicTrainingEffect ?? row.trainingEffect, 0, 5),
     anaerobicEffect: bounded(row.anaerobicTrainingEffect, 0, 5),
+    deviceName: activityDeviceName(row.deviceName),
   };
 }
 

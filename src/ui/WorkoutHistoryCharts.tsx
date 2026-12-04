@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import type { CardSource } from '@/domain/cardSource';
 import { CHART_DIRECTION_HINT, chartBucketCaption } from '@/domain/readingChart';
 import {
   buildWorkoutHistoryCharts,
@@ -19,6 +20,15 @@ import { StatPeriodToggle } from '@/ui/StatPeriodToggle';
 import { chartAccent } from '@/ui/statsPalette';
 import { useAppTheme } from '@/ui/theme';
 import { T } from '@/ui/ui';
+
+function seriesSource(series: { subtitle: string }): CardSource | null {
+  const garmin = /garmin/i.test(series.subtitle);
+  const apple = /apple health/i.test(series.subtitle);
+  if (garmin && apple) return 'both';
+  if (garmin) return 'garmin';
+  if (apple) return 'apple';
+  return null;
+}
 
 const MEANING = 'The average counts every finished day in the range, including days with no workout. The current day is left out because it is still open.';
 
@@ -73,6 +83,7 @@ function SeriesView({
       <ReadingChart
         title={series.title}
         subtitle={series.subtitle}
+        source={seriesSource(series)}
         rangeLine={series.rangeLine}
         points={series.points}
         start={start}

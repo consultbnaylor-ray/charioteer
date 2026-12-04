@@ -2,6 +2,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.117.3';
 import { json, preflight } from '../_shared/http.ts';
 import {
   activityRowsFor,
+  activityUpsertBatches,
+  preferActivityWrite,
   clearGarminCredentials,
   dailyRowsFor,
   dedupeBy,
@@ -92,7 +94,7 @@ Deno.serve(async (req) => {
   const activities = dedupeBy(
     activityRowsFor(plan, userIdByGarmin),
     (row) => `${String(row.user_id)}:${String(row.summary_id)}`,
-    preferLastComplete,
+    preferActivityWrite,
   );
   const sleep = dedupeBy(
     sleepRowsFor(plan, userIdByGarmin),
@@ -122,8 +124,10 @@ Deno.serve(async (req) => {
   if (!(await saveRows(admin, 'garmin_dailies', dailies, { onConflict: 'user_id,calendar_date' }))) {
     return json({ ok: false, code: 'daily' }, 500);
   }
-  if (!(await saveRows(admin, 'garmin_activities', activities, { onConflict: 'user_id,summary_id' }))) {
-    return json({ ok: false, code: 'activity' }, 500);
+  for (const batch of activityUpsertBatches(activities)) {
+    if (!(await saveRows(admin, 'garmin_activities', batch, { onConflict: 'user_id,summary_id' }))) {
+      return json({ ok: false, code: 'activity' }, 500);
+    }
   }
   if (!(await saveRows(admin, 'garmin_sleep', sleep, { onConflict: 'user_id,summary_id' }))) {
     return json({ ok: false, code: 'sleep' }, 500);

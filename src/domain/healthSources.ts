@@ -5,8 +5,8 @@ import type { GarminActivity, GarminDaily, GarminReadings, GarminSleep, GarminUs
 import { londonDay } from '@/domain/healthInsights';
 import { routeExpected, type DeviceWorkout } from '@/domain/workoutRoute';
 
-/** Shown on a Garmin workout row and on the workout detail screen. */
-export const WORKOUT_SOURCE_GARMIN = 'From Garmin';
+/** Text attribution when a surface cannot show the tag. The tag is the on-screen form. */
+export const WORKOUT_SOURCE_GARMIN = 'Garmin';
 
 /** Shown on the workout detail screen. */
 export const WORKOUT_SOURCE_APPLE = 'From Apple Health';
@@ -164,6 +164,7 @@ function garminWorkout(activity: GarminActivity): Span[] {
     trainingEffect: activity.trainingEffect,
     anaerobicEffect: activity.anaerobicEffect,
     garminSummaryId: activity.summaryId,
+    deviceName: activity.deviceName ?? null,
   }];
 }
 
@@ -194,6 +195,7 @@ function richerGarmin(left: Span, right: Span): Span {
     averageHeartRate: primary.averageHeartRate ?? other.averageHeartRate,
     trainingEffect: primary.trainingEffect ?? other.trainingEffect,
     anaerobicEffect: primary.anaerobicEffect ?? other.anaerobicEffect,
+    deviceName: primary.deviceName || other.deviceName || null,
   };
 }
 
@@ -236,6 +238,7 @@ function strip(row: Span): DeviceWorkout {
     trainingEffect: row.trainingEffect,
     anaerobicEffect: row.anaerobicEffect,
     ...(row.garminSummaryId ? { garminSummaryId: row.garminSummaryId } : {}),
+    ...(row.deviceName ? { deviceName: row.deviceName } : {}),
   };
 }
 

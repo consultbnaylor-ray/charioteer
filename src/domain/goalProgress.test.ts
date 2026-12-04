@@ -139,7 +139,7 @@ describe('goal progress', () => {
       { day: '2026-10-25', value: 45, source: 'garmin' },
       { day: '2026-10-29', value: 44, source: 'garmin' },
     ]);
-    expect(chart.sourceLabel).toContain('Garmin and Apple Health');
+    expect(chart.sourceLabel).toBe('This chart was created in part using data provided by Garmin devices.');
     expect(chart.points).toHaveLength(4);
 
     const series = goalProgressSeries({

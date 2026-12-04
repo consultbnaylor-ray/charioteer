@@ -367,10 +367,10 @@ describe('source line', () => {
     const health = readFileSync('src/app/(main)/health.tsx', 'utf8');
     const profile = readFileSync('src/app/(main)/profile.tsx', 'utf8');
     expect(detail).toContain('workoutSourceLine');
+    expect(detail).toContain('GarminAttribution');
     expect(detail).not.toContain('From Garmin');
-    expect(list).toContain('workoutSourceLine');
     expect(list).toContain('garminListCredit');
-    expect(list).toContain('WORKOUT_SOURCE_GARMIN');
+    expect(list).toContain('GarminAttribution');
     expect(list).not.toContain('From Apple Health');
     expect(health).not.toContain('GarminReadings');
     expect(health).not.toContain('From Garmin');

@@ -2,9 +2,9 @@ import { View } from 'react-native';
 
 import type { CardSource } from '@/domain/cardSource';
 import type { StatIcon } from '@/domain/statIcons';
+import { CardSourceMark, GarminChartSentence } from '@/ui/GarminAttribution';
 import { StatGlyph } from '@/ui/statIcons';
 import { useAppTheme } from '@/ui/theme';
-import { SourcePill } from '@/ui/SourcePill';
 import { T } from '@/ui/ui';
 
 /**
@@ -19,13 +19,16 @@ export function ChartSectionHeading({
   divider = false,
   compact = false,
   source = null,
+  garminModel = null,
 }: {
   children: string;
   icon?: StatIcon | null;
   divider?: boolean;
   compact?: boolean;
-  /** Compact source pill under the title. NOT APPROVED wording lives in cardSource. */
+  /** Garmin uses the tag. A mix adds Apple Health beside it. */
   source?: CardSource | null;
+  /** Activity API device name. Summaries without one stay "Garmin". */
+  garminModel?: string | null;
 }) {
   const theme = useAppTheme();
   const heading = (
@@ -46,7 +49,8 @@ export function ChartSectionHeading({
       >
         {children}
       </T>
-      {source ? <SourcePill source={source} /> : null}
+      {source ? <CardSourceMark source={source} model={garminModel} /> : null}
+      {source === 'garmin' || source === 'both' ? <GarminChartSentence source={source} /> : null}
     </View>
   );
   const row = icon ? (

@@ -10,6 +10,7 @@ import {
   routeMapRegion,
   type RoutePoint,
 } from '@/domain/workoutRoute';
+import { GarminMapAttribution } from '@/ui/GarminAttribution';
 import { useAppTheme } from '@/ui/theme';
 import { T } from '@/ui/ui';
 
@@ -63,12 +64,17 @@ export function RouteMap({
   active,
   onProblem,
   drawing = false,
+  showGarmin = false,
+  garminModel = null,
 }: {
   points: readonly RoutePoint[];
   active: readonly RoutePoint[];
   onProblem?: (line: string) => void;
   /** While a route is being sketched, the map stays still. */
   drawing?: boolean;
+  /** Draw the tag when this path came from a Garmin activity. */
+  showGarmin?: boolean;
+  garminModel?: string | null;
 }) {
   const theme = useAppTheme();
   const [maps, setMaps] = useState<AppleMaps | null>(null);
@@ -120,7 +126,7 @@ export function RouteMap({
   return (
     <View style={{ gap: 8 }}>
       {mapReady ? null : <T variant="muted">{ROUTE_READING}</T>}
-      <View accessibilityLabel="Workout route" style={{ height: 280, borderWidth: 1, borderColor: theme.colors.line, overflow: 'hidden' }}>
+      <View accessibilityLabel="Workout route" style={{ height: 280, borderWidth: 1, borderColor: theme.colors.line, overflow: 'hidden', position: 'relative' }}>
         <MapView
           style={{ flex: 1 }}
           initialRegion={region}
@@ -136,6 +142,7 @@ export function RouteMap({
           {mapReady ? <Polyline coordinates={line} strokeColor={theme.colors.muted} strokeWidth={4} /> : null}
           {mapReady && highlight.length > 1 ? <Polyline coordinates={highlight} strokeColor={theme.colors.ink} strokeWidth={6} /> : null}
         </MapView>
+        {showGarmin ? <GarminMapAttribution model={garminModel} /> : null}
       </View>
     </View>
   );

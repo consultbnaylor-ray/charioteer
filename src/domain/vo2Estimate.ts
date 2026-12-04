@@ -61,7 +61,7 @@ export function vo2MeasuredLine(day: string, source?: Vo2Source | null): string 
   const dateDay = date.toLocaleDateString('en-GB', { day: 'numeric' });
   const month = date.toLocaleDateString('en-GB', { month: 'short' });
   const base = `Last measured ${dateDay} ${month}`;
-  if (source === 'garmin') return `${base} (Garmin)`;
+  if (source === 'garmin') return `${base}. Garmin`;
   if (source === 'apple') return `${base} (Apple Health)`;
   return base;
 }

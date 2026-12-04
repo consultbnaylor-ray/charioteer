@@ -74,7 +74,7 @@ describe('daily activity', () => {
       unit: 'steps',
       days: 1,
       today: '2026-11-04',
-    })).toBe('Yesterday: 8,000 steps (Garmin)');
+    })).toBe('Yesterday: 8,000 steps Garmin');
   });
 
   it('counts Garmin vigorous minutes twice and keeps Apple when that day has movement', () => {
@@ -93,36 +93,36 @@ describe('daily activity', () => {
     expect(exercise.find((point) => point.day === '2026-10-22')).toMatchObject({ value: 34, source: 'apple' });
     expect(exercise.find((point) => point.day === '2026-10-21')).toMatchObject({ value: 40, source: 'garmin' });
     expect(exercise.find((point) => point.day === '2026-10-22')?.label).toBe('Exercise minutes, Thu 22 Oct: 34 min. Apple Health. Not doubled.');
-    expect(exercise.find((point) => point.day === '2026-10-21')?.label).toBe('Exercise minutes, Wed 21 Oct: 40 min. Garmin. 20 moderate and 10 vigorous, vigorous counted twice.');
+    expect(exercise.find((point) => point.day === '2026-10-21')?.label).toBe('Exercise minutes, Wed 21 Oct: 40 min. 20 moderate and 10 vigorous, vigorous counted twice. Garmin.');
     expect(exercise.find((point) => point.day === '2026-10-20')?.label).toBe('No exercise minutes for Tue 20 Oct.');
     expect(activityDayName('2026-10-22')).toBe('Thu 22 Oct');
-    expect(mostInOneDay(exercise, 'min')).toBe('Most in one day 40 min (Garmin)');
+    expect(mostInOneDay(exercise, 'min')).toBe('Most in one day 40 min Garmin');
     expect(rangeScaleLine({
       points: [{ value: 4357, source: 'garmin' }],
       unit: 'steps',
       days: 1,
       cumulative: true,
       now: new Date('2026-11-03T10:14:00Z'),
-    })).toBe('Today so far: 4,357 steps (Garmin)');
+    })).toBe('Today so far: 4,357 steps Garmin');
     expect(rangeScaleLine({
       points: [{ value: 4357, source: 'garmin' }],
       unit: 'steps',
       days: 1,
       cumulative: true,
       now: new Date('2026-11-03T18:00:00Z'),
-    })).toBe('Today: 4,357 steps (Garmin)');
+    })).toBe('Today: 4,357 steps Garmin');
     expect(rangeScaleLine({
       points: [{ value: 40, source: 'garmin' }, { value: 20, source: 'garmin' }],
       unit: 'min',
       days: 7,
-    })).toBe('Most in one day 40 min (Garmin)');
+    })).toBe('Most in one day 40 min Garmin');
     expect(rangeScaleLine({
       points: [{ value: 62, source: 'garmin' }],
       unit: 'bpm',
       days: 1,
       cumulative: false,
       now: new Date('2026-11-03T10:14:00Z'),
-    })).toBe('Today: 62 bpm (Garmin)');
+    })).toBe('Today: 62 bpm Garmin');
 
     const zeroApple = exerciseSeries(end, 7, [{ day: '2026-10-22', value: 0 }], dailies);
     expect(zeroApple.find((point) => point.day === '2026-10-22')).toMatchObject({ value: 25, source: 'garmin' });
@@ -137,7 +137,7 @@ describe('daily activity', () => {
     expect(calories.find((point) => point.day === '2026-10-21')).toMatchObject({
       value: 300,
       source: 'garmin',
-      label: `Active calories, Wed 21 Oct: 300 kcal ${GARMIN_CALORIE_SOURCE}`,
+      label: `Active calories, Wed 21 Oct: 300 kcal. ${GARMIN_CALORIE_SOURCE}`,
     });
     expect(calories.find((point) => point.day === '2026-10-22')?.label).toBe('Active calories, Thu 22 Oct: 612 kcal (Apple Health)');
     const empty = calorieSeries(end, 7, [], []);
@@ -258,22 +258,22 @@ describe('daily activity', () => {
       { calendarDate: '2026-10-22', restingHeartRateBpm: null, averageHeartRateBpm: null, moderateMinutes: null, vigorousMinutes: null, steps: 7880 },
     ]);
     expect(fullerWatch.find((point) => point.day === '2026-10-22')).toMatchObject({ value: 7880, source: 'garmin' });
-    expect(fullerWatch.find((point) => point.day === '2026-10-22')?.label).toContain('(Garmin)');
+    expect(fullerWatch.find((point) => point.day === '2026-10-22')?.label).toContain('Garmin');
     expect(fullerWatch.find((point) => point.day === '2026-10-22')?.value).not.toBe(3799 + 7880);
     expect(steps.find((point) => point.day === '2026-10-22')?.label).toContain('(Apple Health)');
     expect(steps.find((point) => point.day === '2026-10-21')).toMatchObject({ value: 6400, source: 'garmin' });
-    expect(steps.find((point) => point.day === '2026-10-21')?.label).toContain('(Garmin)');
+    expect(steps.find((point) => point.day === '2026-10-21')?.label).toContain('Garmin');
     expect(distanceSeries(end, 7, [
       { calendarDate: '2026-10-21', restingHeartRateBpm: null, averageHeartRateBpm: null, moderateMinutes: null, vigorousMinutes: null, distanceMetres: 4200 },
-    ]).find((point) => point.day === '2026-10-21')?.label).toBe('Distance, Wed 21 Oct: 4.2 km (Garmin)');
+    ]).find((point) => point.day === '2026-10-21')?.label).toBe('Distance, Wed 21 Oct: 4.2 km Garmin');
     expect(floorsSeries(end, 7, [
       { calendarDate: '2026-10-21', restingHeartRateBpm: null, averageHeartRateBpm: null, moderateMinutes: null, vigorousMinutes: null, floorsClimbed: 9 },
-    ]).find((point) => point.day === '2026-10-21')?.label).toBe('Floors, Wed 21 Oct: 9 floors (Garmin)');
+    ]).find((point) => point.day === '2026-10-21')?.label).toBe('Floors, Wed 21 Oct: 9 floors Garmin');
     const resting = restingSeries(end, 7, [{ day: '2026-10-22', value: 60 }], [
       { calendarDate: '2026-10-21', restingHeartRateBpm: 58, averageHeartRateBpm: null, moderateMinutes: null, vigorousMinutes: null },
     ]);
     expect(resting.find((point) => point.day === '2026-10-22')?.label).toContain('60 bpm (Apple Health)');
-    expect(resting.find((point) => point.day === '2026-10-21')?.label).toContain('58 bpm (Garmin)');
+    expect(resting.find((point) => point.day === '2026-10-21')?.label).toContain('58 bpm Garmin');
     const sameDay = restingSeries(end, 7, [{ day: '2026-10-21', value: 61 }], [
       { calendarDate: '2026-10-21', restingHeartRateBpm: 52, averageHeartRateBpm: 70, moderateMinutes: null, vigorousMinutes: null },
     ]);
@@ -325,7 +325,7 @@ describe('daily activity', () => {
 
     const garminOnly = stepsSeries(today, 7, [], [{ ...blank, steps: 3000 }]);
     expect(garminOnly.at(-1)).toMatchObject({ value: 3000, source: 'garmin' });
-    expect(garminOnly.at(-1)?.label).toContain('(Garmin)');
+    expect(garminOnly.at(-1)?.label).toContain('Garmin');
 
     const neither = stepsSeries(today, 7, [], [blank, { ...blank, calendarDate: today, steps: 0 }]);
     expect(neither.at(-1)).toMatchObject({ value: 0, source: null, label: NO_STEPS_YET_TODAY });
@@ -344,7 +344,7 @@ describe('daily activity', () => {
       distanceMetres: 4200,
     }]);
     expect(distance.at(-1)).toMatchObject({ day: today, value: 0, source: null });
-    expect(distance.at(-1)?.label).not.toContain('(Garmin)');
+    expect(distance.at(-1)?.label).not.toContain('Garmin');
     expect(distance.find((point) => point.day === '2026-10-22')?.source).toBe('garmin');
 
     const floors = floorsSeries(today, 7, [blank, {
@@ -356,7 +356,7 @@ describe('daily activity', () => {
       floorsClimbed: 9,
     }]);
     expect(floors.at(-1)).toMatchObject({ day: today, value: 0, source: null });
-    expect(floors.at(-1)?.label).not.toContain('(Garmin)');
+    expect(floors.at(-1)?.label).not.toContain('Garmin');
     expect(floors.find((point) => point.day === '2026-10-22')).toMatchObject({ value: 9, source: 'garmin' });
 
     expect(readFileSync('src/ui/DailyActivity.tsx', 'utf8')).toContain('NO_STEPS_YET_TODAY');
@@ -412,26 +412,26 @@ describe('daily activity', () => {
     expect(vigorous.find((point) => point.day === '2026-10-21')?.label).toBe('Vigorous minutes, Wed 21 Oct: 5 min. Garmin.');
 
     expect(chartSourceCaption(calorieSeries(end, 7, apple, []))).toBe(APPLE_SOURCE);
-    expect(chartSourceCaption(calorieSeries(end, 7, [], [garmin]))).toBe(GARMIN_SOURCE);
+    expect(chartSourceCaption(calorieSeries(end, 7, [], [garmin]))).toBe('This chart was created using data provided by Garmin devices.');
     expect(chartSourceCaption(calorieSeries(end, 7, apple, [garmin]))).toBe(APPLE_AND_GARMIN_SOURCE);
     const calorieZero = calorieSeries(today, 7, [{ day: '2026-10-22', value: 400 }], [zero]);
     expect(chartSourceCaption(calorieZero)).toBe(APPLE_SOURCE);
 
     expect(chartSourceCaption(stepsSeries(end, 7, apple, []))).toBe(APPLE_SOURCE);
-    expect(chartSourceCaption(stepsSeries(end, 7, [], [garmin]))).toBe(GARMIN_SOURCE);
+    expect(chartSourceCaption(stepsSeries(end, 7, [], [garmin]))).toBe('This chart was created using data provided by Garmin devices.');
     expect(chartSourceCaption(stepsSeries(end, 7, apple, [garmin]))).toBe(APPLE_AND_GARMIN_SOURCE);
     expect(chartSourceCaption(stepsSeries(today, 7, [{ day: '2026-10-22', value: 1000 }], [zero]))).toBe(APPLE_SOURCE);
 
     expect(chartSourceCaption(restingSeries(end, 7, apple, []))).toBe(APPLE_SOURCE);
-    expect(chartSourceCaption(restingSeries(end, 7, [], [garmin]))).toBe(GARMIN_SOURCE);
+    expect(chartSourceCaption(restingSeries(end, 7, [], [garmin]))).toBe('This chart was created using data provided by Garmin devices.');
     expect(chartSourceCaption(restingSeries(end, 7, apple, [garmin]))).toBe(APPLE_AND_GARMIN_SOURCE);
 
     expect(chartSourceCaption(distanceSeries(end, 7, [], apple))).toBe(APPLE_SOURCE);
-    expect(chartSourceCaption(distanceSeries(end, 7, [garmin]))).toBe(GARMIN_SOURCE);
+    expect(chartSourceCaption(distanceSeries(end, 7, [garmin]))).toBe('This chart was created using data provided by Garmin devices.');
     expect(chartSourceCaption(distanceSeries(end, 7, [garmin], apple))).toBe(APPLE_AND_GARMIN_SOURCE);
 
     expect(chartSourceCaption(floorsSeries(end, 7, [], apple))).toBe(APPLE_SOURCE);
-    expect(chartSourceCaption(floorsSeries(end, 7, [garmin]))).toBe(GARMIN_SOURCE);
+    expect(chartSourceCaption(floorsSeries(end, 7, [garmin]))).toBe('This chart was created using data provided by Garmin devices.');
     expect(chartSourceCaption(floorsSeries(end, 7, [garmin], apple))).toBe(APPLE_AND_GARMIN_SOURCE);
 
     const charts = readFileSync('src/ui/DailyActivity.tsx', 'utf8');

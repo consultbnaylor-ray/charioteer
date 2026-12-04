@@ -6,6 +6,7 @@
  * claims the permission is off. Each says it may be switched off, or nothing was recorded.
  */
 
+import { GARMIN_CONNECT_BUTTON_LABEL, GARMIN_CONNECT_NAME } from '@/domain/garminBrand';
 import { VO2_MEASURE_LINE } from '@/domain/vo2Estimate';
 
 /** Ben-approved label for the collapsed steps (1 Dec 2026, 21:13 GMT). */
@@ -42,7 +43,7 @@ export const WORKOUT_RECORDED_STEPS: readonly string[] = [
 
 /** G1. Garmin has not synced. */
 export const GARMIN_SYNC_STEPS: readonly string[] = [
-  'Open Garmin Connect.',
+  `Open ${GARMIN_CONNECT_NAME}.`,
   'Check the device icon shows your watch is connected.',
   'Pull down to sync.',
   'In IronFire, tap Refresh now.',
@@ -57,9 +58,9 @@ export const GARMIN_PERMISSION_STEPS: readonly string[] = [
 /** G3. Connect or reconnect Garmin. */
 export const GARMIN_CONNECT_STEPS: readonly string[] = [
   'In IronFire, open Health or You.',
-  'Under Garmin Connect, tap Connect Garmin and sign in.',
+  `Under ${GARMIN_CONNECT_NAME}, tap ${GARMIN_CONNECT_BUTTON_LABEL} and sign in.`,
   'Turn on Activities and Daily Health Stats, then tap Allow.',
-  'Open Garmin Connect and sync your watch, then tap Refresh now here.',
+  `Open ${GARMIN_CONNECT_NAME} and sync your watch, then tap Refresh now here.`,
 ];
 
 function lowerFirst(title: string): string {

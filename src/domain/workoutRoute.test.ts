@@ -68,7 +68,7 @@ describe('VO2 estimate note', () => {
     expect(VO2_ESTIMATE_NOTE).not.toContain('Your heart rate needs to reach 70% of maximum for a sustained period.');
     expect(VO2_ESTIMATE_NOTE).not.toContain('The exercise needs to last at least 15 minutes.');
     expect(vo2MeasuredLine('2026-10-18', 'apple')).toBe('Last measured 18 Oct (Apple Health)');
-    expect(vo2MeasuredLine('2026-10-21', 'garmin')).toBe('Last measured 21 Oct (Garmin)');
+    expect(vo2MeasuredLine('2026-10-21', 'garmin')).toBe('Last measured 21 Oct. Garmin');
     expect(vo2NoteParts('apple')).toEqual([VO2_APPLE_PART, VO2_GARMIN_PART]);
     expect(vo2Note('apple')).toBe(`${VO2_APPLE_PART}\n\n${VO2_GARMIN_PART}`);
     expect(vo2NoteParts('garmin')).toEqual([VO2_GARMIN_PART, VO2_APPLE_PART]);
@@ -98,7 +98,7 @@ describe('VO2 estimate note', () => {
     expect(latestVo2Reading(garminOnly)).toEqual({ day: '2026-10-20', source: 'garmin' });
     expect(vo2Note('garmin')).toContain(VO2_APPLE_PART);
     expect(vo2Note('garmin').indexOf(VO2_GARMIN_PART)).toBeLessThan(vo2Note('garmin').indexOf(VO2_APPLE_PART));
-    expect(vo2MeasuredLine('2026-10-20', 'garmin')).toBe('Last measured 20 Oct (Garmin)');
+    expect(vo2MeasuredLine('2026-10-20', 'garmin')).toBe('Last measured 20 Oct. Garmin');
 
     expect(latestVo2Reading([
       { id: 'vo2_max-2026-10-18', kind: 'vo2_max', recordedOn: '2026-10-18' },

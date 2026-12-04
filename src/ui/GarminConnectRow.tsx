@@ -9,6 +9,7 @@ import { GarminWatchLinkNote } from '@/ui/GarminWatchLinkNote';
 import { Explain, MoreInfo } from '@/ui/MoreInfo';
 import { PlanTick } from '@/ui/PlanTick';
 import { useGarminConnect } from '@/ui/useGarminConnect';
+import { GarminConnectMark } from '@/ui/GarminAttribution';
 import { Button, Card, ErrorNote, T } from '@/ui/ui';
 
 /** You tab. Connect opens Garmin. A green tick means the link succeeded. */
@@ -17,7 +18,7 @@ export function GarminConnectRow() {
 
   return (
     <Card>
-      <T variant="label">Garmin Connect</T>
+      <GarminConnectMark />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {connected ? <PlanTick done /> : null}
         <T>{connected ? 'Connected' : 'Not connected'}</T>

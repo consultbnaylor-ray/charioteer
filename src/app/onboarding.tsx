@@ -18,6 +18,7 @@ import { DateField } from '@/ui/DateField';
 import { PlanTick } from '@/ui/PlanTick';
 import { UnitsGuide } from '@/ui/UnitsGuide';
 import { useGarminConnect } from '@/ui/useGarminConnect';
+import { GarminConnectMark } from '@/ui/GarminAttribution';
 import { Button, Card, Choice, ErrorNote, Field, Screen, T } from '@/ui/ui';
 import { useAppTheme } from '@/ui/theme';
 
@@ -335,6 +336,7 @@ function GarminOnboardingCard() {
   const { connected, pending, error, connect, disconnect } = useGarminConnect();
   return (
     <Card>
+      <GarminConnectMark />
       <T>{GARMIN_ONBOARDING_CARD}</T>
       {connected ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

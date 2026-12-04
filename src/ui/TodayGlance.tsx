@@ -5,7 +5,8 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useRepository, useSnapshot } from '@/data';
 import { recentCheckInDays } from '@/domain/checkIns';
 import { currentRestingHeartRate } from '@/domain/currentResting';
-import { appleDayValues, appleDistanceDays, calorieSeries, chartSourceCaption, distanceSeries, exerciseSeries, restingSeries, weekDistanceSummary } from '@/domain/dailyActivity';
+import { appleDayValues, appleDistanceDays, calorieSeries, distanceSeries, exerciseSeries, restingSeries, weekDistanceSummary, type DailyActivityPoint } from '@/domain/dailyActivity';
+import { cardSourceFromPoints } from '@/domain/cardSource';
 import { formatUkDate, formatUkLong, isoDay } from '@/domain/dates';
 import { buildHealthInsights } from '@/domain/healthInsights';
 import { londonDay } from '@/domain/healthInsights';
@@ -16,6 +17,7 @@ import { shownError } from '@/domain/errors';
 import { soberRecord } from '@/domain/soberRecord';
 import { daysUntil, drinkFreeThisWeek, SUDDEN_STOP_WARNING, toggleDrinkFreeDay } from '@/domain/stage';
 import { useHealthSources } from '@/health/useHealthSources';
+import { AppleHealthLabel, GarminAttribution, GarminChartSentence } from '@/ui/GarminAttribution';
 import { GlanceSheet, RestingMeaningBody, StatTrio } from '@/ui/GlanceSheet';
 import { GlowRing, MiniBars, MoodMarks, Sparkline, numberRangeLine, useReduceMotion } from '@/ui/gridChrome';
 import { SOBER_RING_SIZE, SOBER_RING_STROKE, soberRingFit } from '@/ui/soberRingFit';
@@ -24,7 +26,7 @@ import { DataMeaning } from '@/ui/MoreInfo';
 import { ChartMeaningCopy, chartWindowBucket, ReadingChart } from '@/ui/ReadingChart';
 import { EXPLORING_CARD_HEADLINE, EXPLORING_CARD_LINE, quitCountdown, READY_DATE_HREF, READY_DATE_LABEL, stageRingContent, todayHero } from '@/ui/todayGlanceStage';
 import { useAppTheme } from '@/ui/theme';
-import { distanceGlanceLines, fittedCaptionSize, weekSourceLine } from '@/ui/todayGlanceLayout';
+import { distanceGlanceLines, fittedCaptionSize } from '@/ui/todayGlanceLayout';
 import { Card, T } from '@/ui/ui';
 import { Button, ErrorNote } from '@/ui/ui';
 
@@ -35,8 +37,22 @@ function shortDay(iso: string): string {
   return `${day ?? 1} ${MONTHS[(month ?? 1) - 1] ?? ''}`;
 }
 
-function sourceName(source: 'garmin' | 'apple'): string {
-  return source === 'garmin' ? 'Garmin' : 'Apple Health';
+function WeekCredit({ points }: { points: readonly DailyActivityPoint[] }) {
+  const source = cardSourceFromPoints(points);
+  if (source !== 'garmin' && source !== 'both' && source !== 'apple') return null;
+  return (
+    <View style={{ gap: 4 }}>
+      {source === 'apple' ? <AppleHealthLabel /> : <GarminAttribution />}
+      {source === 'both' ? <AppleHealthLabel /> : null}
+      <GarminChartSentence source={source} />
+    </View>
+  );
+}
+
+function ReadingCredit({ source }: { source: 'garmin' | 'apple' | null }) {
+  if (source === 'garmin') return <GarminAttribution />;
+  if (source === 'apple') return <AppleHealthLabel />;
+  return null;
 }
 
 /** One line. The figure shrinks instead of wrapping when the tile is narrow. */
@@ -277,7 +293,8 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
               <ChartSlot>
                 {(width) => <Sparkline values={restingValues} color={theme.grid.heart} width={width} />}
               </ChartSlot>
-              <Caption>{resting ? `${sourceName(resting.source)} · ${shortDay(resting.day)}` : 'Garmin or Apple Health'}</Caption>
+              <ReadingCredit source={resting?.source ?? null} />
+              <Caption>{resting ? shortDay(resting.day) : 'No reading yet'}</Caption>
             </Pressable>
           </Card>
         </View>
@@ -313,11 +330,11 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
       </View>
       <Card compact style={{ alignSelf: 'stretch', borderColor: theme.grid.activity }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Open exercise minutes" onPress={() => router.push('/health' as never)} style={{ gap: 4, minHeight: 44 }}>
-          <T variant="label" style={{ color: theme.grid.activity }}>Exercise minutes</T>
+              <T variant="label" style={{ color: theme.grid.activity }}>Exercise minutes</T>
           {hasExercise ? (
             <>
               <TileFigure>{Math.round(exerciseTotal)}</TileFigure>
-              <T variant="muted">{weekSourceLine(chartSourceCaption(exerciseWeek))}</T>
+              <WeekCredit points={exerciseWeek} />
               <ChartSlot>
                 {(width) => (
                   <MiniBars
@@ -337,11 +354,11 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
       </Card>
       <Card compact style={{ alignSelf: 'stretch', borderColor: theme.grid.activity }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Open active calories" onPress={() => router.push('/health' as never)} style={{ gap: 4, minHeight: 44 }}>
-          <T variant="label" style={{ color: theme.grid.activity }}>Active calories</T>
+              <T variant="label" style={{ color: theme.grid.activity }}>Active calories</T>
           {hasCalories ? (
             <>
               <TileFigure>{Math.round(calorieTotal)}</TileFigure>
-              <T variant="muted">{weekSourceLine(chartSourceCaption(calorieWeek))}</T>
+              <WeekCredit points={calorieWeek} />
               <ChartSlot>
                 {(width) => (
                   <MiniBars
@@ -394,9 +411,13 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
           <ChartMeaningCopy bucket={chartWindowBucket(restingPoints[0]?.day ?? london, london)} aggregate="mean" />
         </DataMeaning>
         <T variant="display">{resting ? resting.value : '—'}</T>
-        <T variant="muted">{resting ? `${sourceName(resting.source)} · ${shortDay(resting.day)}` : 'No reading in the last 60 days.'}</T>
+        <ReadingCredit source={resting?.source ?? null} />
+        <GarminChartSentence source={resting?.source === 'garmin' ? 'garmin' : null} />
+        <T>{resting ? shortDay(resting.day) : 'No reading in the last 60 days.'}</T>
         {restingPoints.length > 1 ? (
           <ReadingChart
+            title="Resting heart rate"
+            source={resting?.source ?? null}
             points={restingPoints.map((point) => ({ day: point.day, value: point.value }))}
             start={restingPoints[0]?.day ?? london}
             end={london}
