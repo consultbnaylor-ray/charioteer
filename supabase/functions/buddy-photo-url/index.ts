@@ -2,9 +2,10 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.117.3';
 import { json, preflight } from '../_shared/http.ts';
 
 const PHOTO_BUCKET = 'buddy-photos';
-// Long enough to open the card and tap Save to Photos. The link is minted
-// only after buddy_photo_feed says this person may see that photo.
-const SHARED_SECONDS = 60 * 60;
+// Short on purpose. Unshare deletes the share row, and the next link is refused.
+// A link already handed out stops working when this window ends.
+// The link is minted only after buddy_photo_feed says this person may see that photo.
+const SHARED_SECONDS = 5 * 60;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type FeedRow = {

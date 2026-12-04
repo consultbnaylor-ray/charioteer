@@ -501,6 +501,8 @@ export interface Repository {
   addGratitudePhoto(entryId: string, bytes: Uint8Array, photoId?: string): Promise<void>;
   /** Copies a shared photo into this person's gratitude diary. The file is theirs, not a link to the sender. */
   saveSharedPhotoToGratitude(input: { caption: string; bytes: Uint8Array }): Promise<void>;
+  /** Points a new diary line at a library photo this person already stored. Does not upload the bytes again. */
+  linkLibraryPhotoToGratitude(input: { libraryPhotoId: string; caption: string; previewUri?: string | null }): Promise<void>;
   updateGratitudePhoto(id: string, input: { caption: string }): Promise<void>;
   deleteGratitudePhoto(id: string): Promise<void>;
   /** Private progress photo for a calendar day. Not sent to the coach. */
@@ -591,8 +593,10 @@ export interface Repository {
   replaceOutdoorRoute(id: string, input: import('@/domain/outdoorRoute').OutdoorRouteDraft): Promise<void>;
   /** Photos this person sent, and photos a buddy sent to them. Not the Community. */
   listSharedPhotos(): Promise<import('@/domain/sharedPhotos').SharedPhotoCard[]>;
-  /** Creates a private photo for the chosen accepted buddies. The server drops anyone who is not connected. */
+  /** Stores one library photo. An empty buddy list leaves it private. The server drops anyone who is not connected. */
   sendSharedPhoto(input: { caption: string; bytes: Uint8Array; previewUri: string; buddyIds: string[]; allowSave: boolean; photoId?: string }): Promise<void>;
+  /** Replaces who can see one library photo. An empty list leaves it private. */
+  setBuddyPhotoShares(photoId: string, buddyIds: string[], allowSave: boolean): Promise<void>;
   /** Sender removes the photo for everyone. */
   deleteSharedPhoto(id: string): Promise<void>;
   /** Recipient hides one photo from their own list. The file stays for the sender. */

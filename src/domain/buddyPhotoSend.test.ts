@@ -36,6 +36,9 @@ function send(overrides: Partial<QueuedPhotoSend> = {}): QueuedPhotoSend {
     buddyIds: ['buddy-1'],
     buddyNames: ['Paul'],
     allowSave: true,
+    source: 'library',
+    gratitude: false,
+    onProfile: false,
     createdAt: '2026-11-28T16:00:00.000Z',
     status: 'sending',
     autoRetries: 0,
@@ -110,6 +113,19 @@ describe('buddy photo delivery', () => {
     releaseUpload();
     await done;
     expect(client.calls.filter((name) => name === 'publish' || name === 'notify')).toEqual(['publish', 'notify']);
+  });
+
+  it('does not ask for a push when nobody was ticked', async () => {
+    const client = transport();
+    await deliverBuddyPhoto({
+      photoId: 'photo-1',
+      caption: 'Lane',
+      bytes: jpeg,
+      buddyIds: [],
+      allowSave: true,
+    }, client);
+    expect(client.calls).toContain('publish');
+    expect(client.calls).not.toContain('notify');
   });
 
   it('does not start a second post when the same photo id is already created, uploaded, or published', async () => {
@@ -306,13 +322,15 @@ describe('buddy photo resize and the share flow', () => {
     const submit = sheet.slice(submitStart, sheet.indexOf('return (', submitStart));
     const enqueueAt = submit.indexOf('enqueueSharedPhoto');
     const sendFailure = submit.indexOf('Could not send that photo.');
-    const librarySave = submit.indexOf('saveJpegToLibrary');
-    expect(submit.indexOf('selected.length > 0')).toBeLessThan(enqueueAt);
+    const closeAt = submit.indexOf('onClose()');
+    expect(enqueueAt).toBeGreaterThan(-1);
     expect(sendFailure).toBeGreaterThan(enqueueAt);
-    expect(librarySave).toBeGreaterThan(sendFailure);
-    expect(submit.indexOf('addProfilePhoto')).toBeGreaterThan(enqueueAt);
-    expect(submit).toContain('SENT_NOT_IN_LIBRARY');
-    expect(submit.slice(librarySave)).toContain("router.push('/shared-photos'");
+    expect(closeAt).toBeGreaterThan(sendFailure);
+    expect(submit).not.toContain('saveJpegToLibrary');
+    expect(submit).not.toContain('addProfilePhoto');
+    expect(submit).not.toContain('addGratitudePhoto');
+    expect(submit).not.toContain('SENT_NOT_IN_LIBRARY');
+    expect(submit).not.toContain("router.push('/shared-photos'");
     const photos = readFileSync('src/ui/SharedPhotos.tsx', 'utf8');
     expect(photos).toContain('sendStatus');
     expect(photos).toContain('PHOTO_SEND_FAILED_LINE');

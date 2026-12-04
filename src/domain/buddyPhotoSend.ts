@@ -1,6 +1,6 @@
 import { PROGRESS_MAX_BYTES } from '@/domain/progressPhotos';
 import { isTransientNetworkError, shownError, UserFacingError } from '@/domain/errors';
-import { buddyPhotoCaption, type SharedPhotoCard } from '@/domain/sharedPhotos';
+import { buddyPhotoCaption, type PhotoSource, type SharedPhotoCard } from '@/domain/sharedPhotos';
 import { stripJpegLocation } from '@/domain/photoLocation';
 
 /** Light persistence of in-flight and failed sends. The JPEG itself is kept in a cache file, not here. */
@@ -18,6 +18,12 @@ export type QueuedPhotoSend = {
   buddyIds: readonly string[];
   buddyNames: readonly string[];
   allowSave: boolean;
+  /** Camera shots may also be added to Photos. A picked photo is not copied again. */
+  source: PhotoSource;
+  /** Link the stored file into Gratitude. The bytes are not uploaded again. */
+  gratitude: boolean;
+  /** Optional public-profile copy. It does not hold the share sheet open. */
+  onProfile: boolean;
   createdAt: string;
   status: 'sending' | 'failed';
   autoRetries: number;
@@ -124,7 +130,7 @@ export async function deliverBuddyPhoto(input: BuddyPhotoDelivery, transport: Bu
       if (!isAlreadyPublishedError(error)) throw error;
       fresh = false;
     }
-    if (fresh) transport.notify(input.photoId);
+    if (fresh && input.buddyIds.length > 0) transport.notify(input.photoId);
   } catch (error) {
     await Promise.all([
       transport.removeUpload(input.photoId).catch(() => undefined),
@@ -217,6 +223,9 @@ export function parsePersistedPhotoSends(raw: string | null): QueuedPhotoSend[] 
         buddyIds: Array.isArray(row.buddyIds) ? row.buddyIds.map((id) => String(id)) : [],
         buddyNames: Array.isArray(row.buddyNames) ? row.buddyNames.map((name) => String(name)) : [],
         allowSave: row.allowSave !== false,
+        source: row.source === 'camera' ? 'camera' : 'library',
+        gratitude: row.gratitude === true,
+        onProfile: row.onProfile === true,
         createdAt: typeof row.createdAt === 'string' ? row.createdAt : new Date(0).toISOString(),
         status,
         autoRetries: typeof row.autoRetries === 'number' && Number.isFinite(row.autoRetries) ? row.autoRetries : 0,
@@ -237,6 +246,9 @@ export function serializePhotoSends(items: readonly QueuedPhotoSend[]): string {
     buddyIds: item.buddyIds,
     buddyNames: item.buddyNames,
     allowSave: item.allowSave,
+    source: item.source,
+    gratitude: item.gratitude,
+    onProfile: item.onProfile,
     createdAt: item.createdAt,
     status: item.status,
     autoRetries: item.autoRetries,

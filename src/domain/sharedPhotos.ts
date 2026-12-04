@@ -41,23 +41,78 @@ export const PUBLIC_PROFILE_TURN_ON = 'Turn on my public profile';
 
 export const PUBLIC_PROFILE_SHOWN = 'Shown on your public profile.';
 
-/** Send when at least one buddy is included. Save when the photo stays with you. */
-export function sharePhotoButtonLabel(buddyCount: number, gratitude: boolean, onProfile = false): 'Send' | 'Save' {
-  if (buddyCount > 0) return 'Send';
-  if (gratitude || onProfile) return 'Save';
-  return 'Send';
+/** Send when at least one buddy is ticked. Save keeps the photo private in the library. */
+export function sharePhotoButtonLabel(buddyCount: number, _gratitude = false, _onProfile = false): 'Send' | 'Save' {
+  void _gratitude;
+  void _onProfile;
+  return buddyCount > 0 ? 'Send' : 'Save';
 }
 
-/** True when the sheet has nowhere to put the photo yet. */
+/**
+ * The in-app library is always a place for the photo, including when nobody is ticked.
+ * Gratitude and the public profile are extra choices, not the only destinations.
+ */
 export function quickShareNeedsDestination(input: { buddyCount: number; gratitude: boolean; onProfile: boolean }): boolean {
-  return input.buddyCount === 0 && !input.gratitude && !input.onProfile;
+  void input;
+  return false;
 }
 
 /** Shown once, after Save to Photos succeeds. Not a standing paragraph. */
 export const SAVED_TO_LIBRARY = 'Saved to your photo library.';
 
-/** The buddy send worked. Adding it to this phone's library did not. */
-export const SENT_NOT_IN_LIBRARY = 'Sent to your buddies. It was not added to the photo library.';
+/** Camera capture saved into Photos and the in-app library. */
+export const SAVED_TO_PHOTOS_AND_LIBRARY = 'Saved to Photos and your library.';
+
+/** Picked from the camera roll, or Photos could not take a copy. The in-app library still has it. */
+export const SAVED_TO_YOUR_LIBRARY = 'Saved to your library.';
+
+/** One line when a share that allowed saving is taken back. */
+export const UNSHARE_KEPT_COPIES = 'Copies buddies already saved to their phone stay with them.';
+
+/** Shown with a control that opens Settings. The share is not blocked. */
+export const PHOTOS_SETTINGS_HINT = 'Photos access is off. Open Settings and allow adding photos.';
+
+/** The library file is stored. The diary link did not. */
+export const GRATITUDE_LINK_MISSED = 'Saved to your library. It was not added to Gratitude.';
+
+/** Under the buddy ticks. The photo is private until someone is ticked. */
+export const LIBRARY_PRIVATE_LINE = 'Tick a buddy to send it. Otherwise only you can see it.';
+
+export type PhotoSource = 'camera' | 'library';
+
+/** Photos, when a camera shot was added there. Otherwise the in-app library only. */
+export function librarySavedLine(source: PhotoSource, photosSaved: boolean): string {
+  if (source === 'camera' && photosSaved) return SAVED_TO_PHOTOS_AND_LIBRARY;
+  return SAVED_TO_YOUR_LIBRARY;
+}
+
+/** "Sent to Corine and Paul." Empty when nobody was ticked. */
+export function sentToBuddiesLine(names: readonly string[]): string {
+  const clean = names.map((name) => name.trim()).filter(Boolean);
+  if (clean.length === 0) return '';
+  if (clean.length === 1) return `Sent to ${clean[0]}.`;
+  if (clean.length === 2) return `Sent to ${clean[0]} and ${clean[1]}.`;
+  return `Sent to ${clean.slice(0, -1).join(', ')}, and ${clean[clean.length - 1]}.`;
+}
+
+/** "Shared with Corine, Paul" or "Only you". */
+export function libraryAudienceLine(names: readonly string[]): string {
+  const clean = names.map((name) => name.trim()).filter(Boolean);
+  if (clean.length === 0) return 'Only you';
+  return `Shared with ${clean.join(', ')}`;
+}
+
+export function queuedShareLines(input: { buddyNames: readonly string[]; source: PhotoSource; photosSaved?: boolean }): string[] {
+  const lines: string[] = [];
+  const sent = sentToBuddiesLine(input.buddyNames);
+  if (sent) lines.push(sent);
+  lines.push(librarySavedLine(input.source, input.photosSaved === true));
+  return lines;
+}
+
+export function toggleBuddyId(ids: readonly string[], id: string): string[] {
+  return ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
+}
 
 /** A pasted object-replacement mark is not part of the caption. */
 export function buddyPhotoCaption(caption: string): string {

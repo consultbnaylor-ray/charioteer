@@ -13,7 +13,7 @@ import { APP_DISPLAY_NAME } from '@/domain/appName';
 import { buddySecretFromUrl, holdBuddySecret, peekBuddySecret, consumeBuddySecret } from '@/domain/buddies';
 import { garminReturnFromUrl, holdOnboardingGarminStep, noteGarminAppReturn } from '@/domain/garminConnect';
 import { RepoProvider, useRepository, useSnapshot } from '@/data';
-import { PhotoSendQueueProvider, PhotoSendToast } from '@/ui/PhotoSendQueue';
+import { LibraryShareToast, PhotoSendQueueProvider, PhotoSendToast } from '@/ui/PhotoSendQueue';
 import { startAppleHealthBackground } from '@/health/background';
 import { catchUpAppleHealthReads } from '@/health/catchUp';
 import { bindNotificationErrorLog, cancelScheduledNotifications, listenForIncomingMessages, listenForMessageOpens, retryMessageNotifications, setAppIconBadge } from '@/notifications/register';
@@ -280,6 +280,7 @@ function Chrome() {
     <View style={{ flex: 1 }}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       <AiLimitOverlay />
+      <LibraryShareToast />
       <PhotoSendToast />
       <MessageIconBadge />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.bg } }} />

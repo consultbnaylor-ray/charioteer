@@ -8,6 +8,8 @@ import {
   ALLOW_SAVE_LABEL,
   AUTO_SAVE_LABEL,
   SAVED_TO_LIBRARY,
+  SAVED_TO_PHOTOS_AND_LIBRARY,
+  SAVED_TO_YOUR_LIBRARY,
   SCREENSHOT_NOTE,
   SENDER_SAVE_NOTE,
   CAMERA_USAGE,
@@ -18,16 +20,18 @@ import {
   GRATITUDE_DIARY_TICK,
   PUBLIC_PROFILE_CLOSED,
   PUBLIC_PROFILE_MEANS,
-  PUBLIC_PROFILE_SHOWN,
   PUBLIC_PROFILE_TURN_ON,
   SHARE_PHOTO_SHEET_TITLE,
   GRATITUDE_ONLY_LABEL,
   GRATITUDE_SAVED_LABEL,
-  SENT_NOT_IN_LIBRARY,
+  UNSHARE_KEPT_COPIES,
   buddyPhotoCaption,
   quickShareNeedsDestination,
   buddyMaySave,
   filterSharedPhotos,
+  libraryAudienceLine,
+  librarySavedLine,
+  sentToBuddiesLine,
   sharePhotoButtonLabel,
   sharedPhotoWhen,
   shouldAutoSaveToAlbum,
@@ -90,19 +94,26 @@ describe('Shared Photos folder', () => {
     expect(sharePhotoButtonLabel(2, true)).toBe('Send');
     expect(sharePhotoButtonLabel(2, false, true)).toBe('Send');
     expect(sharePhotoButtonLabel(0, true)).toBe('Save');
-    expect(sharePhotoButtonLabel(0, false)).toBe('Send');
+    expect(sharePhotoButtonLabel(0, false)).toBe('Save');
     expect(sharePhotoButtonLabel(0, false, true)).toBe('Save');
-    expect(quickShareNeedsDestination({ buddyCount: 0, gratitude: false, onProfile: false })).toBe(true);
+    expect(quickShareNeedsDestination({ buddyCount: 0, gratitude: false, onProfile: false })).toBe(false);
     expect(quickShareNeedsDestination({ buddyCount: 0, gratitude: false, onProfile: true })).toBe(false);
     expect(quickShareNeedsDestination({ buddyCount: 0, gratitude: true, onProfile: false })).toBe(false);
     expect(quickShareNeedsDestination({ buddyCount: 1, gratitude: false, onProfile: false })).toBe(false);
+    expect(sentToBuddiesLine(['Corine', 'Paul'])).toBe('Sent to Corine and Paul.');
+    expect(sentToBuddiesLine(['Corine'])).toBe('Sent to Corine.');
+    expect(libraryAudienceLine(['Corine', 'Paul'])).toBe('Shared with Corine, Paul');
+    expect(libraryAudienceLine([])).toBe('Only you');
+    expect(librarySavedLine('camera', true)).toBe(SAVED_TO_PHOTOS_AND_LIBRARY);
+    expect(librarySavedLine('library', false)).toBe(SAVED_TO_YOUR_LIBRARY);
+    expect(librarySavedLine('camera', false)).toBe(SAVED_TO_YOUR_LIBRARY);
+    expect(UNSHARE_KEPT_COPIES).toBe('Copies buddies already saved to their phone stay with them.');
     expect(ALSO_ON_PUBLIC_PROFILE).toBe('Also show on my public profile');
     expect(PUBLIC_PROFILE_MEANS).toContain('any IronFire community member');
     expect(PUBLIC_PROFILE_MEANS).toContain('separate from the buddies');
     expect(PUBLIC_PROFILE_MEANS).toContain('separate from Gratitude');
     expect(PUBLIC_PROFILE_CLOSED).toContain('public profile is off');
     expect(PUBLIC_PROFILE_TURN_ON).toBe('Turn on my public profile');
-    expect(PUBLIC_PROFILE_SHOWN).toBe('Shown on your public profile.');
     expect(SHARE_PHOTO_SHEET_TITLE.replace(/\u00A0/g, ' ')).toBe('Share a photo with your Buddy list');
     expect(GRATITUDE_DIARY_TICK).toBe('Also save to my Gratitude diary');
     expect(GRATITUDE_ONLY_LABEL).toBe('No one, just save to Gratitude');
@@ -118,29 +129,28 @@ describe('Shared Photos folder', () => {
     expect(sheet).not.toContain('GALLERY_FULL_CHOICE');
     expect(sheet).not.toContain('six photos');
     expect(sheet).toContain("router.push('/public-profile' as never)");
-    expect(sheet).toContain('addProfilePhoto');
+    expect(sheet).not.toContain('addProfilePhoto');
+    expect(readFileSync('src/ui/PhotoSendQueue.tsx', 'utf8')).toContain('addProfilePhoto');
     expect(sheet).not.toContain('charioteer.publicProfile');
     expect(sheet).toContain('{GRATITUDE_ONLY_LABEL}');
-    expect(sheet).toContain('{GRATITUDE_SAVED_LABEL}');
-    expect(sheet).toContain('addGratitudeEntry');
-    expect(sheet).toContain('addGratitudePhoto');
+    expect(sheet).not.toContain('addGratitudeEntry');
+    expect(sheet).not.toContain('addGratitudePhoto');
     expect(sheet).toContain('No accepted buddies yet. You can still save this photo to Gratitude, or show it on your public profile.');
     const composer = sheet.slice(sheet.indexOf('function SharePhotoComposer'), sheet.indexOf('export function AutoSaveSwitch'));
     expect(composer).not.toContain('AsyncStorage.setItem');
     const submitStart = sheet.indexOf('async function submit');
     const submit = sheet.slice(submitStart, sheet.indexOf('return (', submitStart));
     const sendAt = submit.indexOf('enqueueSharedPhoto');
-    const sendFailure = submit.indexOf("Could not send that photo.");
-    const librarySave = submit.indexOf('saveJpegToLibrary');
-    expect(submit.indexOf('selected.length > 0')).toBeLessThan(sendAt);
+    const sendFailure = submit.indexOf('Could not send that photo.');
     expect(sendFailure).toBeGreaterThan(sendAt);
-    expect(librarySave).toBeGreaterThan(sendFailure);
-    expect(submit.indexOf('addProfilePhoto')).toBeGreaterThan(sendAt);
+    expect(submit.indexOf('onClose()')).toBeGreaterThan(sendFailure);
+    expect(submit).not.toContain('saveJpegToLibrary');
+    expect(submit).not.toContain('addProfilePhoto');
     expect(submit).not.toMatch(/await repo\.sendSharedPhoto/);
-    expect(submit).toContain('SENT_NOT_IN_LIBRARY');
-    expect(submit.slice(librarySave)).toContain("router.push('/shared-photos'");
-    expect(SENT_NOT_IN_LIBRARY).toBe('Sent to your buddies. It was not added to the photo library.');
+    expect(submit).not.toContain('SENT_NOT_IN_LIBRARY');
     expect(submit).not.toContain('replaceId');
+    expect(readFileSync('src/ui/PhotoSendQueue.tsx', 'utf8')).toContain('linkLibraryPhotoToGratitude');
+    expect(readFileSync('src/ui/PhotoSendQueue.tsx', 'utf8')).toContain("source === 'camera'");
     expect(sheet).toContain('accessibilityLabel={SHARE_PHOTO_SHEET_TITLE}');
     expect(sheet).toContain('{SHARE_PHOTO_SHEET_TITLE}');
     expect(sheet).toContain('accessibilityLabel="Share a photo"');

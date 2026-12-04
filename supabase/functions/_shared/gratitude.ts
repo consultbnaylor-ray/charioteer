@@ -13,6 +13,8 @@ export type GratitudePhoto = {
   previewUrl: string | null;
   /** Public line under a shared photo. There is no private note on these photos. */
   caption: string;
+  /** Set when this row points at a library file instead of its own copy. */
+  libraryPhotoId?: string | null;
 };
 
 export type GratitudeEntry = {
