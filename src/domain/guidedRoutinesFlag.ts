@@ -1,7 +1,13 @@
 /**
- * Guided routines are for the build after build 170.
- * The screens stay in the app and show only when this is true.
+ * Guided routines for an internal TestFlight build.
+ * Set EXPO_PUBLIC_GUIDED_ROUTINES=true in the shell that runs prebuild and the
+ * archive. Anything else, including leaving it unset, keeps the screens hidden.
  * A direct open of a routine route goes back to Workouts.
- * Leave this false for a store or TestFlight archive until that build.
+ * A store archive leaves the variable unset.
  */
-export const GUIDED_ROUTINES_ENABLED = false;
+export function guidedRoutinesEnabled(env?: { EXPO_PUBLIC_GUIDED_ROUTINES?: string }): boolean {
+  const value = env === undefined ? process.env.EXPO_PUBLIC_GUIDED_ROUTINES : env.EXPO_PUBLIC_GUIDED_ROUTINES;
+  return value === 'true';
+}
+
+export const GUIDED_ROUTINES_ENABLED = guidedRoutinesEnabled();

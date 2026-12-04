@@ -3,122 +3,182 @@
     {
       "id": "knee-push-up",
       "name": "Knee push-ups",
-      "cues": [
-        "Hands under your shoulders.",
-        "Knees down, body in one line.",
-        "Chest near the floor, then press."
-      ],
+      "cues": ["Hands under your shoulders.", "Knees down, body in one line.", "Chest near the floor, then press."],
       "defaultReps": 10
     },
     {
       "id": "push-up",
       "name": "Push-ups",
-      "cues": [
-        "Hands under your shoulders.",
-        "Body straight, head to heels.",
-        "Chest near the floor, then press."
-      ],
-      "defaultReps": 8
+      "cues": ["Hands under your shoulders.", "Body straight, head to heels.", "Chest near the floor, then press."],
+      "defaultReps": 10
     },
     {
       "id": "tricep-dip",
       "name": "Tricep dips",
-      "cues": [
-        "Hands on a sturdy chair.",
-        "Elbows point back.",
-        "Shoulders stay down."
-      ],
-      "defaultReps": 8
+      "cues": ["Hands on a sturdy chair.", "Elbows point back.", "Shoulders stay down."],
+      "defaultReps": 10
     },
     {
       "id": "diamond-push-up",
       "name": "Diamond push-ups",
-      "cues": [
-        "Hands together under your chest.",
-        "Elbows stay close to your sides.",
-        "Lower with control."
-      ],
-      "defaultReps": 6
+      "cues": ["Hands together under your chest.", "Elbows stay close to your sides.", "Lower with control."],
+      "defaultReps": 8
     },
     {
       "id": "arm-circle",
       "name": "Arm circles",
-      "cues": [
-        "Arms out to the sides.",
-        "Small circles.",
-        "Change direction halfway."
-      ],
-      "defaultSeconds": 20
+      "cues": ["Arms out to the sides.", "Small circles.", "Change direction halfway."],
+      "defaultSeconds": 30
     },
     {
       "id": "plank-shoulder-tap",
       "name": "Plank shoulder taps",
-      "cues": [
-        "Shoulders over your hands.",
-        "Hips stay level.",
-        "Tap the opposite shoulder."
-      ],
+      "cues": ["Shoulders over your hands.", "Hips stay level.", "Tap the opposite shoulder."],
       "defaultSeconds": 20
     },
     {
       "id": "squat",
       "name": "Squats",
-      "cues": [
-        "Feet about shoulder width.",
-        "Knees track over your toes.",
-        "Sit back, then stand."
-      ],
+      "cues": ["Feet about shoulder width.", "Knees track over your toes.", "Sit back, then stand."],
       "defaultReps": 10
     },
     {
       "id": "reverse-lunge",
       "name": "Reverse lunges",
-      "cues": [
-        "Step one foot back.",
-        "Front knee stays over the ankle.",
-        "Swap sides halfway through the reps."
-      ],
+      "cues": ["Step one foot back.", "Front knee stays over the ankle.", "Swap sides as you go."],
       "defaultReps": 8
     },
     {
       "id": "glute-bridge",
       "name": "Glute bridges",
-      "cues": [
-        "Feet flat, knees bent.",
-        "Squeeze your glutes as you lift.",
-        "Lower with control."
-      ],
+      "cues": ["Feet flat, knees bent.", "Squeeze your glutes as you lift.", "Lower with control."],
       "defaultReps": 10
     },
     {
       "id": "calf-raise",
       "name": "Calf raises",
-      "cues": [
-        "Stand tall. Hold a wall if you need it.",
-        "Rise onto your toes.",
-        "Lower slowly."
-      ],
-      "defaultReps": 12
+      "cues": ["Stand tall. Hold a wall if you need it.", "Rise onto your toes.", "Lower slowly."],
+      "defaultReps": 10
     },
     {
       "id": "wall-sit",
       "name": "Wall sit",
-      "cues": [
-        "Back flat on the wall.",
-        "Knees over your ankles.",
-        "Breathe, and hold still."
-      ],
+      "cues": ["Back flat on the wall.", "Knees over your ankles.", "Breathe, and hold still."],
       "defaultSeconds": 20
     },
     {
       "id": "high-knees",
       "name": "High knees",
-      "cues": [
-        "Run on the spot.",
-        "Lift your knees.",
-        "Land softly."
-      ],
+      "cues": ["Run on the spot.", "Lift your knees.", "Land softly."],
       "defaultSeconds": 20
+    },
+    {
+      "id": "bicep-curl",
+      "name": "Bicep curls",
+      "cues": ["Elbows stay by your sides.", "Lift without swinging.", "Lower under control."],
+      "defaultReps": 10
+    },
+    {
+      "id": "hammer-curl",
+      "name": "Hammer curls",
+      "cues": ["Palms face each other.", "Elbows stay still.", "Lower under control."],
+      "defaultReps": 10
+    },
+    {
+      "id": "overhead-triceps-extension",
+      "name": "Overhead triceps extension",
+      "cues": ["Elbows point forward.", "Only your forearms move.", "Use a light weight."],
+      "defaultReps": 10
+    },
+    {
+      "id": "mcgill-curl-up",
+      "name": "McGill curl-up",
+      "cues": ["One knee bent, one leg straight.", "Hands under your lower back.", "Lift your head a short way, then hold."],
+      "defaultReps": 6
+    },
+    {
+      "id": "bird-dog",
+      "name": "Bird dog",
+      "cues": ["Hands under shoulders, knees under hips.", "Reach the opposite arm and leg.", "Keep your back still."],
+      "defaultReps": 6
+    },
+    {
+      "id": "dead-bug",
+      "name": "Dead bug",
+      "cues": ["Back stays on the floor.", "Lower the opposite arm and leg.", "Move slowly."],
+      "defaultReps": 8
+    },
+    {
+      "id": "plank",
+      "name": "Plank",
+      "cues": ["Shoulders over your hands.", "Body in one line.", "Don't hold your breath."],
+      "defaultSeconds": 20
+    },
+    {
+      "id": "side-plank",
+      "name": "Side plank",
+      "cues": ["Elbow under your shoulder.", "Hips lifted.", "Then the other side."],
+      "defaultSeconds": 20
+    },
+    {
+      "id": "reverse-crunch",
+      "name": "Reverse crunch",
+      "cues": ["Knees bent, back stays down.", "Curl your hips up a short way.", "Lower with control."],
+      "defaultReps": 10
+    },
+    {
+      "id": "hollow-hold",
+      "name": "Hollow hold",
+      "cues": ["Lower back stays down.", "Arms and legs reach away.", "Only hold what you can keep flat."],
+      "defaultSeconds": 20
+    },
+    {
+      "id": "mountain-climber",
+      "name": "Mountain climbers",
+      "cues": ["Shoulders over your hands.", "Drive one knee in, then the other.", "Hips stay fairly level."],
+      "defaultSeconds": 20
+    },
+    {
+      "id": "incline-push-up",
+      "name": "Incline push-ups",
+      "cues": ["Hands on a sturdy chair or step.", "Body in one line.", "Knee push-ups are fine instead."],
+      "defaultReps": 10
+    },
+    {
+      "id": "dumbbell-floor-press",
+      "name": "Dumbbell floor press",
+      "cues": ["Lie on the floor, knees bent.", "Elbows come down to the floor.", "Press up without locking hard."],
+      "defaultReps": 10
+    },
+    {
+      "id": "dumbbell-overhead-press",
+      "name": "Dumbbell overhead press",
+      "cues": ["Weights at your shoulders.", "Press up, just in front of you.", "Don't lean back."],
+      "defaultReps": 10
+    },
+    {
+      "id": "lateral-raise",
+      "name": "Lateral raise",
+      "cues": ["Soft elbows.", "Lift to shoulder height.", "Lead with your elbows."],
+      "defaultReps": 12
+    },
+    {
+      "id": "rear-delt-fly",
+      "name": "Rear delt fly",
+      "cues": ["Hinge forward, back flat.", "Open your arms out wide.", "Squeeze between your shoulder blades."],
+      "defaultReps": 12
+    },
+    {
+      "id": "dumbbell-floor-fly",
+      "name": "Dumbbell floor fly",
+      "cues": ["Lie down, a slight bend in the elbows.", "Open your arms to the floor.", "Keep the weights under control."],
+      "defaultReps": 10
+    },
+    {
+      "id": "pike-push-up",
+      "name": "Pike push-ups",
+      "cues": ["Hips high.", "Bend your elbows and lower your head.", "Press back up."],
+      "defaultReps": 8
     }
   ],
   "programmes": [
@@ -131,43 +191,32 @@
         {
           "id": "beginner",
           "name": "Beginner",
-          "restSeconds": 20,
+          "restSeconds": 45,
+          "schedule": "2–3 days a week, not back to back.",
+          "rounds": 1,
           "days": [
             {
               "day": 1,
               "moves": [
-                { "exerciseId": "knee-push-up" },
-                { "exerciseId": "arm-circle", "seconds": 20 },
-                { "exerciseId": "plank-shoulder-tap" },
-                { "exerciseId": "knee-push-up", "reps": 8 }
+                { "exerciseId": "knee-push-up", "sets": 2, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "tricep-dip", "sets": 2, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "plank-shoulder-tap", "seconds": 20 }
               ]
             },
             {
               "day": 2,
               "moves": [
-                { "exerciseId": "knee-push-up", "reps": 12 },
-                { "exerciseId": "tricep-dip", "reps": 6 },
-                { "exerciseId": "arm-circle" },
-                { "exerciseId": "plank-shoulder-tap" }
+                { "exerciseId": "knee-push-up", "sets": 2, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "plank-shoulder-tap", "seconds": 20 },
+                { "exerciseId": "tricep-dip", "sets": 2, "reps": 8, "repsMax": 12 }
               ]
             },
             {
               "day": 3,
               "moves": [
-                { "exerciseId": "knee-push-up", "reps": 10 },
-                { "exerciseId": "tricep-dip" },
-                { "exerciseId": "arm-circle", "seconds": 30 },
-                { "exerciseId": "plank-shoulder-tap" },
-                { "exerciseId": "knee-push-up", "reps": 8 }
-              ]
-            },
-            {
-              "day": 4,
-              "moves": [
-                { "exerciseId": "knee-push-up", "reps": 12 },
-                { "exerciseId": "tricep-dip", "reps": 8 },
-                { "exerciseId": "plank-shoulder-tap", "seconds": 30 },
-                { "exerciseId": "arm-circle" }
+                { "exerciseId": "knee-push-up", "sets": 2, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "tricep-dip", "sets": 2, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "plank-shoulder-tap", "seconds": 30 }
               ]
             }
           ]
@@ -175,33 +224,31 @@
         {
           "id": "intermediate",
           "name": "Intermediate",
-          "restSeconds": 15,
+          "restSeconds": 45,
+          "schedule": "2–3 days a week, not back to back.",
+          "rounds": 1,
           "days": [
             {
               "day": 1,
               "moves": [
-                { "exerciseId": "push-up" },
-                { "exerciseId": "tricep-dip" },
-                { "exerciseId": "arm-circle" },
-                { "exerciseId": "plank-shoulder-tap" }
+                { "exerciseId": "push-up", "sets": 2, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "tricep-dip", "sets": 2, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "plank-shoulder-tap", "seconds": 20 }
               ]
             },
             {
               "day": 2,
               "moves": [
-                { "exerciseId": "push-up", "reps": 10 },
-                { "exerciseId": "diamond-push-up" },
-                { "exerciseId": "tricep-dip", "reps": 10 },
-                { "exerciseId": "plank-shoulder-tap" }
+                { "exerciseId": "push-up", "sets": 2, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "diamond-push-up", "sets": 2, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "tricep-dip", "sets": 2, "reps": 8, "repsMax": 12 }
               ]
             },
             {
               "day": 3,
               "moves": [
-                { "exerciseId": "push-up" },
-                { "exerciseId": "diamond-push-up" },
-                { "exerciseId": "arm-circle", "seconds": 30 },
-                { "exerciseId": "tricep-dip" },
+                { "exerciseId": "push-up", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "diamond-push-up", "sets": 2, "reps": 8, "repsMax": 12 },
                 { "exerciseId": "plank-shoulder-tap", "seconds": 30 }
               ]
             }
@@ -210,34 +257,34 @@
         {
           "id": "advanced",
           "name": "Advanced",
-          "restSeconds": 10,
+          "restSeconds": 30,
+          "schedule": "2–3 days a week, not back to back.",
+          "rounds": 1,
           "days": [
             {
               "day": 1,
               "moves": [
-                { "exerciseId": "push-up", "reps": 12 },
-                { "exerciseId": "diamond-push-up", "reps": 8 },
-                { "exerciseId": "tricep-dip", "reps": 12 },
+                { "exerciseId": "push-up", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "diamond-push-up", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "tricep-dip", "sets": 3, "reps": 8, "repsMax": 12 },
                 { "exerciseId": "plank-shoulder-tap", "seconds": 30 }
               ]
             },
             {
               "day": 2,
               "moves": [
-                { "exerciseId": "diamond-push-up", "reps": 10 },
-                { "exerciseId": "push-up", "reps": 12 },
-                { "exerciseId": "tricep-dip", "reps": 12 },
-                { "exerciseId": "arm-circle", "seconds": 30 },
-                { "exerciseId": "plank-shoulder-tap", "seconds": 30 }
+                { "exerciseId": "diamond-push-up", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "push-up", "sets": 3, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "tricep-dip", "sets": 3, "reps": 8, "repsMax": 12 }
               ]
             },
             {
               "day": 3,
               "moves": [
-                { "exerciseId": "push-up", "reps": 15 },
-                { "exerciseId": "diamond-push-up", "reps": 10 },
-                { "exerciseId": "tricep-dip", "reps": 15 },
-                { "exerciseId": "plank-shoulder-tap", "seconds": 40 }
+                { "exerciseId": "push-up", "sets": 3, "reps": 10, "repsMax": 15 },
+                { "exerciseId": "diamond-push-up", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "tricep-dip", "sets": 3, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "plank-shoulder-tap", "seconds": 30 }
               ]
             }
           ]
@@ -253,31 +300,32 @@
         {
           "id": "beginner",
           "name": "Beginner",
-          "restSeconds": 20,
+          "restSeconds": 45,
+          "schedule": "2–3 days a week, not back to back.",
+          "rounds": 1,
           "days": [
             {
               "day": 1,
               "moves": [
-                { "exerciseId": "squat" },
-                { "exerciseId": "glute-bridge" },
-                { "exerciseId": "calf-raise" }
+                { "exerciseId": "squat", "sets": 2, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "glute-bridge", "sets": 2, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "calf-raise", "sets": 2, "reps": 8, "repsMax": 12 }
               ]
             },
             {
               "day": 2,
               "moves": [
-                { "exerciseId": "squat", "reps": 12 },
-                { "exerciseId": "reverse-lunge" },
-                { "exerciseId": "wall-sit" }
+                { "exerciseId": "squat", "sets": 2, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "reverse-lunge", "sets": 2, "reps": 8, "repsMax": 12, "perSide": true },
+                { "exerciseId": "wall-sit", "seconds": 20 }
               ]
             },
             {
               "day": 3,
               "moves": [
-                { "exerciseId": "squat" },
-                { "exerciseId": "glute-bridge", "reps": 12 },
-                { "exerciseId": "reverse-lunge" },
-                { "exerciseId": "calf-raise", "seconds": 20 }
+                { "exerciseId": "squat", "sets": 2, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "glute-bridge", "sets": 2, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "reverse-lunge", "sets": 2, "reps": 8, "repsMax": 12, "perSide": true }
               ]
             }
           ]
@@ -287,39 +335,236 @@
     {
       "id": "home-gym-hiit",
       "name": "Home-gym HIIT",
-      "blurb": "Short timed sets at home.",
+      "blurb": "20 s on, 40 s rest.",
       "sessionType": "hiit",
       "levels": [
         {
           "id": "beginner",
           "name": "Beginner",
-          "restSeconds": 15,
+          "restSeconds": 40,
+          "schedule": "8 rounds of 20 s on, 40 s rest.",
+          "note": "Stop at 6 if that is enough today.",
+          "rounds": 1,
+          "days": [
+            {
+              "day": 1,
+              "cycleIntervals": 8,
+              "moves": [
+                { "exerciseId": "high-knees", "seconds": 20 },
+                { "exerciseId": "squat", "seconds": 20 },
+                { "exerciseId": "mountain-climber", "seconds": 20 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "build-arm-muscle",
+      "name": "Build arm muscle",
+      "blurb": "Curls, push-ups and dips.",
+      "sessionType": "strength",
+      "levels": [
+        {
+          "id": "beginner",
+          "name": "Beginner",
+          "restSeconds": 60,
+          "schedule": "Twice a week, not back to back.",
+          "rounds": 1,
           "days": [
             {
               "day": 1,
               "moves": [
-                { "exerciseId": "high-knees" },
-                { "exerciseId": "squat", "seconds": 20 },
-                { "exerciseId": "knee-push-up", "reps": 8 },
-                { "exerciseId": "arm-circle" }
+                { "exerciseId": "bicep-curl", "sets": 2, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "hammer-curl", "sets": 2, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "knee-push-up", "sets": 2, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "tricep-dip", "sets": 2, "reps": 8, "repsMax": 10 },
+                { "exerciseId": "overhead-triceps-extension", "sets": 2, "reps": 10, "repsMax": 12 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "id": "intermediate",
+          "name": "Intermediate",
+          "restSeconds": 90,
+          "restLabel": "60–90 s",
+          "schedule": "2–3 days a week, not back to back.",
+          "rounds": 1,
+          "days": [
             {
-              "day": 2,
+              "day": 1,
               "moves": [
-                { "exerciseId": "squat", "seconds": 20 },
-                { "exerciseId": "glute-bridge", "seconds": 20 },
-                { "exerciseId": "plank-shoulder-tap" },
-                { "exerciseId": "high-knees" }
+                { "exerciseId": "bicep-curl", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "hammer-curl", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "push-up", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "tricep-dip", "sets": 3, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "overhead-triceps-extension", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "diamond-push-up", "sets": 2, "reps": 6, "repsMax": 10 }
               ]
-            },
+            }
+          ]
+        },
+        {
+          "id": "advanced",
+          "name": "Advanced",
+          "restSeconds": 120,
+          "restLabel": "90–120 s",
+          "schedule": "2–3 days a week, not back to back.",
+          "rounds": 1,
+          "days": [
             {
-              "day": 3,
+              "day": 1,
               "moves": [
-                { "exerciseId": "knee-push-up", "reps": 10 },
-                { "exerciseId": "high-knees" },
-                { "exerciseId": "wall-sit" },
-                { "exerciseId": "arm-circle" }
+                { "exerciseId": "bicep-curl", "sets": 4, "reps": 6, "repsMax": 12 },
+                { "exerciseId": "hammer-curl", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "diamond-push-up", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "tricep-dip", "sets": 3, "reps": 10, "repsMax": 15 },
+                { "exerciseId": "overhead-triceps-extension", "sets": 4, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "push-up", "sets": 3, "reps": 10, "repsMax": 15 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "core",
+      "name": "Core",
+      "blurb": "McGill-style core work.",
+      "sessionType": "strength",
+      "levels": [
+        {
+          "id": "beginner",
+          "name": "Beginner",
+          "restSeconds": 30,
+          "schedule": "Not on back-to-back days.",
+          "rounds": 2,
+          "days": [
+            {
+              "day": 1,
+              "moves": [
+                { "exerciseId": "mcgill-curl-up", "reps": 6, "holdSeconds": 8 },
+                { "exerciseId": "bird-dog", "reps": 6, "holdSeconds": 5, "note": "Alternating." },
+                { "exerciseId": "dead-bug", "reps": 8, "note": "Alternating." },
+                { "exerciseId": "plank", "seconds": 20 },
+                { "exerciseId": "glute-bridge", "reps": 10 }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "intermediate",
+          "name": "Intermediate",
+          "restSeconds": 45,
+          "restLabel": "30–45 s",
+          "schedule": "Not on back-to-back days.",
+          "note": "Add a third round when two feel steady.",
+          "rounds": 2,
+          "days": [
+            {
+              "day": 1,
+              "moves": [
+                { "exerciseId": "mcgill-curl-up", "reps": [6, 4, 2] },
+                { "exerciseId": "side-plank", "seconds": 20, "perSide": true },
+                { "exerciseId": "bird-dog", "reps": 6, "holdSeconds": 8, "perSide": true },
+                { "exerciseId": "dead-bug", "reps": 10 },
+                { "exerciseId": "reverse-crunch", "reps": 10 },
+                { "exerciseId": "plank", "seconds": 30 },
+                { "exerciseId": "glute-bridge", "reps": 12 }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "advanced",
+          "name": "Advanced",
+          "restSeconds": 45,
+          "restLabel": "30–45 s",
+          "schedule": "Not on back-to-back days.",
+          "rounds": 3,
+          "days": [
+            {
+              "day": 1,
+              "moves": [
+                { "exerciseId": "mcgill-curl-up", "reps": [6, 4, 2] },
+                { "exerciseId": "side-plank", "seconds": 30, "perSide": true },
+                { "exerciseId": "bird-dog", "reps": 10, "holdSeconds": 10, "perSide": true },
+                { "exerciseId": "dead-bug", "reps": 12, "note": "Slow." },
+                { "exerciseId": "reverse-crunch", "reps": 12, "repsMax": 15 },
+                { "exerciseId": "plank", "seconds": 45 },
+                { "exerciseId": "hollow-hold", "seconds": 20 },
+                { "exerciseId": "mountain-climber", "seconds": 30 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chest-shoulders",
+      "name": "Chest and shoulders",
+      "blurb": "Pressing and raises.",
+      "sessionType": "strength",
+      "levels": [
+        {
+          "id": "beginner",
+          "name": "Beginner",
+          "restSeconds": 60,
+          "schedule": "Twice a week, not back to back.",
+          "rounds": 1,
+          "days": [
+            {
+              "day": 1,
+              "moves": [
+                { "exerciseId": "incline-push-up", "sets": 2, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "dumbbell-floor-press", "sets": 2, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "dumbbell-overhead-press", "sets": 2, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "lateral-raise", "sets": 2, "reps": 12, "repsMax": 15 },
+                { "exerciseId": "rear-delt-fly", "sets": 2, "reps": 12, "repsMax": 15 }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "intermediate",
+          "name": "Intermediate",
+          "restSeconds": 90,
+          "restLabel": "60–90 s",
+          "schedule": "2–3 days a week, not back to back.",
+          "rounds": 1,
+          "days": [
+            {
+              "day": 1,
+              "moves": [
+                { "exerciseId": "push-up", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "dumbbell-floor-press", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "dumbbell-floor-fly", "sets": 2, "reps": 10, "repsMax": 15 },
+                { "exerciseId": "dumbbell-overhead-press", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "lateral-raise", "sets": 3, "reps": 12, "repsMax": 15 },
+                { "exerciseId": "rear-delt-fly", "sets": 3, "reps": 12, "repsMax": 15 }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "advanced",
+          "name": "Advanced",
+          "restSeconds": 120,
+          "restLabel": "60–120 s",
+          "schedule": "2–3 days a week, not back to back.",
+          "rounds": 1,
+          "days": [
+            {
+              "day": 1,
+              "moves": [
+                { "exerciseId": "push-up", "sets": 4, "reps": 10, "repsMax": 15, "note": "3 s lowering." },
+                { "exerciseId": "dumbbell-floor-press", "sets": 4, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "dumbbell-floor-fly", "sets": 3, "reps": 10, "repsMax": 15 },
+                { "exerciseId": "pike-push-up", "sets": 3, "reps": 6, "repsMax": 12 },
+                { "exerciseId": "dumbbell-overhead-press", "sets": 4, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "lateral-raise", "sets": 4, "reps": 12, "repsMax": 20 },
+                { "exerciseId": "rear-delt-fly", "sets": 3, "reps": 12, "repsMax": 20 }
               ]
             }
           ]

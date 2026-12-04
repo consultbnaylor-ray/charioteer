@@ -119,12 +119,17 @@ describe('routine player', () => {
 
   it('uses the image, the wake lock, haptics, and speech on the player', () => {
     const screen = readFileSync('src/features/routines/RoutinePlayer.tsx', 'utf8');
-    expect(screen).toContain("from 'expo-image'");
+    expect(screen).toContain("from 'expo-video'");
+    expect(screen).toContain('clip.loop = true');
+    expect(screen).toContain('clip.muted = true');
+    expect(screen).toContain('nativeControls={false}');
     expect(screen).toContain('expo-keep-awake');
     expect(screen).toContain('expo-haptics');
     expect(screen).toContain('expo-speech');
     expect(screen).toContain('Skip rest');
     expect(screen).toContain('More info');
     expect(screen).toContain('Form loop not on this build.');
+    expect(screen).toContain('WARM_UP_TITLE');
+    expect(screen).toContain('COOL_DOWN_TITLE');
   });
 });

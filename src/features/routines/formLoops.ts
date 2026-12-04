@@ -1,21 +1,37 @@
-import { ROUTINE_CATALOGUE } from './catalogue';
-
 /**
- * Licensed transparent looping WebP files, keyed by exercise id.
- * Drop the file at assets/routines/<exercise id>.webp and add a static require:
- *   'knee-push-up': require('../../../assets/routines/knee-push-up.webp'),
- * Metro only bundles a require it can see, so the line has to be written out.
- * RepDB-style loops are the expected pack. Nothing is bundled until that licence is in place.
+ * Small silent MP4 loops, 480×480, keyed by exercise id.
+ * These are the .small.mp4 encodes. Arm circles and the dumbbell floor fly
+ * are left out on purpose: those clips are weak, so the stick figure stays.
+ * Metro only bundles a require it can see.
  */
-const FORM_LOOPS: Record<string, number> = {};
+const FORM_LOOPS: Record<string, number> = {
+  'bicep-curl': require('../../../assets/routines/bicep-curl.small.mp4'),
+  'bird-dog': require('../../../assets/routines/bird-dog.small.mp4'),
+  'dead-bug': require('../../../assets/routines/dead-bug.small.mp4'),
+  'diamond-push-up': require('../../../assets/routines/diamond-push-up.small.mp4'),
+  'dumbbell-floor-press': require('../../../assets/routines/dumbbell-floor-press.small.mp4'),
+  'dumbbell-overhead-press': require('../../../assets/routines/dumbbell-overhead-press.small.mp4'),
+  'glute-bridge': require('../../../assets/routines/glute-bridge.small.mp4'),
+  'hammer-curl': require('../../../assets/routines/hammer-curl.small.mp4'),
+  'hollow-hold': require('../../../assets/routines/hollow-hold.small.mp4'),
+  'incline-push-up': require('../../../assets/routines/incline-push-up.small.mp4'),
+  'knee-push-up': require('../../../assets/routines/knee-push-up.small.mp4'),
+  'lateral-raise': require('../../../assets/routines/lateral-raise.small.mp4'),
+  'mcgill-curl-up': require('../../../assets/routines/mcgill-curl-up.small.mp4'),
+  'mountain-climber': require('../../../assets/routines/mountain-climber.small.mp4'),
+  'overhead-triceps-extension': require('../../../assets/routines/overhead-triceps-extension.small.mp4'),
+  'pike-push-up': require('../../../assets/routines/pike-push-up.small.mp4'),
+  'plank': require('../../../assets/routines/plank.small.mp4'),
+  'plank-shoulder-tap': require('../../../assets/routines/plank-shoulder-tap.small.mp4'),
+  'push-up': require('../../../assets/routines/push-up.small.mp4'),
+  'rear-delt-fly': require('../../../assets/routines/rear-delt-fly.small.mp4'),
+  'reverse-crunch': require('../../../assets/routines/reverse-crunch.small.mp4'),
+  'side-plank': require('../../../assets/routines/side-plank.small.mp4'),
+  'tricep-dip': require('../../../assets/routines/tricep-dip.small.mp4'),
+};
 
 export function formLoopSource(animationKey: string): number | null {
   return FORM_LOOPS[animationKey] ?? null;
 }
 
-/** Where a later licensed file for this exercise belongs. */
-export function formLoopPath(animationKey: string): string {
-  return `assets/routines/${animationKey}.webp`;
-}
-
-export const FORM_LOOP_FILES: readonly string[] = ROUTINE_CATALOGUE.exercises.map((exercise) => formLoopPath(exercise.animationKey));
+export const FORM_LOOP_IDS: readonly string[] = Object.keys(FORM_LOOPS);

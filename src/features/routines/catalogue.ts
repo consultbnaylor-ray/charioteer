@@ -14,7 +14,7 @@ export type RoutineExercise = {
   id: string;
   name: string;
   cues: readonly string[];
-  /** Key for a transparent looping WebP. The exercise id when the catalogue omits one. */
+  /** Clip key. The exercise id when the catalogue omits one. */
   animationKey: string;
   defaultReps: number | null;
   defaultSeconds: number | null;
@@ -22,19 +22,32 @@ export type RoutineExercise = {
 
 export type RoutineMove = {
   exerciseId: string;
+  sets: number;
   reps: number | null;
+  repsMax: number | null;
+  /** Set-by-set reps, such as 6, 4, 2. */
+  repsEach: readonly number[] | null;
   seconds: number | null;
+  holdSeconds: number | null;
+  perSide: boolean;
+  note: string | null;
 };
 
 export type RoutineDay = {
   day: number;
   moves: readonly RoutineMove[];
+  /** When set, the player cycles these moves this many times. */
+  cycleIntervals: number | null;
 };
 
 export type RoutineLevel = {
   id: RoutineLevelId;
   name: string;
   restSeconds: number;
+  restLabel: string;
+  schedule: string;
+  note: string | null;
+  rounds: number;
   days: readonly RoutineDay[];
 };
 
@@ -53,20 +66,34 @@ export type RoutineCatalogue = {
   programmes: readonly RoutineProgramme[];
 };
 
+export type ListedMove = RoutineMove & {
+  name: string;
+  cues: readonly string[];
+  animationKey: string;
+};
+
 export type PlayableMove = {
   exerciseId: string;
   name: string;
   cues: readonly string[];
   animationKey: string;
+  setIndex: number;
+  setCount: number;
+  roundIndex: number;
+  roundCount: number;
   reps: number | null;
+  repsMax: number | null;
   seconds: number | null;
+  holdSeconds: number | null;
+  perSide: boolean;
+  note: string | null;
 };
 
 export type RoutineSession = {
   programme: RoutineProgramme;
   level: RoutineLevel;
   day: RoutineDay;
-  moves: readonly PlayableMove[];
+  moves: readonly ListedMove[];
 };
 
 export type CatalogueParse = { ok: true; catalogue: RoutineCatalogue } | { ok: false; errors: string[] };
@@ -93,6 +120,121 @@ function asText(value: unknown, max: number): string | null {
   const text = value.trim();
   if (!text || text.length > max) return null;
   return text;
+}
+
+function owns(record: Record<string, unknown>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(record, key);
+}
+
+function parseMove(move: Record<string, unknown>, exercise: RoutineExercise, where: string, errors: string[]): RoutineMove | null {
+  const hasSeconds = owns(move, 'seconds');
+  const repsValue = move.reps;
+  const repsIsList = Array.isArray(repsValue);
+  const hasReps = owns(move, 'reps') && !repsIsList;
+  if (repsIsList && hasSeconds) {
+    errors.push(`${where}.dose`);
+    return null;
+  }
+  if (hasReps && hasSeconds) {
+    errors.push(`${where}.dose`);
+    return null;
+  }
+
+  let repsEach: number[] | null = null;
+  let reps: number | null = null;
+  let repsMax: number | null = null;
+  let seconds: number | null = null;
+
+  if (repsIsList) {
+    const list = repsValue.flatMap((item) => {
+      const count = asCount(item, 100);
+      return count == null ? [] : [count];
+    });
+    if (list.length < 2 || list.length > 6 || list.length !== repsValue.length) {
+      errors.push(`${where}.dose`);
+      return null;
+    }
+    repsEach = list;
+    reps = list[0] ?? null;
+  } else if (hasReps) {
+    reps = asCount(repsValue, 100);
+    if (reps == null) {
+      errors.push(`${where}.dose`);
+      return null;
+    }
+    if (owns(move, 'repsMax')) {
+      repsMax = asCount(move.repsMax, 100);
+      if (repsMax == null || repsMax <= reps) {
+        errors.push(`${where}.dose`);
+        return null;
+      }
+    }
+  } else if (hasSeconds) {
+    seconds = asCount(move.seconds, 300);
+    if (seconds == null) {
+      errors.push(`${where}.dose`);
+      return null;
+    }
+  } else if (exercise.defaultReps != null) {
+    reps = exercise.defaultReps;
+  } else {
+    seconds = exercise.defaultSeconds;
+  }
+
+  if (reps == null && seconds == null) {
+    errors.push(`${where}.dose`);
+    return null;
+  }
+
+  let sets = 1;
+  if (repsEach) {
+    sets = repsEach.length;
+  } else if (owns(move, 'sets')) {
+    const parsed = asCount(move.sets, 6);
+    if (parsed == null) {
+      errors.push(`${where}.sets`);
+      return null;
+    }
+    sets = parsed;
+  }
+
+  let holdSeconds: number | null = null;
+  if (owns(move, 'holdSeconds')) {
+    if (seconds != null) {
+      errors.push(`${where}.holdSeconds`);
+      return null;
+    }
+    holdSeconds = asCount(move.holdSeconds, 30);
+    if (holdSeconds == null) {
+      errors.push(`${where}.holdSeconds`);
+      return null;
+    }
+  }
+
+  if (owns(move, 'perSide') && typeof move.perSide !== 'boolean') {
+    errors.push(`${where}.perSide`);
+    return null;
+  }
+  let note: string | null = null;
+  if (owns(move, 'note')) {
+    note = asText(move.note, 40);
+    if (!note) {
+      errors.push(`${where}.note`);
+      return null;
+    }
+  }
+
+  return {
+    exerciseId: exercise.id,
+    sets,
+    reps,
+    repsMax,
+    repsEach,
+    seconds,
+    holdSeconds,
+    perSide: move.perSide === true,
+    note,
+  };
 }
 
 export function parseRoutineCatalogue(input: unknown): CatalogueParse {
@@ -126,15 +268,15 @@ export function parseRoutineCatalogue(input: unknown): CatalogueParse {
       return text ? [text] : [];
     }) ?? [];
     if (!cues || cueText.length < 1 || cueText.length > 4 || cueText.length !== cues.length) errors.push(`${where}.cues`);
-    const hasReps = Object.prototype.hasOwnProperty.call(record, 'defaultReps');
-    const hasSeconds = Object.prototype.hasOwnProperty.call(record, 'defaultSeconds');
+    const hasReps = owns(record, 'defaultReps');
+    const hasSeconds = owns(record, 'defaultSeconds');
     const defaultReps = hasReps ? asCount(record.defaultReps, 100) : null;
     const defaultSeconds = hasSeconds ? asCount(record.defaultSeconds, 300) : null;
     if (hasReps === hasSeconds || (hasReps && defaultReps == null) || (hasSeconds && defaultSeconds == null)) {
       errors.push(`${where}.default`);
     }
     let animationKey = id;
-    if (Object.prototype.hasOwnProperty.call(record, 'animation')) {
+    if (owns(record, 'animation')) {
       animationKey = asId(record.animation);
       if (!animationKey) errors.push(`${where}.animation`);
     }
@@ -189,10 +331,18 @@ export function parseRoutineCatalogue(input: unknown): CatalogueParse {
       if (levelId && seenLevel.has(levelId)) errors.push(`${levelWhere}.id duplicate`);
       if (levelId) seenLevel.add(levelId);
       if (levelId && level.name !== ROUTINE_LEVEL_NAME[levelId]) errors.push(`${levelWhere}.name`);
-      const restSeconds = typeof level.restSeconds === 'number' && Number.isInteger(level.restSeconds) && level.restSeconds >= 0 && level.restSeconds <= 90
+      const restSeconds = typeof level.restSeconds === 'number' && Number.isInteger(level.restSeconds) && level.restSeconds >= 0 && level.restSeconds <= 180
         ? level.restSeconds
         : null;
       if (restSeconds == null) errors.push(`${levelWhere}.restSeconds`);
+      const restLabel = owns(level, 'restLabel') ? asText(level.restLabel, 20) : (restSeconds == null ? null : `${restSeconds} s`);
+      if (owns(level, 'restLabel') && !restLabel) errors.push(`${levelWhere}.restLabel`);
+      const schedule = asText(level.schedule, 80);
+      if (!schedule) errors.push(`${levelWhere}.schedule`);
+      const levelNote = owns(level, 'note') ? asText(level.note, 80) : null;
+      if (owns(level, 'note') && !levelNote) errors.push(`${levelWhere}.note`);
+      const rounds = owns(level, 'rounds') ? asCount(level.rounds, 4) : 1;
+      if (rounds == null) errors.push(`${levelWhere}.rounds`);
       const dayRows = Array.isArray(level.days) ? level.days : null;
       if (!dayRows || dayRows.length < 1) {
         errors.push(`${levelWhere}.days`);
@@ -208,8 +358,11 @@ export function parseRoutineCatalogue(input: unknown): CatalogueParse {
         const dayRecord = dayRow as Record<string, unknown>;
         const dayNumber = asCount(dayRecord.day, 31);
         if (dayNumber !== dayIndex + 1) errors.push(`${dayWhere}.day`);
+        const cycleIntervals = owns(dayRecord, 'cycleIntervals') ? asCount(dayRecord.cycleIntervals, 12) : null;
+        if (owns(dayRecord, 'cycleIntervals') && cycleIntervals == null) errors.push(`${dayWhere}.cycleIntervals`);
         const moveRows = Array.isArray(dayRecord.moves) ? dayRecord.moves : null;
-        if (!moveRows || moveRows.length < 1 || moveRows.length > 8) {
+        const moveMax = cycleIntervals ? 6 : 8;
+        if (!moveRows || moveRows.length < 1 || moveRows.length > moveMax) {
           errors.push(`${dayWhere}.moves`);
           return;
         }
@@ -223,26 +376,28 @@ export function parseRoutineCatalogue(input: unknown): CatalogueParse {
           const move = moveRow as Record<string, unknown>;
           const exerciseId = asId(move.exerciseId);
           const exercise = exerciseId ? byId.get(exerciseId) : undefined;
-          if (!exerciseId || !exercise) errors.push(`${moveWhere}.exerciseId`);
-          const hasReps = Object.prototype.hasOwnProperty.call(move, 'reps');
-          const hasSeconds = Object.prototype.hasOwnProperty.call(move, 'seconds');
-          if (hasReps && hasSeconds) errors.push(`${moveWhere}.dose`);
-          const reps = hasReps ? asCount(move.reps, 100) : null;
-          const seconds = hasSeconds ? asCount(move.seconds, 300) : null;
-          if ((hasReps && reps == null) || (hasSeconds && seconds == null)) errors.push(`${moveWhere}.dose`);
-          if (!exercise) return;
-          const resolvedReps = hasReps ? reps : hasSeconds ? null : exercise.defaultReps;
-          const resolvedSeconds = hasSeconds ? seconds : hasReps ? null : exercise.defaultSeconds;
-          if ((resolvedReps == null) === (resolvedSeconds == null)) {
-            errors.push(`${moveWhere}.dose`);
+          if (!exerciseId || !exercise) {
+            errors.push(`${moveWhere}.exerciseId`);
             return;
           }
-          moves.push({ exerciseId: exercise.id, reps: resolvedReps, seconds: resolvedSeconds });
+          const parsed = parseMove(move, exercise, moveWhere, errors);
+          if (parsed) moves.push(parsed);
         });
-        if (dayNumber != null && moves.length === moveRows.length) days.push({ day: dayNumber, moves });
+        if (dayNumber != null && moves.length === moveRows.length && (cycleIntervals != null || !owns(dayRecord, 'cycleIntervals'))) {
+          days.push({ day: dayNumber, moves, cycleIntervals });
+        }
       });
-      if (levelId && restSeconds != null && days.length === dayRows.length) {
-        levels.push({ id: levelId, name: ROUTINE_LEVEL_NAME[levelId], restSeconds, days });
+      if (levelId && restSeconds != null && restLabel && schedule && rounds != null && days.length === dayRows.length) {
+        levels.push({
+          id: levelId,
+          name: ROUTINE_LEVEL_NAME[levelId],
+          restSeconds,
+          restLabel,
+          schedule,
+          note: levelNote,
+          rounds,
+          days,
+        });
       }
     });
     if (id && name && blurb && sessionType && levels.length === levelRows.length) {
@@ -257,22 +412,48 @@ export function parseRoutineCatalogue(input: unknown): CatalogueParse {
 const parsed = parseRoutineCatalogue(raw);
 if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
 
-/** Bundled programmes, in catalogue order: Arms, Legs, then Home-gym HIIT. */
+/** Bundled programmes: Arms, Legs, Home-gym HIIT, then Build arm muscle, Core, Chest and shoulders. */
 export const ROUTINE_CATALOGUE: RoutineCatalogue = parsed.catalogue;
 
-export function doseText(move: { reps: number | null; seconds: number | null }): string {
-  if (move.reps != null) return `x${move.reps}`;
-  if (move.seconds != null) return `${move.seconds} s`;
+export function doseText(move: Pick<RoutineMove, 'sets' | 'reps' | 'repsMax' | 'repsEach' | 'seconds' | 'holdSeconds' | 'perSide'>): string {
+  if (move.repsEach && move.repsEach.length > 0) {
+    const pyramid = move.repsEach.join('-');
+    return move.holdSeconds ? `${pyramid} · hold ${move.holdSeconds} s` : pyramid;
+  }
+  if (move.seconds != null) {
+    return move.perSide ? `${move.seconds} s each side` : `${move.seconds} s`;
+  }
+  if (move.reps == null) return '';
+  const body = move.repsMax ? `${move.reps}–${move.repsMax}` : (move.sets > 1 ? String(move.reps) : `x${move.reps}`);
+  const withSets = move.sets > 1 ? `${move.sets} × ${body}` : body;
+  const side = move.perSide ? ' each side' : '';
+  const hold = move.holdSeconds ? ` · hold ${move.holdSeconds} s` : '';
+  return `${withSets}${side}${hold}`;
+}
+
+/** The big figure for the set on screen. */
+export function stepDose(step: Pick<PlayableMove, 'reps' | 'repsMax' | 'seconds' | 'perSide'>): string {
+  if (step.seconds != null) return `${step.seconds} s`;
+  if (step.reps != null && step.repsMax) return `${step.reps}–${step.repsMax}`;
+  if (step.reps != null) return `x${step.reps}`;
   return '';
 }
 
-export function spokenCue(name: string, move: { reps: number | null; seconds: number | null }): string {
-  if (move.reps != null) return `${name}. ${move.reps} reps.`;
-  if (move.seconds != null) return `${name}. ${move.seconds} seconds.`;
-  return `${name}.`;
+export function spokenCue(step: Pick<PlayableMove, 'name' | 'reps' | 'repsMax' | 'seconds' | 'holdSeconds' | 'perSide' | 'setIndex' | 'setCount'>): string {
+  const set = step.setCount > 1 ? ` Set ${step.setIndex + 1} of ${step.setCount}.` : '';
+  if (step.seconds != null) {
+    const side = step.perSide ? ' each side' : '';
+    return `${step.name}.${set} ${step.seconds} seconds${side}.`;
+  }
+  if (step.reps != null && step.repsMax) return `${step.name}.${set} ${step.reps} to ${step.repsMax} reps.`;
+  if (step.reps != null) {
+    const hold = step.holdSeconds ? ` Hold ${step.holdSeconds} seconds.` : '';
+    return `${step.name}.${set} ${step.reps} reps.${hold}`;
+  }
+  return `${step.name}.`;
 }
 
-export function moveLine(name: string, move: { reps: number | null; seconds: number | null }): string {
+export function moveLine(name: string, move: RoutineMove): string {
   const dose = doseText(move);
   return dose ? `${name} ${dose}` : name;
 }
@@ -280,6 +461,46 @@ export function moveLine(name: string, move: { reps: number | null; seconds: num
 export function daySummary(lines: readonly string[]): string {
   const shown = lines.slice(0, 3).join(' · ');
   return lines.length > 3 ? `${shown} · +${lines.length - 3}` : shown;
+}
+
+function asListed(move: RoutineMove, exercise: RoutineExercise): ListedMove {
+  return {
+    ...move,
+    name: exercise.name,
+    cues: exercise.cues,
+    animationKey: exercise.animationKey,
+  };
+}
+
+function stepsForMove(move: ListedMove, roundIndex: number, roundCount: number): PlayableMove[] {
+  const count = move.repsEach?.length ?? move.sets;
+  const repsFor = (setIndex: number) => (move.repsEach ? move.repsEach[setIndex] ?? null : move.reps);
+  return Array.from({ length: count }, (_, setIndex) => ({
+    exerciseId: move.exerciseId,
+    name: move.name,
+    cues: move.cues,
+    animationKey: move.animationKey,
+    setIndex,
+    setCount: count,
+    roundIndex,
+    roundCount,
+    reps: move.seconds != null ? null : repsFor(setIndex),
+    repsMax: move.repsEach ? null : move.repsMax,
+    seconds: move.seconds,
+    holdSeconds: move.holdSeconds,
+    perSide: move.perSide,
+    note: move.note,
+  }));
+}
+
+/** One player step per set, repeated for each round. A HIIT day cycles its moves. */
+export function playableSteps(session: Pick<RoutineSession, 'level' | 'day' | 'moves'>): PlayableMove[] {
+  const cycle = session.day.cycleIntervals;
+  const sequence = cycle
+    ? Array.from({ length: cycle }, (_, index) => session.moves[index % session.moves.length]).filter((move): move is ListedMove => Boolean(move))
+    : [...session.moves];
+  const rounds = session.level.rounds;
+  return Array.from({ length: rounds }, (_, roundIndex) => sequence.flatMap((move) => stepsForMove(move, roundIndex, rounds))).flat();
 }
 
 export function findRoutineSession(
@@ -293,18 +514,11 @@ export function findRoutineSession(
   const level = programme.levels.find((item) => item.id === levelId);
   const day = level?.days.find((item) => item.day === dayNumber);
   if (!level || !day) return null;
-  const moves: PlayableMove[] = [];
+  const moves: ListedMove[] = [];
   for (const move of day.moves) {
     const exercise = catalogue.exercises.find((item) => item.id === move.exerciseId);
-    if (!exercise || (move.reps == null) === (move.seconds == null)) return null;
-    moves.push({
-      exerciseId: exercise.id,
-      name: exercise.name,
-      cues: exercise.cues,
-      animationKey: exercise.animationKey,
-      reps: move.reps,
-      seconds: move.seconds,
-    });
+    if (!exercise) return null;
+    moves.push(asListed(move, exercise));
   }
   return { programme, level, day, moves };
 }

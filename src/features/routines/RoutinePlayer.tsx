@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Image } from 'expo-image';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, Switch, Text, View } from 'react-native';
@@ -10,13 +10,26 @@ import { useRepository, useSnapshot } from '@/data';
 import { randomId } from '@/domain/id';
 import {
   ROUTINE_CATALOGUE,
-  doseText,
   findRoutineSession,
+  playableSteps,
   spokenCue,
+  stepDose,
+  type PlayableMove,
   type RoutineSession,
 } from '@/features/routines/catalogue';
+import {
+  COOL_DOWN_HINT,
+  COOL_DOWN_MINUTES,
+  COOL_DOWN_MOVES,
+  COOL_DOWN_TITLE,
+  WARM_UP_HINT,
+  WARM_UP_MINUTES,
+  WARM_UP_MOVES,
+  WARM_UP_TITLE,
+} from '@/features/routines/copy';
 import { FormFigure } from '@/features/routines/FormFigure';
 import { formLoopSource } from '@/features/routines/formLoops';
+import { ProgrammeMore } from '@/features/routines/RoutineBrowse';
 import {
   LOCAL_LOG_STORAGE_KEY,
   NOTHING_SAVED_LINE,
@@ -137,6 +150,30 @@ function CueSheet({ name, cues, onClose }: { name: string; cues: readonly string
   );
 }
 
+function LoopingClip({ source, label }: { source: number; label: string }) {
+  const player = useVideoPlayer(source, (clip) => {
+    clip.loop = true;
+    clip.muted = true;
+    clip.audioMixingMode = 'mixWithOthers';
+    clip.showNowPlayingNotification = false;
+    clip.play();
+  });
+  // On the web, play() before the <video> is mounted does nothing. A muted clip can start after mount.
+  useEffect(() => {
+    player.play();
+  }, [player]);
+  return (
+    <VideoView
+      player={player}
+      nativeControls={false}
+      contentFit="contain"
+      playsInline
+      accessibilityLabel={label}
+      style={{ width: '100%', height: '100%' }}
+    />
+  );
+}
+
 function FormLoop({ animationKey, name }: { animationKey: string; name: string }) {
   const theme = useAppTheme();
   const source = formLoopSource(animationKey);
@@ -144,20 +181,49 @@ function FormLoop({ animationKey, name }: { animationKey: string; name: string }
     <View style={{ gap: 8 }}>
       <View style={{ height: 220, borderRadius: radius.md, backgroundColor: theme.colors.sunken, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
         {source != null ? (
-          <Image
-            source={source}
-            style={{ width: '100%', height: '100%' }}
-            contentFit="contain"
-            autoplay
-            recyclingKey={animationKey}
-            accessibilityLabel={`${name} form`}
-          />
+          <LoopingClip key={animationKey} source={source} label={`${name} form`} />
         ) : (
           <FormFigure />
         )}
       </View>
       {source == null ? <T variant="muted">Form loop not on this build.</T> : null}
     </View>
+  );
+}
+
+function SetLine({ move }: { move: PlayableMove }) {
+  const bits = [
+    move.roundCount > 1 ? `Round ${move.roundIndex + 1} of ${move.roundCount}` : null,
+    move.setCount > 1 ? `Set ${move.setIndex + 1} of ${move.setCount}` : null,
+    move.holdSeconds ? `Hold ${move.holdSeconds} s` : null,
+    move.perSide ? 'Each side' : null,
+    move.note,
+  ].filter((line): line is string => Boolean(line));
+  if (!bits.length) return null;
+  return <T>{bits.join(' · ')}</T>;
+}
+
+function PrepList({ title, minutes, hint, moves, action, onAction, programmeId, levelCount }: {
+  title: string;
+  minutes: string;
+  hint: string;
+  moves: readonly { name: string; dose: string }[];
+  action: string;
+  onAction: () => void;
+  programmeId: string;
+  levelCount: number;
+}) {
+  return (
+    <Screen eyebrow="Workouts" title={title} intro={minutes} footer={<Button label={action} onPress={onAction} />}>
+      {moves.map((move) => (
+        <Card key={move.name}>
+          <T variant="title">{move.name}</T>
+          <T variant="display">{move.dose}</T>
+        </Card>
+      ))}
+      <T variant="muted">{hint}</T>
+      <ProgrammeMore programmeId={programmeId} levelCount={levelCount} />
+    </Screen>
   );
 }
 
@@ -168,11 +234,26 @@ export function RoutinePlayer() {
     () => (Number.isInteger(dayNumber) ? findRoutineSession(ROUTINE_CATALOGUE, one(params.programmeId), one(params.levelId), dayNumber) : null),
     [dayNumber, params.day, params.levelId, params.programmeId],
   );
+  const [started, setStarted] = useState(false);
   if (!session) {
     return (
       <Screen eyebrow="Workouts" title="Guided routines" intro="That session is not in the list.">
         <BackToProgrammes />
       </Screen>
+    );
+  }
+  if (!started) {
+    return (
+      <PrepList
+        title={WARM_UP_TITLE}
+        minutes={WARM_UP_MINUTES}
+        hint={WARM_UP_HINT}
+        moves={WARM_UP_MOVES}
+        action="Start session"
+        onAction={() => setStarted(true)}
+        programmeId={session.programme.id}
+        levelCount={session.programme.levels.length}
+      />
     );
   }
   return <PlayerSession session={session} />;
@@ -188,7 +269,8 @@ function PlayerSession({ session }: { session: RoutineSession }) {
   const theme = useAppTheme();
   const repo = useRepository();
   const snap = useSnapshot();
-  const clocks = useMemo<readonly MoveClock[]>(() => session.moves.map((move) => ({ seconds: move.seconds })), [session]);
+  const steps = useMemo(() => playableSteps(session), [session]);
+  const clocks = useMemo<readonly MoveClock[]>(() => steps.map((step) => ({ seconds: step.seconds })), [steps]);
   const [player, setPlayer] = useState<PlayerState>(() => createPlayer(clocks, session.level.restSeconds));
   const playerRef = useRef(player);
   playerRef.current = player;
@@ -200,6 +282,7 @@ function PlayerSession({ session }: { session: RoutineSession }) {
   const [pendingLog, setPendingLog] = useState<GuidedCompletion | null>(null);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [cooled, setCooled] = useState(session.programme.sessionType !== 'hiit');
   const existingRef = useRef(snap.plannedSessions ?? []);
   existingRef.current = snap.plannedSessions ?? [];
 
@@ -249,14 +332,14 @@ function PlayerSession({ session }: { session: RoutineSession }) {
       if (!speechOn) stopTalk();
       return undefined;
     }
-    const move = session.moves[player.index];
+    const move = steps[player.index];
     if (!move) return undefined;
-    talk(spokenCue(move.name, move));
+    talk(spokenCue(move));
     return () => stopTalk();
-  }, [player.index, player.phase, session.moves, speechOn]);
+  }, [player.index, player.phase, speechOn, steps]);
 
   useEffect(() => {
-    if (player.phase !== 'done' || finished) return;
+    if (player.phase !== 'done' || finished || !cooled) return;
     const endedAt = new Date().toISOString();
     const completed = completedCount(player);
     setFinished({
@@ -279,7 +362,7 @@ function PlayerSession({ session }: { session: RoutineSession }) {
       exercisesCompleted: completed,
       exerciseCount: player.done.length,
     });
-  }, [finished, player, session]);
+  }, [cooled, finished, player, session]);
 
   useEffect(() => {
     if (!pendingLog) return undefined;
@@ -311,6 +394,29 @@ function PlayerSession({ session }: { session: RoutineSession }) {
     if (step.event === 'advanced' || step.event === 'finished') buzz();
   }
 
+  if (player.phase === 'done' && !cooled) {
+    return (
+      <PrepList
+        title={COOL_DOWN_TITLE}
+        minutes={COOL_DOWN_MINUTES}
+        hint={COOL_DOWN_HINT}
+        moves={COOL_DOWN_MOVES}
+        action="Finish"
+        onAction={() => setCooled(true)}
+        programmeId={session.programme.id}
+        levelCount={session.programme.levels.length}
+      />
+    );
+  }
+
+  if (player.phase === 'done' && !finished) {
+    return (
+      <Screen eyebrow="Workouts" title="Done" intro="Session finished.">
+        <T variant="muted">Saving this session.</T>
+      </Screen>
+    );
+  }
+
   if (finished) {
     const failed = status?.includes('did not update') ? status : null;
     return (
@@ -331,11 +437,13 @@ function PlayerSession({ session }: { session: RoutineSession }) {
     );
   }
 
-  const move = session.moves[player.index];
-  const upcoming = session.moves[player.index + 1];
+  const move = steps[player.index];
+  const upcoming = steps[player.index + 1];
   const resting = player.phase === 'rest';
   const shown = resting && upcoming ? upcoming : move;
-  const dose = !resting && move && move.seconds != null && player.secondsLeft != null ? `${player.secondsLeft} s` : doseText(shown ?? { reps: null, seconds: null });
+  const dose = !resting && move && move.seconds != null && player.secondsLeft != null
+    ? `${player.secondsLeft} s`
+    : stepDose(shown ?? { reps: null, repsMax: null, seconds: null, perSide: false });
   if (!move || !shown) return null;
 
   const footer = resting ? (
@@ -378,7 +486,8 @@ function PlayerSession({ session }: { session: RoutineSession }) {
       >
         {resting ? `${player.restLeft} s` : dose}
       </Text>
-      {resting ? <T variant="muted">Next: {upcoming ? `${upcoming.name} ${doseText(upcoming)}` : 'Done'}</T> : <T variant="muted">Tick Done when you finish.</T>}
+      {resting ? <T variant="muted">Rest {session.level.restLabel}. Next: {upcoming ? upcoming.name : 'Done'}</T> : <SetLine move={move} />}
+      {resting ? null : <T variant="muted">Tick Done when you finish.</T>}
       <Button label="More info" tone="quiet" onPress={() => setInfoFor(resting && upcoming ? player.index + 1 : player.index)} />
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -400,8 +509,8 @@ function PlayerSession({ session }: { session: RoutineSession }) {
         </View>
       </Card>
       <Button label="End session" tone="quiet" onPress={() => apply(endEarly(player))} />
-      {infoFor != null && session.moves[infoFor] ? (
-        <CueSheet name={session.moves[infoFor].name} cues={session.moves[infoFor].cues} onClose={() => setInfoFor(null)} />
+      {infoFor != null && steps[infoFor] ? (
+        <CueSheet name={steps[infoFor].name} cues={steps[infoFor].cues} onClose={() => setInfoFor(null)} />
       ) : null}
     </Screen>
   );

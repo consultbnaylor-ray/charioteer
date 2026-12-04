@@ -1,6 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+
+import { guidedRoutinesEnabled } from '@/domain/guidedRoutinesFlag';
 
 import {
   ROUTINE_CATALOGUE,
@@ -9,8 +11,11 @@ import {
   findRoutineSession,
   moveLine,
   parseRoutineCatalogue,
+  playableSteps,
   spokenCue,
+  stepDose,
 } from './catalogue';
+import { MOVE_UP_LINE, ROUTINE_SAFETY, ROUTINE_SOURCE, WARM_UP_MOVES } from './copy';
 
 const ARM_MOVES = ['knee-push-up', 'push-up', 'tricep-dip', 'diamond-push-up', 'arm-circle', 'plank-shoulder-tap'];
 
@@ -21,50 +26,94 @@ function filesUnder(dir: string): string[] {
   });
 }
 
+function programme(id: string) {
+  const found = ROUTINE_CATALOGUE.programmes.find((item) => item.id === id);
+  if (!found) throw new Error(id);
+  return found;
+}
+
 describe('routine catalogue', () => {
-  it('lists Arms, then Legs, then Home-gym HIIT', () => {
-    expect(ROUTINE_CATALOGUE.programmes.map((programme) => programme.id)).toEqual(['arms', 'legs', 'home-gym-hiit']);
-    expect(ROUTINE_CATALOGUE.programmes.map((programme) => programme.name)).toEqual(['Arms', 'Legs', 'Home-gym HIIT']);
-    expect(ROUTINE_CATALOGUE.programmes.map((programme) => programme.sessionType)).toEqual(['strength', 'strength', 'hiit']);
-    const arms = ROUTINE_CATALOGUE.programmes[0];
-    const legs = ROUTINE_CATALOGUE.programmes[1];
-    const hiit = ROUTINE_CATALOGUE.programmes[2];
-    expect(arms?.levels.map((level) => level.id)).toEqual(['beginner', 'intermediate', 'advanced']);
-    expect(legs?.levels.map((level) => level.id)).toEqual(['beginner']);
-    expect(hiit?.levels.map((level) => level.id)).toEqual(['beginner']);
-    expect(arms?.levels.map((level) => level.days.length)).toEqual([4, 3, 3]);
-    expect(legs?.levels[0]?.days).toHaveLength(3);
-    expect(hiit?.levels[0]?.days).toHaveLength(3);
+  it('lists the programmes in order, with the new ones after HIIT', () => {
+    expect(ROUTINE_CATALOGUE.programmes.map((item) => item.id)).toEqual([
+      'arms', 'legs', 'home-gym-hiit', 'build-arm-muscle', 'core', 'chest-shoulders',
+    ]);
+    expect(ROUTINE_CATALOGUE.programmes.map((item) => item.name)).toEqual([
+      'Arms', 'Legs', 'Home-gym HIIT', 'Build arm muscle', 'Core', 'Chest and shoulders',
+    ]);
+    const arms = programme('arms');
+    const legs = programme('legs');
+    const hiit = programme('home-gym-hiit');
+    expect(arms.levels.map((level) => level.id)).toEqual(['beginner', 'intermediate', 'advanced']);
+    expect(legs.levels.map((level) => level.id)).toEqual(['beginner']);
+    expect(hiit.levels.map((level) => level.id)).toEqual(['beginner']);
+    expect(programme('build-arm-muscle').levels.map((level) => level.id)).toEqual(['beginner', 'intermediate', 'advanced']);
+    expect(programme('core').levels.map((level) => level.id)).toEqual(['beginner', 'intermediate', 'advanced']);
+    expect(programme('chest-shoulders').levels.map((level) => level.id)).toEqual(['beginner', 'intermediate', 'advanced']);
+    expect(arms.levels.map((level) => level.days.length)).toEqual([3, 3, 3]);
+    expect(arms.levels.map((level) => level.restSeconds)).toEqual([45, 45, 30]);
     const ids = ROUTINE_CATALOGUE.exercises.map((exercise) => exercise.id);
     for (const id of ARM_MOVES) expect(ids).toContain(id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const exercise of ROUTINE_CATALOGUE.exercises) {
-      expect(exercise.animationKey).toBe(exercise.id);
-      expect((exercise.defaultReps == null) !== (exercise.defaultSeconds == null)).toBe(true);
-      expect(exercise.cues.length).toBeGreaterThan(0);
-    }
-    for (const programme of ROUTINE_CATALOGUE.programmes) {
-      for (const level of programme.levels) {
-        for (const day of level.days) {
-          expect(day.moves.length).toBeGreaterThanOrEqual(3);
-          for (const move of day.moves) {
-            expect((move.reps == null) !== (move.seconds == null)).toBe(true);
-            expect(ids).toContain(move.exerciseId);
-          }
-        }
-      }
-    }
   });
 
-  it('uses an exercise default, and lets a day override it', () => {
-    const session = findRoutineSession(ROUTINE_CATALOGUE, 'arms', 'beginner', 1);
-    expect(session?.moves.map((move) => doseText(move))).toEqual(['x10', '20 s', '20 s', 'x8']);
-    expect(session?.moves[0]).toMatchObject({ exerciseId: 'knee-push-up', reps: 10, seconds: null });
-    expect(moveLine('Knee push-ups', { reps: 10, seconds: null })).toBe('Knee push-ups x10');
-    expect(spokenCue('Arm circles', { reps: null, seconds: 20 })).toBe('Arm circles. 20 seconds.');
-    expect(daySummary(['Squats x10', 'Glute bridges x10', 'Calf raises x12', 'Wall sit 20 s'])).toBe('Squats x10 · Glute bridges x10 · Calf raises x12 · +1');
-    const timedSquat = findRoutineSession(ROUTINE_CATALOGUE, 'home-gym-hiit', 'beginner', 1);
-    expect(timedSquat?.moves[1]).toMatchObject({ exerciseId: 'squat', reps: null, seconds: 20 });
+  it('keeps beginner arms in the 8–12 range, on 3 days, with arm circles only in the warm-up', () => {
+    const beginner = programme('arms').levels[0];
+    expect(beginner?.schedule).toContain('not back to back');
+    const workIds = beginner?.days.flatMap((day) => day.moves.map((move) => move.exerciseId)) ?? [];
+    expect(workIds).not.toContain('arm-circle');
+    expect(WARM_UP_MOVES.map((move) => move.name)).toContain('Arm circles');
+    for (const day of beginner?.days ?? []) {
+      for (const move of day.moves) {
+        if (move.reps != null) {
+          expect(move.reps).toBeGreaterThanOrEqual(8);
+          expect(move.reps).toBeLessThanOrEqual(12);
+        }
+        expect(move.repsEach).toBeNull();
+      }
+    }
+    const day = findRoutineSession(ROUTINE_CATALOGUE, 'arms', 'beginner', 1);
+    expect(day?.moves.map((move) => doseText(move))).toEqual(['2 × 8–12', '2 × 8–12', '20 s']);
+    expect(playableSteps(day!).map((step) => step.exerciseId)).toEqual([
+      'knee-push-up', 'knee-push-up', 'tricep-dip', 'tricep-dip', 'plank-shoulder-tap',
+    ]);
+    expect(moveLine('Knee push-ups', day!.moves[0]!)).toBe('Knee push-ups 2 × 8–12');
+    expect(daySummary(['Squats 2 × 8–12', 'Glute bridges 2 × 8–12', 'Calf raises 2 × 8–12', 'Wall sit 20 s'])).toContain('+1');
+  });
+
+  it('rebuilds HIIT as 20 s efforts and 40 s rest, and expands sets, rounds and pyramids', () => {
+    const hiit = findRoutineSession(ROUTINE_CATALOGUE, 'home-gym-hiit', 'beginner', 1);
+    expect(hiit?.level.restSeconds).toBe(40);
+    expect(hiit?.day.cycleIntervals).toBe(8);
+    expect(hiit?.moves.map((move) => move.exerciseId)).toEqual(['high-knees', 'squat', 'mountain-climber']);
+    const hiitSteps = playableSteps(hiit!);
+    expect(hiitSteps).toHaveLength(8);
+    expect(hiitSteps.map((step) => step.exerciseId)).toEqual([
+      'high-knees', 'squat', 'mountain-climber', 'high-knees', 'squat', 'mountain-climber', 'high-knees', 'squat',
+    ]);
+    expect(hiitSteps.every((step) => step.seconds === 20)).toBe(true);
+
+    const arms = findRoutineSession(ROUTINE_CATALOGUE, 'build-arm-muscle', 'beginner', 1);
+    expect(arms?.level.restSeconds).toBe(60);
+    expect(arms?.moves.map((move) => [move.exerciseId, move.sets, move.reps, move.repsMax])).toEqual([
+      ['bicep-curl', 2, 10, 12],
+      ['hammer-curl', 2, 10, 12],
+      ['knee-push-up', 2, 8, 12],
+      ['tricep-dip', 2, 8, 10],
+      ['overhead-triceps-extension', 2, 10, 12],
+    ]);
+    expect(playableSteps(arms!)).toHaveLength(10);
+
+    const core = findRoutineSession(ROUTINE_CATALOGUE, 'core', 'beginner', 1);
+    expect(core?.level.rounds).toBe(2);
+    expect(core?.level.restSeconds).toBe(30);
+    expect(playableSteps(core!)).toHaveLength(10);
+    expect(core?.moves[0]).toMatchObject({ exerciseId: 'mcgill-curl-up', reps: 6, holdSeconds: 8 });
+
+    const pyramid = findRoutineSession(ROUTINE_CATALOGUE, 'core', 'intermediate', 1);
+    expect(pyramid?.moves[0]?.repsEach).toEqual([6, 4, 2]);
+    expect(playableSteps(pyramid!).filter((step) => step.exerciseId === 'mcgill-curl-up').map((step) => step.reps)).toEqual([6, 4, 2, 6, 4, 2]);
+    expect(stepDose({ reps: 8, repsMax: 12, seconds: null, perSide: false })).toBe('8–12');
+    expect(spokenCue({ name: 'Bicep curls', reps: 10, repsMax: 12, seconds: null, holdSeconds: null, perSide: false, setIndex: 0, setCount: 2 })).toBe('Bicep curls. Set 1 of 2. 10 to 12 reps.');
     expect(findRoutineSession(ROUTINE_CATALOGUE, 'legs', 'advanced', 1)).toBeNull();
   });
 
@@ -91,6 +140,7 @@ describe('routine catalogue', () => {
               id: 'beginner',
               name: 'Easy',
               restSeconds: 20,
+              schedule: '2–3 days a week.',
               days: [{ day: 2, moves: [{ exerciseId: 'missing' }] }],
             },
           ],
@@ -112,8 +162,35 @@ describe('routine catalogue', () => {
     }
   });
 
-  it('stays behind the flag and does not write a workout', () => {
-    expect(readFileSync('src/domain/guidedRoutinesFlag.ts', 'utf8')).toContain('export const GUIDED_ROUTINES_ENABLED = false');
+  it('ships the small clips and keeps the two weak ones off', () => {
+    const clips = readdirSync('assets/routines').filter((name) => name.endsWith('.small.mp4'));
+    expect(clips).toHaveLength(23);
+    expect(clips).not.toContain('arm-circle.small.mp4');
+    expect(clips).not.toContain('dumbbell-floor-fly.small.mp4');
+    for (const name of clips) {
+      const size = statSync(path.join('assets/routines', name)).size;
+      expect(size).toBeGreaterThan(1_000);
+      expect(size).toBeLessThan(70_000);
+    }
+    const loops = readFileSync('src/features/routines/formLoops.ts', 'utf8');
+    expect(loops).toContain("require('../../../assets/routines/knee-push-up.small.mp4')");
+    expect(loops).not.toContain('arm-circle');
+    expect(loops).not.toContain('dumbbell-floor-fly');
+    expect(readFileSync('src/features/routines/copy.ts', 'utf8')).toContain(ROUTINE_SAFETY);
+    expect(readFileSync('src/features/routines/copy.ts', 'utf8')).toContain(ROUTINE_SOURCE.arms);
+    expect(readFileSync('src/features/routines/copy.ts', 'utf8')).toContain(MOVE_UP_LINE);
+    expect(readFileSync('src/features/routines/RoutineBrowse.tsx', 'utf8')).not.toContain('check with your GP');
+  });
+
+  it('stays off unless the TestFlight env var is exactly true', () => {
+    expect(guidedRoutinesEnabled({})).toBe(false);
+    expect(guidedRoutinesEnabled({ EXPO_PUBLIC_GUIDED_ROUTINES: undefined })).toBe(false);
+    expect(guidedRoutinesEnabled({ EXPO_PUBLIC_GUIDED_ROUTINES: 'false' })).toBe(false);
+    expect(guidedRoutinesEnabled({ EXPO_PUBLIC_GUIDED_ROUTINES: 'TRUE' })).toBe(false);
+    expect(guidedRoutinesEnabled({ EXPO_PUBLIC_GUIDED_ROUTINES: 'true' })).toBe(true);
+    const flag = readFileSync('src/domain/guidedRoutinesFlag.ts', 'utf8');
+    expect(flag).toContain('EXPO_PUBLIC_GUIDED_ROUTINES');
+    expect(flag).not.toContain('GUIDED_ROUTINES_ENABLED = true');
     const workouts = readFileSync('src/app/(main)/workouts.tsx', 'utf8');
     expect(workouts).toContain('GUIDED_ROUTINES_ENABLED ?');
     expect(workouts).toContain('<GuidedRoutinesEntry');

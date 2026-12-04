@@ -1,5 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { Modal, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   ROUTINE_CATALOGUE,
@@ -9,6 +11,8 @@ import {
   moveLine,
   type RoutineCatalogue,
 } from '@/features/routines/catalogue';
+import { MOVE_UP_LINE, ROUTINE_SAFETY, routineSource, showsMoveUp } from '@/features/routines/copy';
+import { radius, useAppTheme } from '@/ui/theme';
 import { Button, Card, Screen, T } from '@/ui/ui';
 
 function one(value: string | string[] | undefined): string {
@@ -19,7 +23,7 @@ export function GuidedRoutinesEntry({ onPress }: { onPress: () => void }) {
   return (
     <Card onPress={onPress} accessibilityLabel="Guided routines">
       <T variant="title">Guided routines</T>
-      <T>Arms, legs, then a short home HIIT.</T>
+      <T>Arms, legs, core, and a short HIIT.</T>
       <T variant="muted">Hint: start with Arms, then pick a level.</T>
     </Card>
   );
@@ -34,24 +38,80 @@ function MissingSession() {
   );
 }
 
+export function ProgrammeMore({ programmeId, levelCount }: { programmeId: string; levelCount: number }) {
+  const [open, setOpen] = useState(false);
+  const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const source = routineSource(programmeId);
+  return (
+    <>
+      <Button label="More info" tone="quiet" onPress={() => setOpen(true)} />
+      {open ? (
+        <Modal visible animationType="slide" transparent onRequestClose={() => setOpen(false)}>
+          <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close more info" style={{ flex: 1 }} onPress={() => setOpen(false)} />
+            <View style={{ backgroundColor: theme.colors.bg, borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md, padding: 20, paddingBottom: 20 + insets.bottom, gap: 12 }}>
+              <T variant="title">More info</T>
+              {source ? <T>{source}</T> : null}
+              {showsMoveUp(programmeId, levelCount) ? <T>{MOVE_UP_LINE}</T> : null}
+              <T>{ROUTINE_SAFETY}</T>
+              <Button label="Close" tone="quiet" onPress={() => setOpen(false)} />
+            </View>
+          </View>
+        </Modal>
+      ) : null}
+    </>
+  );
+}
+
 export function ProgrammeList({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: RoutineCatalogue }) {
   const router = useRouter();
+  const [infoId, setInfoId] = useState<string | null>(null);
+  const info = catalogue.programmes.find((item) => item.id === infoId);
   return (
     <Screen eyebrow="Workouts" title="Guided routines" intro="Pick a programme.">
       {catalogue.programmes.map((programme) => (
-        <Card
-          key={programme.id}
-          onPress={() => router.push({ pathname: '/routine-level', params: { programmeId: programme.id } })}
-          accessibilityLabel={`${programme.name}. ${programme.blurb}`}
-        >
-          <T variant="display">{programme.name}</T>
-          <T>{programme.blurb}</T>
-          <T variant="muted">{programme.levels.map((level) => level.name).join(', ')}</T>
+        <Card key={programme.id}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${programme.name}. ${programme.blurb}`}
+            onPress={() => router.push({ pathname: '/routine-level', params: { programmeId: programme.id } })}
+          >
+            <T variant="display">{programme.name}</T>
+            <T>{programme.blurb}</T>
+            <T variant="muted">{programme.levels.map((level) => level.name).join(', ')}</T>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`More info, ${programme.name}`} onPress={() => setInfoId(programme.id)}>
+            <T variant="muted">More info</T>
+          </Pressable>
         </Card>
       ))}
-      <T variant="muted">Hint: Arms, then legs, then Home-gym HIIT.</T>
+      <T variant="muted">Hint: Arms first. More info is on each programme.</T>
       <Button label="Back" tone="quiet" onPress={() => router.back()} />
+      {info ? (
+        <ProgrammeInfo programmeId={info.id} levelCount={info.levels.length} onClose={() => setInfoId(null)} />
+      ) : null}
     </Screen>
+  );
+}
+
+function ProgrammeInfo({ programmeId, levelCount, onClose }: { programmeId: string; levelCount: number; onClose: () => void }) {
+  const theme = useAppTheme();
+  const insets = useSafeAreaInsets();
+  const source = routineSource(programmeId);
+  return (
+    <Modal visible animationType="slide" transparent onRequestClose={onClose}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close more info" style={{ flex: 1 }} onPress={onClose} />
+        <View style={{ backgroundColor: theme.colors.bg, borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md, padding: 20, paddingBottom: 20 + insets.bottom, gap: 12 }}>
+          <T variant="title">More info</T>
+          {source ? <T>{source}</T> : null}
+          {showsMoveUp(programmeId, levelCount) ? <T>{MOVE_UP_LINE}</T> : null}
+          <T>{ROUTINE_SAFETY}</T>
+          <Button label="Close" tone="quiet" onPress={onClose} />
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -66,13 +126,17 @@ export function LevelList({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: Routi
         <Card
           key={level.id}
           onPress={() => router.push({ pathname: '/routine-days', params: { programmeId: programme.id, levelId: level.id } })}
-          accessibilityLabel={`${level.name}. ${level.days.length} days.`}
+          accessibilityLabel={`${level.name}. ${level.schedule}`}
         >
           <T variant="display">{level.name}</T>
-          <T>{level.days.length} days · {level.restSeconds} s rest</T>
+          <T>{level.schedule}</T>
+          <T>{level.days.length === 1 ? '1 session' : `${level.days.length} days`} · rest {level.restLabel}</T>
+          {level.rounds > 1 ? <T>{level.rounds} rounds</T> : null}
+          {level.note ? <T variant="muted">{level.note}</T> : null}
         </Card>
       ))}
       <T variant="muted">Hint: tap the level that fits today.</T>
+      <ProgrammeMore programmeId={programme.id} levelCount={programme.levels.length} />
       <Button label="Back" tone="quiet" onPress={() => router.back()} />
     </Screen>
   );
@@ -90,12 +154,12 @@ export function DayList({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: Routine
         const exercise = catalogue.exercises.find((item) => item.id === move.exerciseId);
         return exercise ? [moveLine(exercise.name, move)] : [];
       });
-      return { day: day.day, summary: daySummary(lines), count: day.moves.length };
+      return { day: day.day, summary: daySummary(lines), count: day.moves.length, cycle: day.cycleIntervals };
     });
   }, [catalogue, level, programme]);
   if (!programme || !level) return <MissingSession />;
   return (
-    <Screen eyebrow="Workouts" title={`${programme.name} · ${level.name}`} intro="Pick a day.">
+    <Screen eyebrow="Workouts" title={`${programme.name} · ${level.name}`} intro={level.schedule}>
       {named.map((day) => (
         <Card
           key={day.day}
@@ -103,14 +167,15 @@ export function DayList({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: Routine
             pathname: '/routine-preview',
             params: { programmeId: programme.id, levelId: level.id, day: String(day.day) },
           })}
-          accessibilityLabel={`Day ${day.day}. ${day.count} moves.`}
+          accessibilityLabel={day.cycle ? `Day ${day.day}. ${day.cycle} rounds.` : `Day ${day.day}. ${day.count} moves.`}
         >
-          <T variant="title">Day {day.day}</T>
-          <T>{day.count} moves</T>
+          <T variant="title">{level.days.length === 1 ? 'Session' : `Day ${day.day}`}</T>
+          <T>{day.cycle ? `${day.cycle} rounds` : `${day.count} moves`}</T>
           <T variant="muted">{day.summary}</T>
         </Card>
       ))}
-      <T variant="muted">Hint: x10 means reps. 20 s means keep going for that long.</T>
+      <T variant="muted">{programme.sessionType === 'hiit' ? 'Hint: 20 s of work, then the rest. Stop early if you need to.' : 'Hint: a range such as 8–12 is the reps. 20 s is a timed set.'}</T>
+      <ProgrammeMore programmeId={programme.id} levelCount={programme.levels.length} />
       <Button label="Back" tone="quiet" onPress={() => router.back()} />
     </Screen>
   );
@@ -124,14 +189,15 @@ export function SessionPreview({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: 
     ? findRoutineSession(catalogue, one(params.programmeId), one(params.levelId), dayNumber)
     : null;
   if (!session) return <MissingSession />;
+  const cycling = session.day.cycleIntervals;
   return (
     <Screen
       eyebrow="Workouts"
-      title={`Day ${session.day.day}`}
+      title={session.level.days.length === 1 ? 'Session' : `Day ${session.day.day}`}
       intro={`${session.programme.name} · ${session.level.name}`}
       footer={(
         <Button
-          label="Start"
+          label="Warm-up"
           onPress={() => router.push({
             pathname: '/routine-play',
             params: { programmeId: session.programme.id, levelId: session.level.id, day: String(session.day.day) },
@@ -139,13 +205,17 @@ export function SessionPreview({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: 
         />
       )}
     >
+      {cycling ? <T>{cycling} rounds, in this order. Rest {session.level.restLabel}.</T> : null}
+      {session.level.rounds > 1 ? <T>{session.level.rounds} rounds. Rest {session.level.restLabel}.</T> : null}
       {session.moves.map((move, index) => (
         <Card key={`${move.exerciseId}-${index}`}>
           <T variant="title">{move.name}</T>
           <T variant="display">{doseText(move)}</T>
+          {move.note ? <T variant="muted">{move.note}</T> : null}
         </Card>
       ))}
-      <T variant="muted">Hint: tick Done after each move. Rest sits between them.</T>
+      <T variant="muted">{session.programme.sessionType === 'hiit' ? 'Hint: warm up first. Each round is 20 s.' : 'Hint: warm up first. Tick Done after each set.'}</T>
+      <ProgrammeMore programmeId={session.programme.id} levelCount={session.programme.levels.length} />
     </Screen>
   );
 }
