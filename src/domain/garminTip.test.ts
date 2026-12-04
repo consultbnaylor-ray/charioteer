@@ -14,7 +14,7 @@ const OTHER_APPS = /strava|whoop|polar|suunto|coros|fitbit|oura|peloton|zwift/i;
 
 describe('Garmin connect card', () => {
   it('says how to connect, and that route maps still need an Apple workout', () => {
-    expect(GARMIN_CONNECT_BUTTON).toBe('Connect Garmin');
+    expect(GARMIN_CONNECT_BUTTON).toBe('Connect to Garmin Connect™');
     expect(GARMIN_CONNECT_HINT).toBe(
       'Connect your Garmin to bring in workouts, heart rate and sleep. Route maps use your Apple Watch, iPhone or Garmin workout.',
     );

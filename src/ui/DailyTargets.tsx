@@ -23,7 +23,9 @@ import { pickProgressPhoto } from '@/ui/prepareProgressPhoto';
 import { MoreInfo } from '@/ui/MoreInfo';
 import { statsToneColors } from '@/ui/statsPalette';
 import { useAppTheme } from '@/ui/theme';
+import { CardSourceMark, GarminChartSentence } from '@/ui/GarminAttribution';
 import { Button, Card, Choice, Field, T, playSavedHaptic } from '@/ui/ui';
+import type { CardSource } from '@/domain/cardSource';
 
 const PROGRESS_PHOTO_AUTOSAVE = 'progress-photo-auto-save';
 
@@ -137,16 +139,25 @@ export function DailyTargets() {
         line={theme.colors.line}
         accent={green}
         surface={theme.colors.surface}
+        vo2Source={vo2CardSource(vo2)}
       />
       <ProgressPhotoButton today={today} />
       {targetKg != null ? <WeightInline /> : null}
-      {vo2Chart.sourceLabel ? <T numberOfLines={1} variant="muted">{vo2Chart.sourceLabel}</T> : null}
     </Card>
   );
 }
 
 const PLOT_H = 156;
 const GUTTER = 56;
+
+function vo2CardSource(points: readonly { source: 'garmin' | 'apple' }[]): CardSource | null {
+  const garmin = points.some((point) => point.source === 'garmin');
+  const apple = points.some((point) => point.source === 'apple');
+  if (garmin && apple) return 'both';
+  if (garmin) return 'garmin';
+  if (apple) return 'apple';
+  return null;
+}
 
 function ukDayMonth(iso: string): string {
   const [year, month, day] = iso.split('-').map(Number);
@@ -179,6 +190,7 @@ function GoalProgressGraph({
   line,
   accent,
   surface,
+  vo2Source = null,
 }: {
   series: ReturnType<typeof goalProgressSeries>;
   photos: readonly GoalProgressPhoto[];
@@ -188,6 +200,7 @@ function GoalProgressGraph({
   line: string;
   accent: string;
   surface: string;
+  vo2Source?: CardSource | null;
 }) {
   const [open, setOpen] = useState<GoalProgressPhoto | null>(null);
   const [width, setWidth] = useState(0);
@@ -235,6 +248,7 @@ function GoalProgressGraph({
         end={series.end}
         width={width}
         empty="No VO2 max readings yet"
+        source={vo2Source ?? null}
         latest={latestVo2 ? readingCallout(latestVo2.value, 'ml/kg/min', latestVo2.day, today) : null}
         target={vo2Target ? targetCallout(vo2Target.value, 'ml/kg/min', vo2Target.day) : null}
         reason={series.vo2Lines}
@@ -276,6 +290,7 @@ function MiniSeries({
   target,
   reason = [],
   caption = null,
+  source = null,
 }: {
   title: string;
   unit: string;
@@ -294,6 +309,7 @@ function MiniSeries({
   target: string | null;
   reason?: readonly string[];
   caption?: string | null;
+  source?: CardSource | null;
 }) {
   const why = reason.length > 0 || caption ? (
     <MoreInfo title="About this chart" about={title}>
@@ -328,6 +344,8 @@ function MiniSeries({
   return (
     <View accessibilityLabel={`${title}. ${latest ?? empty}. ${target ?? ''}`} style={{ gap: 4, alignSelf: 'stretch' }}>
       <T>{title}</T>
+      {source ? <CardSourceMark source={source} /> : null}
+      <GarminChartSentence source={source} />
       {latest ? <T>{latest}</T> : null}
       {target ? <T variant="muted">{target}</T> : null}
       {why}

@@ -3922,9 +3922,9 @@ export class SupabaseRepository implements Repository {
       : statusFirst;
     const dailyFull = 'calendar_date, resting_heart_rate_bpm, average_heart_rate_bpm, min_heart_rate_bpm, max_heart_rate_bpm, moderate_minutes, vigorous_minutes, active_kilocalories, steps, distance_metres, floors_climbed, average_stress_level, body_battery_charged, body_battery_drained, body_battery_highest, body_battery_lowest, step_goal, duration_seconds';
     const dailyWithKcal = 'calendar_date, resting_heart_rate_bpm, average_heart_rate_bpm, moderate_minutes, vigorous_minutes, active_kilocalories';
-    const [dailiesFirst, activities, sleep, metrics, respiration, pulseOx, hrv, bloodPressure, bodyComp, skinTemp, stress, epochs, healthSnapshot, moveIq, detailsFirst] = await Promise.all([
+    const [dailiesFirst, activitiesFirst, sleep, metrics, respiration, pulseOx, hrv, bloodPressure, bodyComp, skinTemp, stress, epochs, healthSnapshot, moveIq, detailsFirst] = await Promise.all([
       this.client.from('garmin_dailies').select(dailyFull).order('calendar_date'),
-      this.client.from('garmin_activities').select('summary_id, activity_type, activity_name, started_at, duration_seconds, average_heart_rate_bpm, training_effect, anaerobic_effect').order('started_at'),
+      this.client.from('garmin_activities').select('summary_id, activity_type, activity_name, device_name, started_at, duration_seconds, average_heart_rate_bpm, training_effect, anaerobic_effect').order('started_at'),
       this.client.from('garmin_sleep').select('summary_id, calendar_date, duration_seconds, deep_seconds, light_seconds, rem_seconds, awake_seconds, sleep_score').order('calendar_date'),
       this.client.from('garmin_user_metrics').select('summary_id, calendar_date, vo2_max, vo2_max_cycling, fitness_age').order('calendar_date'),
       this.client.from('garmin_respiration').select('summary_id, calendar_date, average_breaths_per_minute, highest_breaths_per_minute, lowest_breaths_per_minute').order('calendar_date'),
@@ -3939,6 +3939,9 @@ export class SupabaseRepository implements Repository {
       this.client.from('garmin_move_iq').select('summary_id, calendar_date, activity_type, duration_seconds, distance_metres').order('calendar_date'),
       this.client.from('garmin_activity_detail').select('summary_id, calendar_date, duration_seconds, distance_metres, average_heart_rate_bpm, active_kilocalories, start_latitude, start_longitude, elevation_gain_metres, elevation_loss_metres').order('calendar_date'),
     ]);
+    const activities = activitiesFirst.error && missingColumn(activitiesFirst.error.message, 'device_name')
+      ? await this.client.from('garmin_activities').select('summary_id, activity_type, activity_name, started_at, duration_seconds, average_heart_rate_bpm, training_effect, anaerobic_effect').order('started_at')
+      : activitiesFirst;
     const activityDetails = detailsFirst.error && missingColumn(detailsFirst.error.message, 'start_latitude')
       ? await this.client.from('garmin_activity_detail').select('summary_id, calendar_date, duration_seconds, distance_metres, average_heart_rate_bpm, active_kilocalories').order('calendar_date')
       : detailsFirst;

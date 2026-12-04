@@ -22,7 +22,7 @@ describe('chart section headings', () => {
     expect(heading).not.toMatch(/letterSpacing:\s*1/);
     expect(typography).toContain('accessibilityRole={accessibilityRole}');
 
-    expect(reading).toContain('<ChartSectionHeading>{title}</ChartSectionHeading>');
+    expect(reading).toContain('<ChartSectionHeading source={source} garminModel={garminModel}>{title}</ChartSectionHeading>');
     expect(reading).not.toContain('<T variant="label">{title}</T>');
 
     expect(activity).toContain('<ChartSectionHeading icon={icon} divider={divider} source={cardSource}>{title}</ChartSectionHeading>');
@@ -34,7 +34,7 @@ describe('chart section headings', () => {
     expect(history).toContain('borderTopColor: theme.colors.line');
     expect(history).toContain('gap: 20');
     expect(list).toContain('<ChartSectionHeading>Difficulty</ChartSectionHeading>');
-    expect(traces).toContain('<ChartSectionHeading>{title}</ChartSectionHeading>');
+    expect(traces).toContain('<ChartSectionHeading source={source} garminModel={garminModel}>{title}</ChartSectionHeading>');
     expect(traces).not.toContain('<T variant="label">{title}</T>');
   });
 

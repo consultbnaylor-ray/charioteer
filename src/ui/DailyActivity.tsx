@@ -18,6 +18,7 @@ import {
   activeCaloriesLabel,
   calorieSeries,
   chartSourceCaption,
+  footnoteWithoutAttribution,
   distanceSeries,
   activityAverageLine,
   activityBarAxis,
@@ -55,7 +56,6 @@ import {
   garminDetailCharts,
   intensitySeries,
   APPLE_HRV_SOURCE,
-  GARMIN_HRV_SOURCE,
   sdnnGuide,
   moderateChartGuide,
   movementPeriod,
@@ -633,7 +633,7 @@ export const MovementCharts = memo(function MovementCharts({
         unit={chart.unit}
         selected={selected}
         source="garmin"
-        garminNote="Garmin"
+        garminNote={null}
         guide={chart.guide}
         lead={chart.note}
         emptySteps={chart.steps ?? garminGetReadingSteps(chart.id)}
@@ -850,13 +850,13 @@ export const MovementCharts = memo(function MovementCharts({
       {showHealthStats && hrvFaces.garmin === 'chart' && hrvChart ? (
         <ActivityBars
           framed={framed}
-          title="Heart rate variability"
+          title="Overnight HRV"
           points={garminBarPoints(hrvChart.points)}
           span={chartWindow.days}
           unit={hrvChart.unit}
           selected={selected}
           source="garmin"
-          garminNote={GARMIN_HRV_SOURCE}
+          garminNote={null}
           guide={hrvChart.guide}
           cumulative={false}
           onSelect={setSelected}
@@ -1013,7 +1013,8 @@ function MinuteTypeChart({
       selected={selected}
       source={source}
       rangeBars={rangeBars}
-      garminNote={MINUTE_TYPE_CAPTION}
+      garminNote={null}
+      note={MINUTE_TYPE_CAPTION}
       guide={guide}
       lead={hasReading ? null : emptyLine}
       onSelect={onSelect}
@@ -1315,7 +1316,7 @@ function ActivityBars({
         {showLine ? <ChartMeaningCopy bucket={lineBucket} aggregate="mean" /> : null}
         {distanceSummary?.average ? <T variant="muted">{distanceSummary.average}</T> : null}
         {distanceSummary ? <T>{distanceSummary.line}</T> : null}
-        {readingLine(scaleLine, garminNote) ? <T variant="muted">{readingLine(scaleLine, garminNote)}</T> : null}
+        {readingLine(scaleLine, footnoteWithoutAttribution(garminNote)) ? <T variant="muted">{readingLine(scaleLine, footnoteWithoutAttribution(garminNote))}</T> : null}
         {guide?.target?.label ? <T variant="muted">{guide.target.label}</T> : null}
         {guide?.ownAverage?.label ? <T variant="muted">{guide.ownAverage.label}</T> : null}
         {lead ? <T>{lead}</T> : null}

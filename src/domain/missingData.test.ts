@@ -47,14 +47,14 @@ describe('missing data messages', () => {
 
   it('keeps the approved Garmin steps', () => {
     expect([...GARMIN_SYNC_STEPS]).toEqual([
-      'Open Garmin Connect.',
+      'Open Garmin Connect™.',
       'Check the device icon shows your watch is connected.',
       'Pull down to sync.',
       'In IronFire, tap Refresh now.',
     ]);
     expect(GARMIN_PERMISSION_STEPS[0]).toContain('Fix Garmin permissions');
     expect(GARMIN_PERMISSION_STEPS[1]).toContain('More > Settings > Connected Apps > IronFire');
-    expect(GARMIN_CONNECT_STEPS.join(' ')).toContain('Connect Garmin');
+    expect(GARMIN_CONNECT_STEPS.join(' ')).toContain('Connect to Garmin Connect™');
   });
 
   it('says no workouts were found, and covers both "switched off" and "none recorded"', () => {

@@ -41,15 +41,17 @@ export type RecordedRouteRow = {
   title: string;
   line: string;
   startedAt: string;
+  garmin: boolean;
+  apple: boolean;
+  deviceName: string | null;
 };
 
 const TWO_MINUTES_MS = 2 * 60 * 1000;
 
-function sourceWord(workout: DeviceWorkout): string {
+function routeSources(workout: DeviceWorkout): { garmin: boolean; apple: boolean } {
   const garmin = Boolean(workout.garminSummaryId) || workout.origin === 'garmin' || workout.id.startsWith('garmin:');
   const apple = !workout.id.startsWith('garmin:');
-  if (garmin && apple) return 'Garmin and Apple Health';
-  return garmin ? 'Garmin' : 'Apple Health';
+  return { garmin, apple: garmin ? apple : true };
 }
 
 function garminDistance(workout: DeviceWorkout, details: readonly GarminActivityDetail[]): number | null {
@@ -89,12 +91,15 @@ export function recordedRouteRows(
     const parts = [formatUkDate(workout.startedAt)];
     if (metres != null && metres > 0) parts.push(formatDistance(metres, unit));
     if (workout.durationMinutes > 0) parts.push(`${workout.durationMinutes} min`);
-    parts.push(sourceWord(workout));
+    const sources = routeSources(workout);
     return {
       id: workout.id,
       title: workout.label || 'Outdoor session',
       line: parts.join(' · '),
       startedAt: workout.startedAt,
+      garmin: sources.garmin,
+      apple: sources.apple,
+      deviceName: sources.garmin ? workout.deviceName ?? null : null,
     };
   });
 }

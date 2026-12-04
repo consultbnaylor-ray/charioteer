@@ -7,7 +7,6 @@ import {
   EMPTY_GARMIN,
   EMPTY_MANUAL,
   SOURCE_APPLE,
-  SOURCE_BOTH,
   SOURCE_GARMIN,
   SOURCE_MANUAL,
   cardSourceFromPoints,
@@ -22,11 +21,11 @@ describe('card source labels', () => {
   it('uses the compact heading pills, all still awaiting Ben’s approval', () => {
     expect(sourceLabel('apple')).toBe(SOURCE_APPLE);
     expect(sourceLabel('garmin')).toBe(SOURCE_GARMIN);
-    expect(sourceLabel('both')).toBe(SOURCE_BOTH);
+    expect(sourceLabel('both')).toBe('Garmin. Apple Health');
     expect(sourceLabel('manual')).toBe(SOURCE_MANUAL);
     expect(SOURCE_APPLE).toBe('Apple Health');
     expect(SOURCE_GARMIN).toBe('Garmin');
-    expect(SOURCE_BOTH).toBe('Apple Health + Garmin');
+    expect(sourceLabel('both')).not.toContain('Apple Health + Garmin');
     expect(SOURCE_MANUAL).toBe('Logged in IronFire');
   });
 
@@ -95,12 +94,12 @@ describe('card source labels', () => {
     const board = readFileSync('src/ui/HealthStatBoard.tsx', 'utf8');
     const health = readFileSync('src/app/(main)/health.tsx', 'utf8');
     const empty = readFileSync('src/ui/DailyActivity.tsx', 'utf8');
-    expect(heading).toContain('SourcePill');
+    expect(heading).toContain('CardSourceMark');
     expect(heading).toContain('source?: CardSource | null');
     expect(bars).toContain('hrvCardsToShow');
     expect(bars).toContain('source={cardSource}');
     expect(bars).toContain('emptyReadingsLine');
-    expect(board).toContain('<SourcePill source={tile.dataSource} />');
+    expect(board).toContain('<CardSourceMark source={tile.dataSource} />');
     expect(health).toContain("'hrv_sdnn'");
     expect(health).toContain("'steps'");
     expect(health).toContain("'resting_heart_rate'");

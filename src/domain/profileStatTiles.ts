@@ -20,7 +20,17 @@ export type ProfileStatTile = {
   caption: string;
   chart: ProfileStatChart | null;
   rating?: MetricReading;
+  /** The average includes a Garmin day. The tile shows the tag, not the words From Garmin. */
+  garmin?: boolean;
 };
+
+function headlineCreditsGarmin(line: string): boolean {
+  return line.endsWith(' · Garmin') || line.includes(' · From Garmin');
+}
+
+function withoutGarminCredit(line: string): string {
+  return line.replace(/ · From Garmin$/, '').replace(/ · Garmin$/, '');
+}
 
 export type ProfileStatBoard = {
   tiles: ProfileStatTile[];
@@ -239,9 +249,8 @@ function healthTile(
       id: kind,
       label,
       value: average == null ? 'No readings in the last 7 days' : formatHealthValue(kind, average),
-      caption: view.health.some((line) => HEADLINE_KIND.some((item) => item.kind === kind && item.pattern.test(line) && line.includes('From Garmin')))
-        ? 'Last 7 days · From Garmin'
-        : 'Last 7 days',
+      caption: 'Last 7 days',
+      garmin: view.health.some((line) => HEADLINE_KIND.some((item) => item.kind === kind && item.pattern.test(line) && headlineCreditsGarmin(line))),
       chart: chartFor(shape, values),
     };
   }
@@ -251,8 +260,9 @@ function healthTile(
   return {
     id: kind,
     label,
-    value: headline,
+    value: withoutGarminCredit(headline),
     caption: '',
+    garmin: headlineCreditsGarmin(headline),
     chart: amount != null && amount > 0 ? { kind: 'bars', values: [amount] } : null,
   };
 }

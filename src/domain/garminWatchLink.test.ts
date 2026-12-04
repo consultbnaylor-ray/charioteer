@@ -24,7 +24,7 @@ describe('Garmin watch link note', () => {
     expect(GARMIN_WATCH_LINK_NOTE).toBe("Garmin data hasn't synced recently.");
     expect(GARMIN_WATCH_LINK_HOW).toBe('Data missing? What to check');
     expect([...GARMIN_WATCH_LINK_STEPS]).toEqual([
-      'Open Garmin Connect.',
+      'Open Garmin Connect™.',
       'Check the device icon shows your watch is connected.',
       'Pull down to sync.',
       'In IronFire, tap Refresh now.',
@@ -64,7 +64,7 @@ describe('Garmin watch link note', () => {
     expect(garminWatchLinkDismissed(stored, 'user', '2026-11-11')).toBe(true);
     expect(garminWatchLinkDismissed(stored, 'user', '2026-11-12')).toBe(false);
     expect(garminWatchLinkDismissed(stored, 'other', '2026-11-11')).toBe(false);
-    expect(GARMIN_CONNECT_BUTTON).toBe('Connect Garmin');
+    expect(GARMIN_CONNECT_BUTTON).toBe('Connect to Garmin Connect™');
     const bar = readFileSync('src/ui/HealthRefresh.tsx', 'utf8');
     const row = readFileSync('src/ui/GarminConnectRow.tsx', 'utf8');
     const note = readFileSync('src/ui/GarminWatchLinkNote.tsx', 'utf8');

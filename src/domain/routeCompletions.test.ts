@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import type { GarminActivity, GarminActivityDetail } from '@/domain/garminConnect';
@@ -101,7 +102,8 @@ describe('route completions', () => {
     });
     expect(history.byRoute.canal[0]?.averagePaceSecPerKm).toBeGreaterThan(0);
     expect(routeCompletionStatLine(history.byRoute.canal[0])).not.toContain('Likely');
-    expect(routeCompletionStatLine(history.byRoute.canal[0])).toContain('Garmin');
+    expect(routeCompletionStatLine(history.byRoute.canal[0])).not.toContain('From Garmin');
+    expect(readFileSync('src/ui/RouteHistory.tsx', 'utf8')).toContain('GarminAttribution');
     expect(routeCompletionSummaryLine(history.byRoute.canal)).toMatch(/^1 time · Last /);
   });
 
@@ -145,7 +147,8 @@ describe('route completions', () => {
     expect(routeCompletionStatLine(ride!)).not.toContain('/km');
     const hike = history.byRoute.loop.find((row) => row.workoutId === 'hike');
     expect(routeCompletionStatLine(hike!)).toContain('Elevation gain 240 m');
-    expect(routeCompletionStatLine(hike!)).toContain('Apple Health');
+    expect(hike?.source).toBe('apple');
+    expect(readFileSync('src/ui/RouteHistory.tsx', 'utf8')).toContain('AppleHealthLabel');
   });
 
   it('gives one workout to the nearer route and prefers a traced match over a likely one', () => {

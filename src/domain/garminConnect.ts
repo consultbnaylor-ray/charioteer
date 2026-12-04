@@ -1,7 +1,11 @@
 export {
+  GARMIN_CHART_SENTENCE,
   GARMIN_EXPORT_CREDIT,
+  GARMIN_INSIGHTS_SENTENCE,
   GARMIN_PRIVACY,
   THUMOS_GARMIN_NOTE,
+  garminAttributionLabel,
+  garminDataSource,
   emptyGarminReadings,
   garminContextHasReadings,
   withGarminExportCredit,

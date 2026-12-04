@@ -99,6 +99,6 @@ describe('what to do when a Garmin card has no readings', () => {
     expect(steps).toContain('OPEN_GARMIN_CONNECT');
     expect(steps).toContain('Linking.canOpenURL');
     expect(GET_READINGS_HEADING).toBe('To get readings');
-    expect(OPEN_GARMIN_CONNECT).toBe('Open Garmin Connect');
+    expect(OPEN_GARMIN_CONNECT).toBe('Open Garmin Connect™');
   });
 });

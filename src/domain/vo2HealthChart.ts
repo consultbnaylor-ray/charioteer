@@ -8,6 +8,7 @@
  */
 
 import { currentVo2Max } from '@/domain/currentVo2';
+import { GARMIN_CHART_SENTENCE, GARMIN_MIXED_CHART_SENTENCE } from '@/domain/garminBrand';
 import type { DailyActivityPoint } from '@/domain/dailyActivity';
 import { chartVo2Readings } from '@/domain/goalProgress';
 import { cardioAgeBand, publishedCardioBand } from '@/domain/fitnessSnapshot';
@@ -64,7 +65,7 @@ export function buildVo2HealthChart(input: Vo2HealthChartInput): Vo2HealthChart 
       value: point.value,
       source: point.source,
       empty: false,
-      label: `VO2 max, ${shortDay(day)}: ${figure(point.value)} ml/kg/min (${sourceName(point.source)})`,
+      label: `VO2 max, ${shortDay(day)}: ${figure(point.value)} ml/kg/min. ${sourceName(point.source)}.`,
     };
   });
   const latest = currentVo2Max({ today: input.endDay, garmin, samples: vo2Samples });
@@ -79,7 +80,7 @@ function captionFor(
   latest: { value: number; day: string; source: 'garmin' | 'apple' },
   endDay: string,
 ): string {
-  const latestLine = `Latest ${figure(latest.value)} ml/kg/min on ${shortDay(latest.day, endDay)} (${sourceName(latest.source)}).`;
+  const latestLine = `Latest ${figure(latest.value)} ml/kg/min on ${shortDay(latest.day, endDay)}.`;
   const span = days > periodDays
     ? `Showing the last ${days} days, not just the selected period, because VO2 max only updates after some workouts.`
     : `Showing the last ${days} days.`;
@@ -175,7 +176,7 @@ function trendLine(chart: Vo2HealthChart): string | null {
 
 function sourceLine(chart: Vo2HealthChart): string {
   const sources = new Set(chart.points.filter((point) => point.source != null && point.empty !== true).map((point) => point.source));
-  if (sources.has('garmin') && sources.has('apple')) return 'Source: Garmin running VO2 max, with Apple Health on days Garmin has none.';
-  if (sources.has('apple') || chart.latest?.source === 'apple') return 'Source: Apple Health VO2 max.';
-  return 'Source: Garmin running VO2 max.';
+  if (sources.has('garmin') && sources.has('apple')) return GARMIN_MIXED_CHART_SENTENCE;
+  if (sources.has('apple') || chart.latest?.source === 'apple') return 'Apple Health.';
+  return GARMIN_CHART_SENTENCE;
 }

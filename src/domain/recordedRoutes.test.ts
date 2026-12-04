@@ -61,7 +61,8 @@ describe('recorded routes', () => {
     expect(rows[0].line).toContain('29 Nov');
     expect(rows[0].line).toContain('5 km');
     expect(rows[0].line).toContain('32 min');
-    expect(rows[0].line).toContain('Garmin');
+    expect(rows[0].garmin).toBe(true);
+    expect(rows[0].line).not.toContain('Garmin');
   });
 
   it('shows the same run once when Garmin and Apple Health both recorded it', () => {
@@ -72,7 +73,9 @@ describe('recorded routes', () => {
     const rows = recordedRouteRows(merged, [detail('25233586880-detail', 5000)]);
     expect(rows).toHaveLength(1);
     expect(rows[0].id).toBe('HK-1');
-    expect(rows[0].line).toContain('Garmin and Apple Health');
+    expect(rows[0].garmin).toBe(true);
+    expect(rows[0].apple).toBe(true);
+    expect(rows[0].line).not.toContain('Garmin and Apple Health');
   });
 
   it('drops a leftover copy that starts within two minutes of a kept row', () => {

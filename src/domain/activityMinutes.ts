@@ -10,7 +10,7 @@ export const EXERCISE_GARMIN_CAPTION = 'Garmin. Each vigorous minute is counted 
 
 export const EXERCISE_APPLE_CAPTION = 'Apple Health. Plain minutes. Not doubled.';
 
-export const MINUTE_TYPE_CAPTION = 'Garmin. Plain minutes, not doubled.';
+export { MINUTE_TYPE_PLAIN as MINUTE_TYPE_CAPTION } from '@/domain/garminBrand';
 
 export const INTENSITY_EMPTY = 'No intensity minutes from Garmin in these days.';
 

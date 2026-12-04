@@ -10,6 +10,7 @@ import {
   type RouteCompletion,
 } from '@/domain/routeCompletions';
 import { ExpandableRow } from '@/ui/ExpandableRow';
+import { AppleHealthLabel, GarminAttribution } from '@/ui/GarminAttribution';
 import { T } from '@/ui/ui';
 
 /** Total completions, and the recorded distance from this month. */
@@ -47,7 +48,10 @@ export function RouteCompletionRows({
         variant="divider"
       />
       {open ? ordered.map((row) => (
-        <T key={row.workoutId} variant="muted">{routeCompletionStatLine(row)}</T>
+        <View key={row.workoutId} style={{ gap: 4 }}>
+          <T>{routeCompletionStatLine(row)}</T>
+          {row.source === 'garmin' ? <GarminAttribution model={row.deviceName} /> : <AppleHealthLabel />}
+        </View>
       )) : null}
     </View>
   );

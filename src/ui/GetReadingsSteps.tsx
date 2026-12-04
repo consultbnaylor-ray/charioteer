@@ -3,6 +3,7 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { GET_READINGS_HEADING, OPEN_GARMIN_CONNECT } from '@/domain/garminGetReadings';
 import { garminConnectOpenUrl } from '@/domain/healthRefresh';
+import { GarminConnectMark } from '@/ui/GarminAttribution';
 import { useAppTheme } from '@/ui/theme';
 import { T } from '@/ui/ui';
 
@@ -42,6 +43,8 @@ export function GetReadingsSteps({ steps, garmin = false }: { steps: readonly st
         </View>
       ))}
       {url && canOpen ? (
+        <>
+        <GarminConnectMark />
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={OPEN_GARMIN_CONNECT}
@@ -53,6 +56,7 @@ export function GetReadingsSteps({ steps, garmin = false }: { steps: readonly st
         >
           <T style={{ color: theme.colors.ink, textDecorationLine: 'underline' }}>{OPEN_GARMIN_CONNECT}</T>
         </Pressable>
+        </>
       ) : null}
     </View>
   );
