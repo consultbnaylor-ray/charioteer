@@ -316,24 +316,46 @@ MOVES = ['squat','dumbbell_squat','reverse_lunge','calf_raise','wall_sit','high_
          'jumping_jack','overhead_press']
 
 # ------------------------------------------------------------------ bent-over rear delt fly
+def _end_bell(x, y):
+    """Dumbbell seen end-on (neutral grip, bar pointing at the camera)."""
+    return (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="17" fill="{BELL}"/><circle cx="{x:.1f}" cy="{y:.1f}" r="17" fill="none" stroke="{BELL_L}" stroke-width="3"/>'
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="#151416"/>')
+
 def rear_delt_fly(x):
-    """Side view seen a little from above: hips hinged, back flat, soft knees.
-    Arms go out to the sides, so the near arm comes toward the camera (drawn lower and shorter)
-    and the far arm rises above the back. Two reps in the 6 s loop."""
-    d=sm(2*x); ax=262
-    hip=(ax+50, STAND_HIP+14); lean=74; sh=sh_from(hip,lean)
-    axis=unit(sub(sh,hip))
-    base=add(sh, mul(axis,-8*S))
-    th=8+72*d                      # 8 = hanging, 80 = out to the side
-    def arm3(side, sx, sy=0):
-        s0=add(base,(sx,sy))
-        def P(v): return (s0[0]+v[0]-0.42*v[2], s0[1]+v[1]+0.65*v[2])
-        def dv(a, L): r=math.radians(a); return (0, math.cos(r)*L, side*math.sin(r)*L)
-        e=dv(th+4, UARM); f=dv(th-14, FARM)
-        el=P(e); ha=P((e[0]+f[0]-6*S, e[1]+f[1], e[2]+f[2]))
-        return el, ha
-    ne,nh=arm3(1,0); fe,fh=arm3(-1,3*S,-24*S)
-    hold=lambda hand,elbow: dumbbell(hand,0)
-    return dict(hip=hip,shoulder=sh,near_ankle=(ax,ANK),far_ankle=(ax-8,ANK),near_hand=nh,far_hand=fh,near_elbow=ne,far_elbow=fe,
-                near_hold=hold,far_hold=hold,tilt=-28,leg_prefer=(-1,0))
+    """Front view, bent over toward the camera: hips back, knees bent, flat back, neck neutral.
+    Both arms open out like wings to shoulder height, then come back together under the chest. Two reps in 6 s."""
+    from figure import SKIN, SKIN_D, HAIR, SHIRT, SHIRT_D, SHORTS, STRIPE, SOCK
+    d=sm(2*x)
+    p=[f'<ellipse cx="240" cy="434" rx="96" ry="7" fill="#151515"/>']
+    # legs: knees bent and pushed a little out, hips back
+    for side in (-1,1):
+        hip=(240+side*28,300); knee=(240+side*54,354); ank=(240+side*42,400)
+        for col,w in ((SKIN_D,35),(SKIN,31)):
+            p.append(f'<path d="M{hip[0]} {hip[1]} L{knee[0]} {knee[1]} L{ank[0]} {ank[1]}" stroke="{col}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>')
+        p.append(f'<ellipse cx="{knee[0]}" cy="{knee[1]+2}" rx="10" ry="8" fill="{SKIN_D}" opacity="0.55"/>')
+        p.append(f'<rect x="{ank[0]-14}" y="{ank[1]-6}" width="28" height="14" rx="3" fill="{SOCK}"/>')
+        p.append(FR.shoe(ank[0], ank[1]+34, side))
+    p.append(f'<path d="M192 282 L288 282 L302 334 L254 338 L240 316 L226 338 L178 334 Z" fill="{SHORTS}"/>')
+    p.append(f'<path d="M288 286 L300 330" stroke="{STRIPE}" stroke-width="6"/><path d="M192 286 L180 330" stroke="{STRIPE}" stroke-width="6"/>')
+    # upper back seen above the head, then the chest leaning toward the camera
+    p.append(f'<path d="M186 222 Q192 190 240 184 Q288 190 294 222 Z" fill="{SHIRT_D}"/>')
+    p.append(f'<path d="M182 226 Q186 208 214 204 Q240 200 266 204 Q294 208 298 226 Q298 262 286 292 L194 292 Q182 262 182 226 Z" fill="{SHIRT}"/>')
+    p.append(f'<path d="M204 262 Q240 274 276 262" stroke="{SHIRT_D}" stroke-width="3" fill="none" opacity="0.7"/>')
+    p.append(f'<rect x="196" y="285" width="88" height="8" rx="2" fill="#151417"/>')
+    # arms: upper-arm angle from straight down, + = out to the side. Soft elbows throughout.
+    up=-10+90*d; fo=up-10-12*d
+    for side in (-1,1):
+        sx=240+side*58; sy=218
+        p.append(FR.arm(side,sx,sy,up,fo,0,None))
+        a1=math.radians(up)*side; ex,ey=sx+78*math.sin(a1), sy+78*math.cos(a1)
+        a2=math.radians(fo)*side; wx,wy=ex+70*math.sin(a2), ey+70*math.cos(a2)
+        p.append(_end_bell(wx+12*math.sin(a2), wy+12*math.cos(a2)))
+    # head in front of the shoulders, neck in line with the back, eyes to the floor: crown and brow show
+    p.append(f'<ellipse cx="214" cy="222" rx="5" ry="8" fill="{SKIN_D}"/><ellipse cx="266" cy="222" rx="5" ry="8" fill="{SKIN_D}"/>')
+    p.append(f'<ellipse cx="240" cy="218" rx="27" ry="28" fill="{SKIN}"/>')
+    p.append(f'<path d="M213 222 C209 196 222 190 240 190 C258 190 271 196 267 222 C262 216 252 214 240 214 C228 214 218 216 213 222 Z" fill="{HAIR}"/>')
+    p.append(f'<path d="M226 226 L237 227 M243 227 L254 226" stroke="{HAIR}" stroke-width="3" fill="none" stroke-linecap="round"/>')
+    p.append(f'<ellipse cx="232" cy="233" rx="3" ry="2" fill="#2A1A10"/><ellipse cx="248" cy="233" rx="3" ry="2" fill="#2A1A10"/>')
+    p.append(f'<path d="M240 236 L239 242" stroke="{SKIN_D}" stroke-width="2.5" stroke-linecap="round"/>')
+    return svg(''.join(p))
 MOVES.append('rear_delt_fly')

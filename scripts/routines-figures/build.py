@@ -13,7 +13,7 @@ NAMES={ # move fn -> clip id
  'overhead_press':'dumbbell-overhead-press','rear_delt_fly':'rear-delt-fly'}
 M=34
 # Always bent over, so drawn a little bigger to read at the same size as the standing moves.
-KCAP={'rear_delt_fly':1.3}
+KCAP={'rear_delt_fly':1.15}
 def frame_svg(fn,i,tf=''):
     s=moves.render(getattr(moves,fn)(i/N))
     if tf:
