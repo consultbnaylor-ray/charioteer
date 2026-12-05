@@ -24,6 +24,7 @@ import { SharedGratitudeLines, SharedHealthPlanFacts, SharedPhotoFrame } from '@
 import { MemberAvatar } from '@/ui/MemberAvatar';
 import { OwnProfilePhotos, ProfilePhotoEditor } from '@/ui/ProfilePhotoEditor';
 import { COMMUNITY_CONSENT_BODY, COMMUNITY_SWITCH_TITLE } from '@/ui/ConsentChoices';
+import { Explain } from '@/ui/MoreInfo';
 import { offerMessageNotifications } from '@/notifications/register';
 import { PHOTO_ALERT_NOTE } from '../../supabase/functions/_shared/buddyPhotoPush';
 import { TURN_OFF_MESSAGE_NOTIFICATIONS, notificationsOnFromTurnOff } from '../../supabase/functions/_shared/messagePush';
@@ -151,7 +152,8 @@ export function PublicProfileCard() {
     healthPlan: snap.healthPlan,
   }, snap.sharing);
   const interestLine = preview.interests.join(' · ');
-  const avatar = (snap.profilePhotos ?? []).find((photo) => photo.role === 'avatar');
+  const shownProfilePhotos = (snap.profilePhotos ?? []).filter((photo) => !snap.sharing.hiddenProfilePhotoIds.includes(photo.id));
+  const avatar = shownProfilePhotos.find((photo) => photo.role === 'avatar');
   const shared = snap.progressPhotos
     .filter((photo) => photo.visibility === 'community')
     .sort((a, b) => a.monthIndex - b.monthIndex || a.takenOn.localeCompare(b.takenOn));
@@ -330,7 +332,7 @@ export function PublicProfileCard() {
                     thumbColor={theme.colors.surface}
                   />
                 </View>
-                <T variant="muted">{COMMUNITY_CONSENT_BODY}</T>
+                <Explain title="About Community" about="Community" text={COMMUNITY_CONSENT_BODY} />
                 <QuietNote>{choiceNote}</QuietNote>
               </View>
             ) : (
@@ -347,7 +349,7 @@ export function PublicProfileCard() {
                 {avatar?.caption ? <T variant="muted">{avatar.caption}</T> : null}
               </View>
             </View>
-            <OwnProfilePhotos name={preview.displayName} photos={snap.profilePhotos ?? []} />
+            <OwnProfilePhotos name={preview.displayName} photos={shownProfilePhotos} />
             {preview.bio ? <T>{preview.bio}</T> : null}
             {editing ? null : (
               <ShareOnProfile
@@ -365,7 +367,7 @@ export function PublicProfileCard() {
             ) : null}
             <T variant="muted">{preview.town || 'Area not shared'}</T>
             {interestLine ? <T>{interestLine}</T> : null}
-            <ProfileStatBoard {...profileStatBoard(preview, { audience: 'owner', sharing: snap.sharing })} mealPhotos={preview.mealPhotos} />
+            <ProfileStatBoard {...profileStatBoard(preview, { audience: 'owner', sharing: snap.sharing, heightCm: me.heightCm })} mealPhotos={preview.mealPhotos} />
             {preview.stage ? <T>Stage: {preview.stage}</T> : null}
             {preview.sober ? <T>{formatSoberShare(preview.sober)}</T> : null}
             {preview.milestones.length ? <T>{preview.milestones.join(', ')}</T> : null}
@@ -404,7 +406,7 @@ export function PublicProfileCard() {
                 thumbColor={theme.colors.surface}
               />
             </View>
-            <T variant="muted">{PHOTO_ALERT_NOTE} This switch covers that alert as well.</T>
+            <Explain title="About photo alerts" about="photo alerts" text={`${PHOTO_ALERT_NOTE} This switch covers that alert as well.`} />
             <Field label="Name" value={name} onChangeText={changeName} onBlur={() => void saveName()} placeholder="What should we call you?" />
             {saved.name ? <T>Saved ✓</T> : null}
             <Field label="Town or area" value={town} onChangeText={changeTown} onBlur={() => void saveTown()} placeholder="Bristol, or leave blank" />
@@ -475,7 +477,7 @@ export function PublicProfileCard() {
         ) : null}
       </Card>
       <HiddenShareLine labels={preview.hiddenLabels} onOpen={(href) => router.push(href as never)} />
-      <T variant="muted">{NEVER_SHARED}</T>
+      <Explain title="About what stays hidden" about="what stays hidden" text={NEVER_SHARED} />
     </View>
   );
 }

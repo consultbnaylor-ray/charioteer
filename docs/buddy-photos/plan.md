@@ -18,7 +18,7 @@ The composer opens in that card:
 - A switch, **Allow buddies to save this photo**, on by default. Off hides Save on their phone. It does not stop a screenshot.
 - **Send**.
 
-The first time it opens, and again above Send, the card says: “Only the buddies you choose can see this. Not the Community.” Under that, always: “Someone you send it to can still show it to another person. A screenshot cannot be stopped.” The sender also sees, the first time and above Send: “Buddies you share with can save this photo to their phone. Deleting it in Charioteer won't remove a copy they've already saved.” There is no download button inside Charioteer. Help and the crisis lines stay where they are, in the menu.
+The first time it opens, and again above Send, the card says: “Only the buddies you choose can see this. Not the Community.” Under that, always: “Someone you send it to can still show it to another person. A screenshot cannot be stopped.” The sender also sees, the first time and above Send: “Buddies you share with can save this photo to their phone. Deleting it in IronFire won't remove a copy they've already saved.” There is no download button inside IronFire. Help and the crisis lines stay where they are, in the menu.
 
 VoiceOver: the People button’s name is Share a photo. The picture’s name is the caption. With no caption, it is “Photo from {name}”.
 
@@ -60,9 +60,9 @@ Tapping a tile opens the viewer: the full photo, caption, who, and when. The sen
 
 Ben approved the add-only permission (his words: “Happy to approve”). That approval is the purpose sentence and the media-library config on this branch. It is not approval to apply the migration, and it is not approval to ship.
 
-The sentence on `NSPhotoLibraryAddUsageDescription`, and on the plugin’s `savePhotosPermission`, is: “Charioteer saves photos shared with you into a Charioteer album on your phone. It never reads your other photos.”
+The sentence on `NSPhotoLibraryAddUsageDescription`, and on the plugin’s `savePhotosPermission`, is: “IronFire saves photos shared with you into an IronFire album on your phone. It never reads your other photos.”
 
-`expo-media-library` ~57.0.5 is installed. The plugin keeps the existing library sentence for Choose photo, so it does not replace it with “Allow Charioteer to access your photos.” `isAccessMediaLocationEnabled` is false. `granularPermissions` is empty, so the plugin does not add `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, or `READ_MEDIA_AUDIO`. `android.blockedPermissions` removes `READ_EXTERNAL_STORAGE`, `READ_MEDIA_VISUAL_USER_SELECTED`, and `ACCESS_MEDIA_LOCATION` as well. `plugins/withAddOnlyPhotoSave.js` is listed before that plugin so it runs afterwards, and it takes off `android:requestLegacyExternalStorage`. The library’s own manifest still asks for `WRITE_EXTERNAL_STORAGE` up to Android 12, which is the add permission on those phones. A generated prebuild removes every photo read permission. `WRITE_EXTERNAL_STORAGE` stays. Android 12 and earlier need it to add a file. Android 13 and later can add a file without a storage permission. iOS build number stays 67 on this branch.
+`expo-media-library` ~57.0.5 is installed. The plugin keeps the existing library sentence for Choose photo, so it does not replace it with “Allow IronFire to access your photos.” `isAccessMediaLocationEnabled` is false. `granularPermissions` is empty, so the plugin does not add `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, or `READ_MEDIA_AUDIO`. `android.blockedPermissions` removes `READ_EXTERNAL_STORAGE`, `READ_MEDIA_VISUAL_USER_SELECTED`, and `ACCESS_MEDIA_LOCATION` as well. `plugins/withAddOnlyPhotoSave.js` is listed before that plugin so it runs afterwards, and it takes off `android:requestLegacyExternalStorage`. The library’s own manifest still asks for `WRITE_EXTERNAL_STORAGE` up to Android 12, which is the add permission on those phones. A generated prebuild removes every photo read permission. `WRITE_EXTERNAL_STORAGE` stays. Android 12 and earlier need it to add a file. Android 13 and later can add a file without a storage permission. iOS build number stays 67 on this branch.
 
 The only permission call is `requestAddOnlyPhotoSave` in `src/ui/saveSharedPhoto.ts`. It calls `requestPermissionsAsync(true)`, which is add-only. Nothing in the app calls it yet. It is for the first tap on Save, not for launch. The screen is not built, so Save is still only on the layout proofs. The system sheet below is a layout proof of that first tap. It is not a capture from a phone.
 
@@ -72,11 +72,11 @@ The only permission call is `requestAddOnlyPhotoSave` in `src/ui/saveSharedPhoto
 
 The action, once the screen exists, is **Save to Photos**. The file it writes is the JPEG that already had the camera details removed.
 
-A setting on Shared Photos, **Automatically save photos I share to my Charioteer album**, starts off and stays on this phone only. It applies to photos this person sends. A photo received from a buddy is saved only when that person taps Save. It is never automatic. If the sender turned **Allow buddies to save this photo** off, the recipient’s Save button is hidden. The screenshot line stays.
+A setting on Shared Photos, **Automatically save photos I share to my IronFire album**, starts off and stays on this phone only. It applies to photos this person sends. A photo received from a buddy is saved only when that person taps Save. It is never automatic. If the sender turned **Allow buddies to save this photo** off, the recipient’s Save button is hidden. The screenshot line stays.
 
 The quick-photo sheet does not explain albums. After Save to Photos, Shared Photos says “Saved to your photo library.” The add-only purpose string is unchanged.
 
-SDK 57’s `Album.create` and `Album.get` call `checkIfFullAccessGranted` before they run. That is a library read. `Asset.create` checks the add-only permission, then, if an album is passed, looks the asset up again, which is also a read. This branch does not call those. It does not switch to full library read. A named Charioteer album therefore cannot be created with the current Expo calls under the permission Ben approved. The Save button stays unwired until there is a way to add the file to that album without reading the library. `saveToLibraryAsync` is add-only and does not take an album name, so it is not used either.
+SDK 57’s `Album.create` and `Album.get` call `checkIfFullAccessGranted` before they run. That is a library read. `Asset.create` checks the add-only permission, then, if an album is passed, looks the asset up again, which is also a read. This branch does not call those. It does not switch to full library read. A named IronFire album therefore cannot be created with the current Expo calls under the permission Ben approved. The Save button stays unwired until there is a way to add the file to that album without reading the library. `saveToLibraryAsync` is add-only and does not take an album name, so it is not used either.
 
 The purpose sentence already on the camera and the library still says other people cannot see the photo. That stays as it is in this change. It is rewritten when the buddy-photo screen is built, because a photo sent to a buddy would make it false.
 
@@ -148,7 +148,7 @@ This migration does not change `export_my_data` or the account-delete function. 
 - Retention: until the sender deletes that photo, or deletes the account. Hide does not delete the file. A report outlives the photo. A signed link can linger for about 15 minutes.
 - The diary tick is a separate private copy, with the diary’s own retention.
 - Not used for advertising. Screenshots and a buddy showing the picture onward cannot be prevented, and the screen says so.
-- A copy saved into the phone’s Charioteer album is on that device. Deleting the photo in Charioteer does not delete that copy. The sender is told this before they send. The add-only permission sentence is in the app config. The Save button is not wired, because creating the named album with Expo’s current calls needs a library read.
+- A copy saved into the phone’s IronFire album is on that device. Deleting the photo in IronFire does not delete that copy. The sender is told this before they send. The add-only permission sentence is in the app config. The Save button is not wired, because creating the named album with Expo’s current calls needs a library read.
 - This note is not a solicitor’s DPIA.
 
 ## Camera and library

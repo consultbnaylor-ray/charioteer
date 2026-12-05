@@ -1,7 +1,7 @@
 import { formatUkLongWhen, formatUkTime } from '../domain/dates';
 
 /**
- * Types Charioteer asks to read. It does not request write access.
+ * Types IronFire asks to read. It does not request write access.
  * Blood oxygen is not requested: the fitness snapshot does not use it.
  */
 export const APPLE_HEALTH_READ_TYPES = [
@@ -27,18 +27,16 @@ export const APPLE_HEALTH_READ_TYPES = [
 ] as const;
 
 export const APPLE_HEALTH_SHARE =
-  'Charioteer reads steps, sleep, heart rate, resting heart rate, heart rate variability, cardio fitness, walking heart rate, heart rate recovery, workouts, walking, cycling and swimming distance, plus weight, height, body fat, lean body mass, active energy, and exercise minutes. Daily totals are saved to your Charioteer account. During a walk, run, or cycle you start, the latest heart rate from Apple Health can be shown on that screen. A workout route is read only when you open it, and that path is not saved to your account. Summaries are used by the AI coach only if you turn on health data for Thumos. It is not used for ads.';
+  'IronFire reads steps, sleep, heart rate, resting heart rate, heart rate variability, cardio fitness, walking heart rate, heart rate recovery, workouts, walking, cycling and swimming distance, plus weight, height, body fat, lean body mass, active energy, and exercise minutes. Daily totals are saved to your IronFire account. During a walk, run, or cycle you start, the latest heart rate from Apple Health can be shown on that screen. A workout route is read only when you open it, and that path is not saved to your account. Summaries are used by the AI coach only if you turn on health data for Thumos. It is not used for ads.';
 
 export const APPLE_HEALTH_INTRO =
-  'Connect Apple Health to see your steps, sleep, heart rate, cardio fitness, workouts, exercise minutes, walking, cycling and swimming distance, weight, and body readings here, and to save the food and water you log. Charioteer reads those on your iPhone and keeps a short summary. It writes only the meals and water you save: energy, protein, carbohydrate, sugar, fibre, fat, sodium and water. It does not write steps, sleep, heart rate, or weight. It does not use readings for ads. Other people never see them. You can disconnect any time in Settings > Health > Data Access & Devices.';
+  'Connect Apple Health to see your steps, sleep, heart rate, cardio fitness, workouts, exercise minutes, walking, cycling and swimming distance, weight, and body readings here, and to save the food and water you log. IronFire reads those on your iPhone and keeps a short summary. It writes only the meals and water you save: energy, protein, carbohydrate, sugar, fibre, fat, sodium and water. It does not write steps, sleep, heart rate, or weight. It does not use readings for ads. Other people never see them. You can disconnect any time in Settings > Health > Data Access & Devices.';
 
 export const APPLE_HEALTH_WEB = 'Apple Health connects in the iPhone app. Here you can log readings yourself.';
 
-export const APPLE_HEALTH_DENIED =
-  'Apple Health did not finish the permission request. Turn categories on in the Health app: profile picture (top right) > Privacy > Apps > Charioteer. On iOS versions that have it: Settings > Health > Data Access & Devices > Charioteer.';
+export const APPLE_HEALTH_DENIED = "Apple Health didn't finish the permission request.";
 
-export const APPLE_HEALTH_CONSENT =
-  'Health data is off. Turn it on in Privacy & consent if you want steps, sleep, and the other readings kept here.';
+export const APPLE_HEALTH_CONSENT = "Health data is off, so IronFire isn't keeping your readings.";
 
 export const APPLE_HEALTH_UNAVAILABLE = 'Apple Health is not available on this device.';
 

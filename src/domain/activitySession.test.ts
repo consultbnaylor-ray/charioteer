@@ -200,7 +200,10 @@ describe('activity session', () => {
     expect(outside.indexOf('label="Find a route"')).toBeLessThan(outside.indexOf('label="Start a walk"'));
     expect(outside.indexOf('label="Start a walk"')).toBeLessThan(outside.indexOf('label="Start a run"'));
     expect(outside.indexOf('label="Start a run"')).toBeLessThan(outside.indexOf('label="Start a cycle"'));
-    expect(outside.indexOf('label="Start a cycle"')).toBeLessThan(outside.indexOf('label="Open the map"'));
+    expect(outside.indexOf('PREFER_PATHS_LABEL')).toBeLessThan(outside.indexOf('label="Find a route"'));
+    expect(outside.indexOf('label="Start a cycle"')).toBeLessThan(outside.indexOf('label="See previous routes"'));
+    expect(outside).toContain('tone="good"');
+    expect(outside).not.toContain('Open the map');
     expect(outside).toContain('SUMMARIES_HINT');
     expect(outside).toContain('<OutingInProgressBanner />');
     expect(readFileSync('src/app/(main)/home.tsx', 'utf8')).toContain('<OutingInProgressBanner />');
@@ -247,7 +250,7 @@ describe('activity session', () => {
     expect(JSON.stringify(two)).not.toMatch(/latitude|longitude/);
     expect(OUTING_HEART_HINT).toBe('On an Apple Watch, start a workout. The Watch records it in Apple Health.');
     expect(WATCH_HEART_HINT).toBe('Start a workout on your Apple Watch to show heart rate. The iPhone does not measure it.');
-    expect(HEART_FOREGROUND_LINE).toBe('Heart rate updates while Charioteer is in front. It does not update while the app is suspended. The number stays on this phone and is not sent.');
+    expect(HEART_FOREGROUND_LINE).toBe('Heart rate updates while IronFire is in front. It does not update while the app is suspended. The number stays on this phone and is not sent.');
     const outingScreen = readFileSync('src/app/(main)/activity.tsx', 'utf8');
     const gymScreen = readFileSync('src/app/(main)/gym-session.tsx', 'utf8');
     expect(outingScreen).toContain('{OUTING_HEART_HINT}');

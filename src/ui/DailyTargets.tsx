@@ -5,6 +5,7 @@ import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { useRepository, useSnapshot } from '@/data';
+import { dailyTargetChip, splitUrgentCopy } from '@/domain/compactLines';
 import { buildDailyTargets, DAILY_TARGETS_CAVEAT } from '@/domain/dailyTargets';
 import { formatUkCompactWhen, isoDay } from '@/domain/dates';
 import { formatAxisNumber, placeAxisLabels, progressDateTicks, yAxisTicks } from '@/domain/readingChart';
@@ -19,9 +20,12 @@ import { weightPointsFrom } from '@/domain/nutrition';
 import { weightReadingKg, weightWaistWrite, type WeightUnitMode } from '@/domain/weightEntry';
 import { useHealthSources } from '@/health/useHealthSources';
 import { pickProgressPhoto } from '@/ui/prepareProgressPhoto';
+import { MoreInfo } from '@/ui/MoreInfo';
 import { statsToneColors } from '@/ui/statsPalette';
 import { useAppTheme } from '@/ui/theme';
+import { CardSourceMark, GarminChartSentence } from '@/ui/GarminAttribution';
 import { Button, Card, Choice, Field, T, playSavedHaptic } from '@/ui/ui';
+import type { CardSource } from '@/domain/cardSource';
 
 const PROGRESS_PHOTO_AUTOSAVE = 'progress-photo-auto-save';
 
@@ -104,15 +108,27 @@ export function DailyTargets() {
       <T variant="label">Daily Targets</T>
       {plan ? (
         <>
-          <T>{plan.headline}</T>
-          <T>{plan.intake}</T>
-          <T>{plan.activity}</T>
-          <T>{plan.weigh}</T>
-          {plan.pace ? <T>{plan.pace}</T> : null}
-          {plan.fuelNote ? <T>{plan.fuelNote}</T> : null}
+          <T numberOfLines={1}>{dailyTargetChip(plan)}</T>
+          {plan.pace ? <UrgentPace text={plan.pace} /> : null}
+          <MoreInfo title="About these targets" about="these targets">
+            <T>{plan.headline}</T>
+            <T>{plan.intake}</T>
+            <T>{plan.activity}</T>
+            <T>{plan.weigh}</T>
+            {plan.pace && splitUrgentCopy(plan.pace).rest ? <T>{splitUrgentCopy(plan.pace).rest}</T> : null}
+            {plan.fuelNote ? <T>{plan.fuelNote}</T> : null}
+            <T variant="muted">{plan.caveat ?? DAILY_TARGETS_CAVEAT}</T>
+          </MoreInfo>
         </>
       ) : (
-        <T variant="muted">{targetOn ? `Target date ${targetOn}` : 'Set an optional target date on the goal if you want a path on the graph.'}</T>
+        <>
+          <T numberOfLines={1}>{targetOn ? `Target date ${targetOn}` : 'No target date yet'}</T>
+          {targetOn ? null : (
+            <MoreInfo title="About these targets" about="these targets">
+              <T>Set an optional target date on the goal if you want a path on the graph.</T>
+            </MoreInfo>
+          )}
+        </>
       )}
       <GoalProgressGraph
         series={series}
@@ -123,17 +139,25 @@ export function DailyTargets() {
         line={theme.colors.line}
         accent={green}
         surface={theme.colors.surface}
+        vo2Source={vo2CardSource(vo2)}
       />
       <ProgressPhotoButton today={today} />
       {targetKg != null ? <WeightInline /> : null}
-      <T variant="muted">{plan?.caveat ?? DAILY_TARGETS_CAVEAT}</T>
-      {vo2Chart.sourceLabel ? <T variant="muted">{vo2Chart.sourceLabel}</T> : null}
     </Card>
   );
 }
 
 const PLOT_H = 156;
 const GUTTER = 56;
+
+function vo2CardSource(points: readonly { source: 'garmin' | 'apple' }[]): CardSource | null {
+  const garmin = points.some((point) => point.source === 'garmin');
+  const apple = points.some((point) => point.source === 'apple');
+  if (garmin && apple) return 'both';
+  if (garmin) return 'garmin';
+  if (apple) return 'apple';
+  return null;
+}
 
 function ukDayMonth(iso: string): string {
   const [year, month, day] = iso.split('-').map(Number);
@@ -166,6 +190,7 @@ function GoalProgressGraph({
   line,
   accent,
   surface,
+  vo2Source = null,
 }: {
   series: ReturnType<typeof goalProgressSeries>;
   photos: readonly GoalProgressPhoto[];
@@ -175,6 +200,7 @@ function GoalProgressGraph({
   line: string;
   accent: string;
   surface: string;
+  vo2Source?: CardSource | null;
 }) {
   const [open, setOpen] = useState<GoalProgressPhoto | null>(null);
   const [width, setWidth] = useState(0);
@@ -222,6 +248,7 @@ function GoalProgressGraph({
         end={series.end}
         width={width}
         empty="No VO2 max readings yet"
+        source={vo2Source ?? null}
         latest={latestVo2 ? readingCallout(latestVo2.value, 'ml/kg/min', latestVo2.day, today) : null}
         target={vo2Target ? targetCallout(vo2Target.value, 'ml/kg/min', vo2Target.day) : null}
         reason={series.vo2Lines}
@@ -263,6 +290,7 @@ function MiniSeries({
   target,
   reason = [],
   caption = null,
+  source = null,
 }: {
   title: string;
   unit: string;
@@ -281,13 +309,14 @@ function MiniSeries({
   target: string | null;
   reason?: readonly string[];
   caption?: string | null;
+  source?: CardSource | null;
 }) {
-  const why = (
-    <>
+  const why = reason.length > 0 || caption ? (
+    <MoreInfo title="About this chart" about={title}>
       {reason.map((line) => <T key={line} variant="muted">{line}</T>)}
       {caption ? <T variant="muted">{caption}</T> : null}
-    </>
-  );
+    </MoreInfo>
+  ) : null;
   if (actual.length === 0) {
     return (
       <View style={{ gap: 4, alignSelf: 'stretch' }}>
@@ -315,6 +344,8 @@ function MiniSeries({
   return (
     <View accessibilityLabel={`${title}. ${latest ?? empty}. ${target ?? ''}`} style={{ gap: 4, alignSelf: 'stretch' }}>
       <T>{title}</T>
+      {source ? <CardSourceMark source={source} /> : null}
+      <GarminChartSentence source={source} />
       {latest ? <T>{latest}</T> : null}
       {target ? <T variant="muted">{target}</T> : null}
       {why}
@@ -343,6 +374,12 @@ function MiniSeries({
       {shortUnit ? null : <T variant="muted">{unit}</T>}
     </View>
   );
+}
+
+function UrgentPace({ text }: { text: string }) {
+  const shown = splitUrgentCopy(text).shown;
+  if (!shown) return null;
+  return <T>{shown}</T>;
 }
 
 function ProgressPhotoFrame({ photo, stamp }: { photo: GoalProgressPhoto; stamp: string }) {

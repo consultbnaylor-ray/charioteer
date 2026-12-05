@@ -1,4 +1,5 @@
 import type { NewHealthSample } from '@/data/types';
+import type { HealthReadFailure } from '@/domain/healthUpload';
 import type { WorkoutBucketMap } from '@/domain/nutrition';
 import type { AppleHealthBody, AppleHealthComposition } from '@/health/connection';
 
@@ -8,8 +9,13 @@ export type HealthSyncResult =
     samples: NewHealthSample[];
     activeEnergyKcal: number | null;
     composition?: AppleHealthComposition[];
+    failedKinds?: HealthReadFailure[];
+    /** How many HealthKit kinds were attempted. Compared with failedKinds. */
+    attempted?: number;
+    /** The phone is locked. Nothing was read, and the card stays as it was. */
+    quiet?: boolean;
   }
-  | { ok: false; message: string };
+  | { ok: false; message: string; cause?: unknown };
 
 export type AppleHealthBodyRead =
   | { ok: true; body: AppleHealthBody }
@@ -20,7 +26,7 @@ const HEALTH_HERE = 'Apple Health connects in the iPhone app. Here you can log r
 /** Web and Android read the account's saved readings. Apple Health is iOS-only. */
 export async function syncAppleHealth(
   _overrides: WorkoutBucketMap = {},
-  _options?: { authorize?: boolean },
+  _options?: { authorize?: boolean; fullWindowKinds?: readonly string[] },
 ): Promise<HealthSyncResult> {
   return { ok: false, message: HEALTH_HERE };
 }

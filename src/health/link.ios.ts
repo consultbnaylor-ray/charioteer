@@ -42,7 +42,7 @@ export async function connectAppleHealth(): Promise<AppleHealthAccess> {
 }
 
 /**
- * Health app first. iOS has no link to Privacy > Apps > Charioteer.
+ * Health app first. iOS has no link to Privacy > Apps > IronFire.
  * The app's own Settings page is the fallback, where Health can appear.
  */
 export async function openHealthApp(): Promise<void> {

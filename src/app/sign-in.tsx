@@ -1,19 +1,44 @@
 import { Link, useLocalSearchParams } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Keyboard, Pressable, View } from 'react-native';
 
 import { APP_FULL_NAME } from '@/domain/appName';
 import { appleSignInEnabled } from '@/config/publicEnv';
 import { useRepository, useSnapshot } from '@/data';
 import { crisisHelplines } from '@/data/catalogue';
 import { DEMO_PASSWORD } from '@/data/demo-seed';
-import { RESET_SENT_MESSAGE, asUserFacing } from '@/domain/errors';
+import { RESET_SENT_MESSAGE, asUserFacing, signInNetworkHint } from '@/domain/errors';
+import { signInPendingAfterAttempt } from '@/domain/signInHandoff';
+import { OpeningDay } from '@/ui/OpeningDay';
 import { Button, Card, ErrorNote, Field, Mark, Screen, T, Wordmark } from '@/ui/ui';
 import { useAppTheme } from '@/ui/theme';
 
 function firstParam(value: string | string[] | undefined): string {
   return Array.isArray(value) ? value[0] ?? '' : value ?? '';
+}
+
+function WhyIronFire() {
+  const theme = useAppTheme();
+  const size = theme.scale;
+  return (
+    <View style={{ gap: 4 }}>
+      <T
+        accessibilityRole="header"
+        style={{
+          fontFamily: theme.font.bodyStrong,
+          fontSize: 17 * size,
+          lineHeight: 22 * size,
+          color: theme.colors.ink,
+        }}
+      >
+        Why IronFire?
+      </T>
+      <T variant="muted" style={{ fontSize: 15 * size, lineHeight: 21 * size }}>
+        Iron is shaped by fire. The name stands for forging inner strength and discipline in the same way: through daily effort, when it would be easier to give in.
+      </T>
+    </View>
+  );
 }
 
 export default function SignIn() {
@@ -29,6 +54,7 @@ export default function SignIn() {
   const [resetPending, setResetPending] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const helplines = crisisHelplines(snap.resources);
+  const networkHint = signInNetworkHint(error);
 
   useEffect(() => {
     const next = firstParam(params.email);
@@ -38,12 +64,14 @@ export default function SignIn() {
   async function submit(nextEmail: string, nextPassword: string) {
     setPending(true);
     setError(null);
+    Keyboard.dismiss();
     try {
       await repo.signIn(nextEmail, nextPassword);
+      // Auth success is not the next screen. Leave the spinner up until
+      // sign-in is replaced, or until the shell's opening view takes over.
     } catch (err) {
       setError(asUserFacing(err, 'sign-in').message);
-    } finally {
-      setPending(false);
+      if (signInPendingAfterAttempt(true) === 'clear') setPending(false);
     }
   }
 
@@ -61,17 +89,10 @@ export default function SignIn() {
     }
   }
 
+  if (pending) return <OpeningDay background={theme.colors.bg} />;
+
   return (
-    <Screen
-      title="Hold the reins."
-      intro="The Beginning is the Most Important Part of the Work"
-      introStyle={{
-        fontFamily: theme.font.bodyItalic,
-        fontSize: 19 * theme.scale,
-        lineHeight: 26 * theme.scale,
-        color: theme.colors.ink,
-      }}
-    >
+    <Screen title="Embrace the flames." intro={<WhyIronFire />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
         <Mark size={168} />
         <View style={{ gap: 4, flexShrink: 1 }}>
@@ -80,7 +101,7 @@ export default function SignIn() {
         </View>
       </View>
       <Card>
-        <T variant="body">For anyone stepping away from alcohol, and anyone building a clearer, more meaningful life.</T>
+        <T variant="body">For those stepping away from alcohol, or anyone simply wanting to boost their fitness and overall health.</T>
       </Card>
       <Pressable accessibilityRole="link" onPress={() => setHelpOpen((open) => !open)}>
         <T variant="body" style={{ color: theme.colors.danger, textDecorationLine: 'underline' }}>Need help now?</T>
@@ -117,13 +138,19 @@ export default function SignIn() {
         <T variant="body" style={{ textDecorationLine: 'underline' }}>Forgot password?</T>
       </Pressable>
       <ErrorNote>{error}</ErrorNote>
+      {networkHint ? <T variant="muted">{networkHint}</T> : null}
       {notice ? <T variant="muted">{notice}</T> : null}
       <Button label="Sign in" pending={pending} onPress={() => submit(email, password)} />
       {appleSignInEnabled() ? (
         <Button label="Sign in with Apple" tone="quiet" onPress={() => {
+          setPending(true);
           setError(null);
           setNotice(null);
-          void repo.signInWithApple().catch((err: unknown) => setError(asUserFacing(err, 'sign-in').message));
+          Keyboard.dismiss();
+          void repo.signInWithApple().catch((err: unknown) => {
+            setError(asUserFacing(err, 'sign-in').message);
+            setPending(false);
+          });
         }} />
       ) : null}
       <Link href="/sign-up">

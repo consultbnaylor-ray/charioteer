@@ -22,6 +22,8 @@ import {
   type GratitudePhoto,
 } from '@/domain/gratitude';
 import { dismissSheetBeforePhotoPicker, gratitudePhotoLimitMessage, photoPickerSheetDelay } from '@/domain/gratitudePhotos';
+import { createComposerSave, gratitudePhotoShareLabel } from '@/domain/gratitudeSave';
+import { randomId } from '@/domain/id';
 import { SHARE_NEW_GRATITUDE, SHARE_NEW_GRATITUDE_HINT, toggleShareId } from '@/domain/profileSharing';
 import { DateField } from '@/ui/DateField';
 import { OwnerPhoto } from '@/ui/OwnerPhoto';
@@ -44,9 +46,12 @@ type ReflectState = {
   entryId: string;
   comment: string;
   suggestions: { text: string; added: boolean }[];
+  /** Our AI provider refused for billing, so the reflection is the built-in one. */
+  notice?: string;
 };
 
-type PendingPhoto = { entryId: string; bytes: Uint8Array; previewUri: string };
+/** photoId stays the same on Try again, so a retry never stores the photo twice. */
+type PendingPhoto = { entryId: string; photoId: string; bytes: Uint8Array; previewUri: string };
 
 export default function GratitudeDiary() {
   const repo = useRepository();
@@ -68,7 +73,9 @@ export default function GratitudeDiary() {
   const [editFavourite, setEditFavourite] = useState(false);
   const [editDate, setEditDate] = useState(() => startOfLocalDay(new Date()));
   const [confirmId, setConfirmId] = useState<string | null>(null);
-  const composerId = useRef<string | null>(null);
+  /** One insert for the composer line, shared by the photo buttons and Add to the diary. */
+  const composerSave = useRef(createComposerSave());
+  const adding = useRef(false);
   const photoBusy = useRef(false);
   const [composerEntryId, setComposerEntryId] = useState<string | null>(null);
   const [reflect, setReflect] = useState<ReflectState | null>(null);
@@ -93,7 +100,7 @@ export default function GratitudeDiary() {
   const composerPhotos = composerEntry?.photos ?? [];
 
   function clearComposer() {
-    composerId.current = null;
+    composerSave.current.reset();
     setComposerEntryId(null);
     setBody('');
     setFavourite(false);
@@ -102,49 +109,42 @@ export default function GratitudeDiary() {
   }
 
   async function addEntry() {
+    if (adding.current) return;
     const plan = planGratitudeEntry(body, isoDay(date), today);
     if (!plan.ok) {
       setError(plan.message);
       return;
     }
+    adding.current = true;
     setPending(true);
     setError(null);
+    const fields = {
+      body: plan.body,
+      entryDate: plan.entryDate,
+      category: draftCategory,
+      isFavourite: favourite,
+    };
     try {
-      const existing = composerId.current;
-      const saved = existing != null && repo.getSnapshot().gratitude.some((item) => item.id === existing);
-      if (saved && existing) {
-        await repo.updateGratitudeEntry(existing, {
-          body: plan.body,
-          entryDate: plan.entryDate,
-          category: draftCategory,
-          isFavourite: favourite,
-        });
-      } else {
-        await repo.addGratitudeEntry({
-          body: plan.body,
-          entryDate: plan.entryDate,
-          category: draftCategory,
-          isFavourite: favourite,
-        });
-      }
+      // A photo may already have saved this line, or be saving it now.
+      // Join that insert, then write the latest text onto the same row.
+      const saved = await composerSave.current.ensure(() => repo.addGratitudeEntry(fields));
+      if (!saved.created) await repo.updateGratitudeEntry(saved.id, fields);
       clearComposer();
     } catch (err) {
       setError(shownError(err, 'Could not save that line.'));
     } finally {
+      adding.current = false;
       setPending(false);
     }
   }
 
   async function ensureComposerEntry(): Promise<string> {
-    const known = composerId.current;
-    if (known && repo.getSnapshot().gratitude.some((item) => item.id === known)) return known;
-    const id = await repo.addGratitudeEntry({
+    const { id } = await composerSave.current.ensure(() => repo.addGratitudeEntry({
       body,
       entryDate: isoDay(date),
       category: draftCategory,
       isFavourite: favourite,
-    });
-    composerId.current = id;
+    }));
     setComposerEntryId(id);
     return id;
   }
@@ -203,8 +203,8 @@ export default function GratitudeDiary() {
     try {
       await repo.deleteGratitudeEntry(id);
       setConfirmId(null);
-      if (composerId.current === id) {
-        composerId.current = null;
+      if (composerSave.current.id() === id) {
+        composerSave.current.reset();
         setComposerEntryId(null);
       }
       if (editing?.id === id) setEditing(null);
@@ -233,9 +233,10 @@ export default function GratitudeDiary() {
           text,
           added: entries.some((item) => sameGratitudeBody(item.body, text)),
         })),
+        ...(result.notice ? { notice: result.notice } : {}),
       });
     } catch (err) {
-      setError(shownError(err, 'Could not reflect just now.'));
+      setError(shownError(err, 'Could not reflect just now.') || null);
     } finally {
       setReflectingId(null);
     }
@@ -272,7 +273,7 @@ export default function GratitudeDiary() {
     setError(null);
     setPhotoNotice(null);
     const editSnapshot = target.kind === 'edit' ? editing : null;
-    let entryId = target.kind === 'entry' ? target.id : target.kind === 'edit' ? editing?.id ?? null : composerId.current;
+    let entryId = target.kind === 'entry' ? target.id : target.kind === 'edit' ? editing?.id ?? null : composerSave.current.id();
     if (target.kind === 'composer') {
       const plan = planGratitudeEntry(body, isoDay(date), today);
       if (!plan.ok) {
@@ -302,7 +303,7 @@ export default function GratitudeDiary() {
       if (!picked) return;
       if (target.kind === 'composer') entryId = await ensureComposerEntry();
       if (!entryId) return;
-      await storePhoto(entryId, { entryId, bytes: picked.bytes, previewUri: picked.previewUri });
+      await storePhoto(entryId, { entryId, photoId: randomId(), bytes: picked.bytes, previewUri: picked.previewUri });
     } catch (err) {
       setError(shownError(err, 'Could not add that photo.'));
     } finally {
@@ -318,12 +319,14 @@ export default function GratitudeDiary() {
     setPhotoPending('save');
     setPhotoNotice(null);
     try {
-      await repo.addGratitudePhoto(entryId, next.bytes);
+      await repo.addGratitudePhoto(entryId, next.bytes, next.photoId);
       setUpload(null);
       setPhotoNotice('Photo saved');
       playSavedHaptic();
     } catch (err) {
-      setError(shownError(err, 'Could not save that photo.'));
+      // The line is already saved. Keep the photo on screen with Try again,
+      // which stores this same photo on this same line.
+      setError(`Photo not saved. ${shownError(err, 'Could not save that photo.')} Tap Try again.`);
     } finally {
       setPhotoPending((current) => (current === 'save' ? null : current));
     }
@@ -389,7 +392,12 @@ export default function GratitudeDiary() {
           onView={setViewing}
           onRetry={(next) => void storePhoto(next.entryId, next)}
         />
-        <Button label="Add to the diary" pending={pending && !editing} onPress={() => void addEntry()} />
+        <Button
+          label="Add to the diary"
+          pending={pending && !editing}
+          disabled={pending}
+          onPress={() => void addEntry()}
+        />
       </Card>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Choice label="All" selected={view === 'all'} onPress={() => setView('all')} />
@@ -460,10 +468,10 @@ export default function GratitudeDiary() {
                   onView={setViewing}
                   onRetry={(next) => void storePhoto(entry.id, next)}
                 />
-                {entry.photos.map((photo) => (
+                {entry.photos.map((photo, index) => (
                   <ShareOnProfile
                     key={photo.id}
-                    label="Include photo"
+                    label={gratitudePhotoShareLabel(index, entry.photos.length)}
                     item={photo.caption.trim() || 'This gratitude photo'}
                     on={snap.sharing.gratitudePhotoIds.includes(photo.id)}
                     apply={(sharing, selected) => toggleShareId(sharing, 'gratitudePhotoIds', photo.id, selected)}
@@ -502,6 +510,7 @@ export default function GratitudeDiary() {
                 {reflect?.entryId === entry.id ? (
                   <View style={{ gap: 8 }}>
                     <T>{reflect.comment}</T>
+                    {reflect.notice ? <T variant="muted">{reflect.notice}</T> : null}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                       {reflect.suggestions.map((suggestion) => (
                         <Choice
@@ -616,11 +625,11 @@ function PhotoStrip({
   if (!photos.length && !upload) return null;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {photos.map((photo) => (
+      {photos.map((photo, index) => (
         <Pressable
           key={photo.id}
           accessibilityRole="button"
-          accessibilityLabel="View photo"
+          accessibilityLabel={photos.length > 1 ? `View photo ${index + 1}` : 'View photo'}
           onPress={() => onView(photo)}
           style={{ width: 96, height: 96, borderRadius: radius.md, overflow: 'hidden', backgroundColor: theme.colors.sunken }}
         >
@@ -631,6 +640,11 @@ function PhotoStrip({
               <T variant="muted">Photo</T>
             </View>
           )}
+          {photos.length > 1 ? (
+            <View pointerEvents="none" style={{ position: 'absolute', top: 4, left: 4, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.6)' }}>
+              <T style={{ color: '#F3F3EE', fontSize: 13, lineHeight: 16 }}>{index + 1}</T>
+            </View>
+          ) : null}
         </Pressable>
       ))}
       {upload ? <SavingThumb previewUri={upload.previewUri} saving={saving} onRetry={() => onRetry(upload)} /> : null}

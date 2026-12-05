@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { useRepository, useSnapshot } from '@/data';
 import { isoDay } from '@/domain/dates';
-import { emptyGarminReadings } from '@/domain/garminConnect';
+import { emptyGarminReadings, garminContextHasReadings } from '@/domain/garminConnect';
 import { resolvedFitnessGoal } from '@/domain/fitnessGoal';
 import { competitionCutActive } from '@/domain/targetWeight';
 import { londonDay } from '@/domain/healthInsights';
@@ -12,6 +12,8 @@ import { THUMOS_ANALYSE_AGAIN } from '@/domain/thumosReading';
 import { useHealthSources } from '@/health/useHealthSources';
 import { useAppTheme } from '@/ui/theme';
 import { AiCreditLine } from '@/ui/AiCreditLine';
+import { ThumosGarminNote } from '@/ui/ThumosGarminNote';
+import { isAiGateNotice } from '@/domain/aiGate';
 import { Button, Card, T } from '@/ui/ui';
 
 /**
@@ -25,6 +27,7 @@ export function ThumosStatsAnalysis() {
   const [pending, setPending] = useState(false);
   const [sections, setSections] = useState<AnalysisSection[]>([]);
   const [local, setLocal] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const profile = snap.profile;
   if (!profile) return null;
@@ -54,7 +57,7 @@ export function ThumosStatsAnalysis() {
           age: snap.nutrition.goalAge,
           today: londonDay(new Date()),
         }) : false,
-        hideCalories: snap.nutrition?.hideCalories === true,
+        hideCalories: false,
         logs: (snap.foodLogs ?? []).map((log) => ({
           eatenOn: log.eatenOn,
           meal: log.meal,
@@ -74,7 +77,10 @@ export function ThumosStatsAnalysis() {
         fuelNote: summary.fuelNote,
       }));
       setLocal(result.source === 'local');
+      setNotice(result.notice ?? null);
     } catch (err) {
+      // A used-up allowance shows its own note with the Upgrade button.
+      if (isAiGateNotice(err)) return;
       setError(err instanceof Error ? err.message : 'Analysis did not answer.');
     } finally {
       setPending(false);
@@ -100,6 +106,7 @@ export function ThumosStatsAnalysis() {
   return (
     <Card>
       <T variant="label">Thumos</T>
+      <ThumosGarminNote show={profile.consentHealth === true && garminContextHasReadings(readings ?? emptyGarminReadings())} />
       {sections.map((section, index) => (
         <View key={`${section.title}-${index}`} style={{ gap: 2 }}>
           <T variant="label" style={{ textTransform: 'none', letterSpacing: 0, color: theme.colors.ink, fontSize: 15 }}>{section.title}</T>
@@ -108,7 +115,7 @@ export function ThumosStatsAnalysis() {
           ))}
         </View>
       ))}
-      {local ? <T variant="muted">{THUMOS_ANALYSE_LOCAL}</T> : null}
+      {notice ? <T variant="muted">{notice}</T> : local ? <T variant="muted">{THUMOS_ANALYSE_LOCAL}</T> : null}
       <T variant="muted">{THUMOS_ANALYSIS_CAVEAT}</T>
       <Button
         label={THUMOS_ANALYSE_AGAIN}

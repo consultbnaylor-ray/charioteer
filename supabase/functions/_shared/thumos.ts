@@ -100,7 +100,7 @@ const STAGE_LABEL: Record<ThumosStage, string> = {
   stopped: 'stopped',
   trying_to_stop: 'trying to stop',
   cutting_down: 'trying to cut down',
-  exploring: 'still drinking, just exploring',
+  exploring: 'still drinking, just getting fit and healthy',
 };
 
 export function stageGuidance(stage: ThumosStage): string {
@@ -113,7 +113,7 @@ export function stageGuidance(stage: ThumosStage): string {
   if (stage === 'cutting_down') {
     return 'They are trying to cut down, not saying they have stopped. Be curious and non-judgemental. Reflect what they want. Do not congratulate them on sober days or savings. You may talk about a units goal or drink-free days when CONTEXT includes them.';
   }
-  return 'They are still drinking and just exploring. Be curious and non-judgemental. Do not push them to stop, do not invent sober time, and do not treat a hope as already met.';
+  return 'They are still drinking and just getting fit and healthy. Be curious and non-judgemental. Do not push them to stop, do not invent sober time, and do not treat a hope as already met.';
 }
 
 function resolvedStage(input: ThumosContextInput): ThumosStage {
@@ -266,7 +266,8 @@ export const THUMOS_RETRY_NOTE = [
   'The previous draft was rejected.',
   'It repeated a sentence or a closing line from the last three replies, or it recapped earlier context, or it mentioned a check-in or a health figure that was already used, or it offered to set a reminder, an alarm, a calendar entry, or to contact someone.',
   'Write a fresh reply. Usually 2 to 4 sentences. Answer only what they just said.',
-  'Do not recap. Do not repeat any earlier sentence or closing line. Often no question. Do not offer to do something you cannot do.',
+  'Do not recap. Do not repeat any earlier sentence, opening, or closing line, and do not reuse the same structure or sequence of advice.',
+  'Take a different angle. A short callback to an earlier similar conversation is fine. Often no question. Do not offer to do something you cannot do.',
 ].join(' ');
 
 const SENTENCE_BREAK = /(?<=[.!?])\s+/;
@@ -351,7 +352,19 @@ export function replyRepeatsRecent(reply: string, recentAssistant: readonly stri
   };
   if (nextSentences.some((sentence) => priorSentences.some((earlier) => same(sentence, earlier)))) return true;
   const closing = nextSentences.at(-1) ?? '';
-  return priorClosings.some((earlier) => same(closing, earlier));
+  if (priorClosings.some((earlier) => same(closing, earlier))) return true;
+  // A reused opening, even when the rest of the reply is slightly reworded.
+  const opening = nextSentences[0] ?? '';
+  const priorOpenings = prior.map((item) => replySentences(item)[0] ?? '').filter(Boolean);
+  return priorOpenings.some((earlier) => sameOpening(opening, earlier));
+}
+
+/** True when two openings start with the same six words. Shorter than sharesWordRun, which needs eight. */
+function sameOpening(left: string, right: string): boolean {
+  const a = canonicalSentence(left).split(' ').filter(Boolean);
+  const b = canonicalSentence(right).split(' ').filter(Boolean);
+  if (a.length < 6 || b.length < 6) return false;
+  return a.slice(0, 6).join(' ') === b.slice(0, 6).join(' ');
 }
 
 /** Post-check for one reply against earlier assistant replies, oldest first. */
@@ -457,6 +470,11 @@ export const THUMOS_CHAT = {
   checkInLimit: 4,
   noteLimit: 160,
   maxTokens: 1500,
+  /**
+   * Modest lift over the usual default of 1, so phrasing and angle can vary
+   * without a longer reply. It does not change the token cap.
+   */
+  temperature: 1.1,
   /** First try. Short enough that a fallback model can still answer. */
   firstTimeoutMs: 12_000,
   /** Crisis and withdrawal skip the long wait. A scripted reply still follows if both models fail. */
@@ -587,19 +605,92 @@ export function isThumosFollowUp(rows: { role: string }[]): boolean {
   return rows.some((row) => row.role === 'user');
 }
 
+/** First sentence of each known non-model coach line, used to drop those turns from history. */
+const NON_MODEL_COACH_PREFIXES = [
+  'Thumos cannot reach the coach just now.',
+  'This is not the AI.',
+  'Thumos is resting right now.',
+  'The coach is temporarily unavailable.',
+  'Thumos could not get a reply from the coach just now.',
+  'The coach did not come through that time.',
+  'Thumos is having trouble reaching the coach.',
+  'No coach reply arrived just now.',
+  'Thumos is taking a short pause.',
+  'The coach is not available just now.',
+  'No coach reply came through that time.',
+];
+
+/**
+ * A scripted, offline, or provider-unavailable line, not a real model reply.
+ * Those lines are left out of the model history so they do not use up the window
+ * or get treated as the coach's earlier voice.
+ */
+export function isNonModelCoachReply(row: { role?: string; content?: string }): boolean {
+  if (row.role === 'offline') return true;
+  const text = (row.content ?? '').trim();
+  if (!text) return false;
+  return NON_MODEL_COACH_PREFIXES.some((prefix) => text.startsWith(prefix) || text.includes(prefix));
+}
+
+/** A short opening or closing from an earlier reply, for the "do not reuse" note. */
+export function clipPhrase(text: string, words = 12): string {
+  const tokens = text.replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  if (tokens.length <= words) return tokens.join(' ');
+  return `${tokens.slice(0, words).join(' ')}…`;
+}
+
+/**
+ * A short note, for the turn-specific prompt, of the last real coach replies.
+ * It uses openings and closings already sent, so no new category of personal data is added.
+ */
+export function recentCoachSketch(replies: readonly string[]): string {
+  const recent = replies
+    .map((item) => item.trim())
+    .filter((item) => item && !isNonModelCoachReply({ role: 'assistant', content: item }))
+    .slice(-3);
+  if (!recent.length) return '';
+  const lines = recent.map((reply, index) => {
+    const sentences = replySentences(reply);
+    const opening = clipPhrase(sentences[0] ?? reply);
+    const closing = sentences.length > 1 ? clipPhrase(sentences.at(-1) ?? '') : '';
+    const n = index + 1;
+    return closing && closing !== opening
+      ? `${n}. Opened "${opening}". Closed "${closing}".`
+      : `${n}. "${opening}"`;
+  });
+  return [
+    'RECENT COACH REPLIES',
+    'You already said the following in earlier turns. Do not reuse their openings, structure, sequence of advice, or closings.',
+    ...lines,
+    'If this message is about a similar situation to an earlier one, refer back naturally (for example, "last time you mentioned the work do...") and take a different angle rather than restarting the same plan.',
+  ].join('\n');
+}
+
+export const ANGLE_VARIATION_LINE =
+  'Vary the angle from turn to turn. Pick one you have not just used: a short practical plan, a question back about the specific thing they said, a brief Stoic reframe, a brief acknowledgement of how this feels, or a light touch of humour when it suits. Do not force a joke. A short callback to an earlier similar conversation is not a recap. Keep the no-recap and no-stock-ending rules. Do not use the same structure every time a similar situation comes up.';
+
 /**
  * Recent turns for the model, oldest first. Rows may arrive newest-first from
- * the database; createdAt puts them back in order. Guide and offline lines
- * are assistant turns, which is what the chat API accepts.
- * Fixed paused replies are left out, and older real turns fill the window.
+ * the database; createdAt puts them back in order. Guide lines are assistant
+ * turns, which is what the chat API accepts.
+ * Fixed paused replies and scripted or offline fallbacks are left out, and
+ * older real turns fill the window.
  */
 export function historyTurnsForModel(rows: HistoryRow[]): ChatTurn[] {
   const ordered = [...rows].sort((a, b) => {
     if (!a.createdAt || !b.createdAt || a.createdAt === b.createdAt) return 0;
     return a.createdAt < b.createdAt ? -1 : 1;
   });
-  return ordered
-    .filter((row) => row.content.trim() && !isFixedPausedCoachingText(row.content))
+  const usable: HistoryRow[] = [];
+  for (let index = 0; index < ordered.length; index += 1) {
+    const row = ordered[index];
+    const next = ordered[index + 1];
+    if (!row.content.trim() || isFixedPausedCoachingText(row.content) || isNonModelCoachReply(row)) continue;
+    // A user turn whose reply was a scripted or offline fallback is left out with that reply.
+    if (row.role === 'user' && next && isNonModelCoachReply(next)) continue;
+    usable.push(row);
+  }
+  return usable
     .slice(-THUMOS_CHAT.historyLimit)
     .map((row) => ({
       role: row.role === 'user' ? 'user' : 'assistant',
@@ -607,17 +698,45 @@ export function historyTurnsForModel(rows: HistoryRow[]): ChatTurn[] {
     }));
 }
 
+/**
+ * Sticky routing keys for xAI prompt caching.
+ * Requests with the same key go to the same server, which is where the cache lives.
+ * https://docs.x.ai/developers/advanced-api-usage/prompt-caching/maximizing-cache-hits
+ * The header x-grok-conv-id does the same job; prompt_cache_key in the body takes priority, so we use that.
+ * One key per feature, not per person, so the shared static prefix can be reused across users.
+ */
+export const XAI_PROMPT_CACHE_KEYS = {
+  thumosChat: 'charioteer:thumos-chat',
+  estimateMeal: 'charioteer:estimate-meal',
+  healthPlan: 'charioteer:health-plan',
+  healthPlanAnalyse: 'charioteer:health-plan-analyse',
+  gratitudeReflect: 'charioteer:gratitude-reflect',
+} as const;
+
 export function buildChatCompletionBody(input: {
   model?: string;
   system: string;
+  /**
+   * Turn-specific instructions and CONTEXT. Sent as a second system message so the
+   * first message (system) can stay byte-identical and be served from the cache.
+   */
+  systemAfter?: string;
   history: ChatTurn[];
   user: string;
   stream: boolean;
+  /** Routes this call to the same cache server as earlier calls with the same key. */
+  cacheKey?: string;
+  /** Only set for Thumos chat, so meal and plan calls stay at the provider default. */
+  temperature?: number;
 }): {
   model: string;
   reasoning_effort: 'none' | 'low';
   stream: boolean;
+  /** Asks xAI for the usage and exact cost in the last chunk of a stream, so the spend log has it. */
+  stream_options?: { include_usage: true };
+  prompt_cache_key?: string;
   max_tokens?: number;
+  temperature?: number;
   messages: { role: 'system' | 'user' | 'assistant'; content: string }[];
 } {
   const model = input.model || THUMOS_CHAT.model;
@@ -627,13 +746,18 @@ export function buildChatCompletionBody(input: {
     .slice(-THUMOS_CHAT.historyLimit);
   const last = prior[prior.length - 1];
   const history = last && last.role === 'user' && last.content.trim() === input.user.trim() ? prior.slice(0, -1) : prior;
+  const after = input.systemAfter?.trim() ?? '';
   return {
     model,
     reasoning_effort,
     stream: input.stream,
+    ...(input.stream ? { stream_options: { include_usage: true as const } } : {}),
+    ...(input.cacheKey ? { prompt_cache_key: input.cacheKey } : {}),
+    ...(input.temperature != null ? { temperature: input.temperature } : {}),
     max_tokens: THUMOS_CHAT.maxTokens,
     messages: [
       { role: 'system', content: input.system },
+      ...(after ? [{ role: 'system' as const, content: after }] : []),
       ...history,
       { role: 'user', content: input.user },
     ],
@@ -652,7 +776,7 @@ export const OPENING_LINE = 'How are you feeling?';
 
 /** Shown on the Thumos screen. It is not stored as a chat message. */
 export const THUMOS_INTRO =
-  'Thumos is your sober, fitness, and health motivator in Charioteer Sober/Health Coach. Sobriety and safety come first. He will do his best to help you through cravings and to reason with yourself, and to find reasons to stop (or not start) drinking. When you cannot be bothered to run, train, walk, cook something healthy, or sleep, he will help you start. That encouragement is not medical advice.';
+  'Thumos is your sober, fitness, and health motivator in IronFire Sober/Health Coach. Sobriety and safety come first. He will do his best to help you through cravings and to reason with yourself, and to find reasons to stop (or not start) drinking. When you cannot be bothered to run, train, walk, cook something healthy, or sleep, he will help you start. That encouragement is not medical advice.';
 
 /** Retired guide line. Older rows may still be stored. Do not show or speak it. */
 export const CRAVING_LINE =
@@ -671,11 +795,46 @@ export const OFFLINE_COACH_MESSAGE = [
  * Shown when the key is set but no model answered, and on the phone after
  * retries never reached the server. It does not claim the key is missing.
  */
-export const SCRIPTED_COACH_REPLY = [
-  'This is not the AI.',
-  'Thumos could not get a reply from the coach just now. Please try again.',
-  'If you are in danger, call 999. For withdrawal, call NHS 111 or your GP. For suicidal thoughts, call the Samaritans on 116 123.',
-].join(' ');
+const SCRIPT_HELPLINE =
+  'If you are in danger, call 999. For withdrawal, call NHS 111 or your GP. For suicidal thoughts, call the Samaritans on 116 123.';
+
+export const SCRIPTED_COACH_REPLIES = [
+  [
+    'This is not the AI.',
+    'Thumos could not get a reply from the coach just now. Please try again.',
+    SCRIPT_HELPLINE,
+  ].join(' '),
+  [
+    'This is not the AI.',
+    'The coach did not come through that time. Please try again in a moment.',
+    SCRIPT_HELPLINE,
+  ].join(' '),
+  [
+    'This is not the AI.',
+    'Thumos is having trouble reaching the coach. Give it another go shortly.',
+    SCRIPT_HELPLINE,
+  ].join(' '),
+  [
+    'This is not the AI.',
+    'No coach reply arrived just now. Please send that again when you are ready.',
+    SCRIPT_HELPLINE,
+  ].join(' '),
+] as const;
+
+export const SCRIPTED_COACH_REPLY = SCRIPTED_COACH_REPLIES[0];
+
+/** The next scripted fallback that is not the last one used. Crisis replies are not rotated. */
+export function pickScriptedCoachReply(recentReplies: readonly string[] = []): string {
+  return pickUnusedVariant(SCRIPTED_COACH_REPLIES, recentReplies);
+}
+
+function pickUnusedVariant(options: readonly string[], recentReplies: readonly string[]): string {
+  if (!options.length) return '';
+  const last = [...recentReplies].reverse().find((item) => options.includes(item));
+  if (!last) return options[0] ?? '';
+  const at = options.indexOf(last);
+  return options[(at + 1) % options.length] ?? options[0] ?? '';
+}
 
 /** Neutral line on the phone. The supportive reply sits under it, with a Try again button. */
 export const THUMOS_UNREACHABLE = 'Couldn\'t reach Thumos – tap to retry.';
@@ -695,19 +854,24 @@ const ACUTE_SUPPORT = [
 
 const PLANNING_SUPPORT = [
   'This turn is event preparation. They are looking at a situation ahead. They may not be craving this minute.',
-  'Follow EVENT PREPARATION below. Do not use the acute craving script, and do not offer only one tool.',
+  'Follow EVENT PREPARATION below. Do not use the acute craving script. Do not answer with only generic reassurance, and do not open with a stock checklist.',
 ].join('\n');
 
 const EVENT_PREPARATION = [
   'EVENT PREPARATION',
-  'When they mention an upcoming situation (a birthday meal, party, wedding, work do, date, pub, family gathering, holiday, or stressful meeting), help them prepare with a short practical plan, not just one tool.',
-  'Give 3 to 5 concise, personalised suggestions. Use what CONTEXT records: their stage, interests (such as gym or hiking), personal reasons, and recent sleep or check-in. Do not invent those details. Often end with no question. A short, specific follow-up is fine. If a reminder would help, suggest they set it themselves. You can offer to come back afterwards in this chat.',
-  'Cover what is relevant, briefly:',
-  'Before. Suggest some exercise beforehand (a brisk walk, a run, a gym session, or a quick workout) to release endorphins and lift mood. Frame that as general wellbeing advice, not medical advice. If exercise does not suit them (time, an injury, or their mood), offer alternatives: a cold shower, a breathing exercise in the app, a short walk outside, music, eating a proper meal, hydrating, a nap, calling a supportive friend, rereading their reasons, the gratitude diary, or the vision board.',
-  'Plan. Decide the drink order in advance, including alcohol-free options. Have a ready line for when they are offered a drink, such as "I\'m driving", "I\'m on a health kick", or "Not tonight". Include an exit plan and transport, an ally who knows, and a time to leave.',
-  'During. If it gets too much: a breather or a short walk, the urge timer, and a check-in with Thumos.',
-  'After. A reward, and a quick reflection in the Gratitude Diary.',
+  'When they mention an upcoming situation (a birthday meal, party, wedding, work do, date, pub, family gathering, holiday, or stressful meeting), first stay with the specific worry they just named. Then reason with them about why they can get through it.',
+  'Give 2 or 3 concrete reasons drawn only from CONTEXT and earlier conversation: their sober streak or stage, a recent check-in or mood, a past event they already got through, or a plan they have already stated. Do not invent those details. Do not give generic reassurance such as "you will be fine" or "you have got this" unless you immediately back it with that evidence.',
+  'After the reasons, give one practical step that fits this specific situation. Often end with no question. A short, specific follow-up is fine. If a reminder would help, suggest they set it themselves. You can offer to come back afterwards in this chat.',
+  'Do not produce a before-during-after list, a 3-to-5 item checklist, or a stock sequence such as exercise beforehand, an alcohol-free order, a ready line, an exit time, and stepping outside. One of those may be the single practical step if it fits this situation and has not already been offered in an earlier reply. Any activity suggestion is general wellbeing advice, not medical advice.',
   'You may mention sober time only if no earlier reply has already said it. Use at most one personal reason, and not one used in the last couple of turns. Do not invent one.',
+  'The safety rules still apply. Do not give a taper, doses, or medication advice.',
+].join('\n');
+
+const EVENT_PREPARATION_AGAIN = [
+  'EVENT PREPARATION',
+  'They may be talking about an upcoming situation again. Do not restart a full before-during-after plan or a generic checklist if an earlier reply already set one out for a similar event.',
+  'Acknowledge the specific new detail. Then give 2 or 3 fresh reasons they can get through it, drawn from CONTEXT or earlier conversation that the last reply did not already use (sober streak, a recent check-in or mood, a past event they got through, or their stated plan). Do not invent those details, and do not fall back to generic reassurance.',
+  'Then one practical step they can use, different from the last advice. A question about what feels hardest, a brief reframe, or how to handle a specific moment is also fine. Refer back briefly if it helps, and take a different angle.',
   'The safety rules still apply. Do not give a taper, doses, or medication advice.',
 ].join('\n');
 
@@ -720,9 +884,10 @@ const FOLLOW_UP_SUPPORT = [
 ].join('\n');
 
 const CONVERSATION_SHAPE = [
-  'Reply in the moment. Do not recap what they already said or did. Do not open with a summary of earlier turns, such as "You have followed the dog walk and gym" or "Your recent check-in recorded 7 hours".',
+  'Reply in the moment. Do not recap what they already said or did. Do not open with a summary of earlier turns, such as "You have followed the dog walk and gym" or "Your recent check-in recorded 7 hours". A short, natural callback to an earlier similar conversation, such as "last time you mentioned the work do", is not a recap.',
   'Mention a check-in or a health reading only when their latest message makes that figure newly relevant. Do it at most once in the whole conversation, and never in two replies in a row. If an earlier reply already used a check-in or a health figure, leave it out.',
   'Usually write 2 to 4 sentences. Answer what they just said, directly.',
+  'When they are nervous about a situation ahead, reason from their own evidence in CONTEXT before giving advice. Generic reassurance is not enough.',
   'Often end with no question at all. When a question helps, ask one short follow-up about the specific thing they just said. Vary the ending from turn to turn. Do not reuse a closing line. Do not end by offering a menu of sleep, exercise, nutrition, connection, or purpose.',
   'Never write these phrases: "tied to that figure", "keeps the focus on", "maintaining momentum".',
   'If they name a plan, such as getting to bed at 10pm, affirm that plan and give one concrete tip. Do not widen it into other topics.',
@@ -771,6 +936,8 @@ export type PromptTurn = {
   stage?: ThumosStage;
   /** Set only when this turn is a motivation ask and safety has already cleared it. */
   motivation?: Pick<MotivationPlan, 'id' | 'activity' | 'reply'> | null;
+  /** Earlier real coach replies, oldest first, so this turn can avoid repeating them. */
+  recentAssistant?: readonly string[];
 };
 
 /**
@@ -792,7 +959,14 @@ export function motivationForTurn(
 
 function eventPreparationSection(turn: PromptTurn): string {
   if (turn.selfHarm || turn.committedAction || turn.followUp) return '';
-  return EVENT_PREPARATION;
+  const earlier = (turn.recentAssistant ?? []).filter((item) => item.trim() && !isNonModelCoachReply({ content: item }));
+  return earlier.length ? EVENT_PREPARATION_AGAIN : EVENT_PREPARATION;
+}
+
+function variationGuidance(turn: PromptTurn): string {
+  if (turn.selfHarm || turn.committedAction) return '';
+  const sketch = recentCoachSketch(turn.recentAssistant ?? []);
+  return [sketch, ANGLE_VARIATION_LINE].filter(Boolean).join('\n');
 }
 
 function motivationBlock(mode: ThumosMode, turn: PromptTurn): string {
@@ -809,14 +983,24 @@ function modeGuidance(mode: ThumosMode, turn: PromptTurn): string {
   return ACUTE_SUPPORT;
 }
 
-function styleLine(turn: PromptTurn): string {
-  const voice = 'Use UK English. Be calm, plain, and adult. Never punitive about a lapse. No emoji unless the person uses them first. When you mention someone they talk about, use they, unless the user has already used a pronoun for that person. Do not guess he or she.';
-  if (turn.selfHarm) return `${voice} Be warm and brief: 2 to 4 sentences.`;
-  if (turn.committedAction) return `${voice} Write 1 or 2 sentences. Do not ask a question.`;
+/**
+ * UK English voice that never changes from turn to turn.
+ * Length and crisis wording sit in the turn-specific part, so this line can stay in the cached prefix.
+ */
+export const THUMOS_VOICE_LINE =
+  'Use UK English. Be calm, plain, and adult. Never punitive about a lapse. No emoji unless the person uses them first. When you mention someone they talk about, use they, unless the user has already used a pronoun for that person. Do not guess he or she.';
+
+function styleExtra(turn: PromptTurn): string {
+  if (turn.selfHarm) return 'Be warm and brief: 2 to 4 sentences.';
+  if (turn.committedAction) return 'Write 1 or 2 sentences. Do not ask a question.';
   if (turn.supportShape === 'planning' && !turn.followUp) {
-    return `${voice} Give 3 to 5 concise suggestions. Often end with no question. A short, specific follow-up is fine.`;
+    return 'Give 3 to 5 concise suggestions. Often end with no question. A short, specific follow-up is fine.';
   }
-  return `${voice} Usually 2 to 4 sentences. Answer what they just said. Often end with no question. Vary the ending. Do not answer in a single generic line, and do not put each point on its own line.`;
+  return 'Usually 2 to 4 sentences. Answer what they just said. Often end with no question. Vary the ending. Do not answer in a single generic line, and do not put each point on its own line.';
+}
+
+function styleLine(turn: PromptTurn): string {
+  return `${THUMOS_VOICE_LINE} ${styleExtra(turn)}`;
 }
 
 function conversationShape(turn: PromptTurn): string {
@@ -932,16 +1116,40 @@ export function buildThumosContext(input: ThumosContextInput): string {
   ].filter(Boolean).join('\n');
 }
 
-export function buildSystemPrompt(
+/**
+ * Split the coach prompt so the static instructions can be cached.
+ * xAI matches an identical prefix from the start of the messages array
+ * (https://docs.x.ai/developers/advanced-api-usage/prompt-caching/how-it-works).
+ * Nothing personal or turn-specific belongs in staticInstructions: no name, date, stats, or stage.
+ */
+export function buildThumosSystemParts(
   context: string,
   mode: ThumosMode,
   facts: readonly CitedFact[] = ALCOHOL_FACTS,
   turn: PromptTurn = {},
-): string {
+): { staticInstructions: string; turnAndContext: string } {
   const factText = facts === ALCOHOL_FACTS ? factsBlock() : facts.map((fact) => `- [${fact.id}] ${fact.text} (${fact.source})`).join('\n');
-  return [
-    'You are Thumos, the spirited companion in Charioteer.',
-    'Charioteer is named for Plato\'s charioteer of the soul. You are the spirited horse: courage, heart, and forward motion.',
+  const staticInstructions = [
+    'You are Thumos, the spirited companion in IronFire.',
+    'The winged helmet in IronFire nods to Plato\'s charioteer of the soul. You are the spirited horse: courage, heart, and forward motion.',
+    'You are not a doctor, therapist, or emergency service. Say so when the conversation touches physical health, withdrawal, or mental health.',
+    'You cannot act outside this chat. Never offer to set a reminder, an alarm, or a calendar entry, and never offer to contact someone. If a reminder, alarm, or calendar entry would help, suggest they set it themselves. Do not say "I can set a reminder".',
+    THUMOS_VOICE_LINE,
+    'The messages after this system prompt are the conversation so far, oldest first, then their latest line. Use that history. Never repeat a sentence you have already sent. Vary your wording from turn to turn.',
+    GRATITUDE_PROMPT_LINE,
+    VISION_PROMPT_LINE,
+    NUTRITION_PROMPT_LINE,
+    WORKOUT_REFLECTION_PROMPT,
+    'Do not invent statistics, study names, or citations. If you share a number about alcohol harm, use only CURATED FACTS, quote it faithfully, and name the source. If you do not have a verified figure, say so.',
+    'Safety rules, follow exactly:',
+    '- If they describe heavy daily drinking and wanting to stop abruptly, or withdrawal symptoms (shakes, sweating, hallucinations, confusion, seizures, or feeling very unwell when not drinking): tell them alcohol withdrawal can be dangerous and they should not detox alone. Advise their GP, NHS 111, or 999 in an emergency. Do not give a taper schedule, doses, or medication advice.',
+    '- If they express suicidal thoughts or self-harm: take it seriously. Encourage the Samaritans on 116 123 (free, 24 hours) and 999 if they are in immediate danger. Stay supportive. Do not debate whether they should live. Do not describe methods.',
+    '',
+    'CURATED FACTS',
+    factText,
+  ].filter((line) => line !== '').join('\n');
+
+  const turnAndContext = [
     turn.selfHarm
       ? 'On this turn your only job is to stay with this person and help them reach help now.'
       : (turn.stage && turn.stage !== 'stopped')
@@ -950,33 +1158,32 @@ export function buildSystemPrompt(
     mode === 'support' || turn.selfHarm
       ? ''
       : 'You also motivate movement, a healthy meal, and sleep when they cannot be bothered. Sobriety and safety still come first. That help is not medical advice. Respect an injury, an illness, and signs of overtraining, and give permission to rest.',
-    'You are not a doctor, therapist, or emergency service. Say so when the conversation touches physical health, withdrawal, or mental health.',
-    'You cannot act outside this chat. Never offer to set a reminder, an alarm, or a calendar entry, and never offer to contact someone. If a reminder, alarm, or calendar entry would help, suggest they set it themselves. Do not say "I can set a reminder".',
-    styleLine(turn),
-    'The messages after this system prompt are the conversation so far, oldest first, then their latest line. Use that history. Never repeat a sentence you have already sent. Vary your wording from turn to turn.',
+    styleExtra(turn),
     turn.selfHarm
       ? 'Do not mention sober time, day counts, personal reasons, savings, health readings, health insights, Garmin readings, the gratitude diary, the vision board, the nutrition log, the workout diary, or a pinned Stoic quote or a pinned Platonic quote on this turn. Do not call Plato a Stoic.'
       : 'When you mention sober time, a personal reason, a check-in, a health reading, a health insight, a gratitude line, a vision caption, or a pinned Stoic quote or a pinned Platonic quote, take it from CONTEXT. Do not invent those details. A health insight is a note from their own readings, not a diagnosis. If CONTEXT includes an HRV explainer, you may use that wording when they ask what heart rate variability means. Do not add ranges or citations that are not written there, and do not diagnose. If CONTEXT includes published comparison bands, you may quote those figures and name the source written there. They are not a target and not a reason to chase the top of a range. Do not add a band that is not written there. If CONTEXT includes a pinned Stoic quote or a pinned Platonic quote, you may use it once for motivation. Quote it faithfully. Plato is Platonic, not a Stoic. Do not call Plato a Stoic.',
-    turn.selfHarm ? '' : GRATITUDE_PROMPT_LINE,
-    turn.selfHarm ? '' : VISION_PROMPT_LINE,
-    turn.selfHarm ? '' : NUTRITION_PROMPT_LINE,
-    turn.selfHarm ? '' : WORKOUT_REFLECTION_PROMPT,
-    'Do not invent statistics, study names, or citations. If you share a number about alcohol harm, use only CURATED FACTS, quote it faithfully, and name the source. If you do not have a verified figure, say so.',
     repetitionLine(turn),
     conversationShape(turn),
+    variationGuidance(turn),
     modeGuidance(mode, turn),
     eventPreparationSection(turn),
     motivationBlock(mode, turn),
-    'Safety rules, follow exactly:',
-    '- If they describe heavy daily drinking and wanting to stop abruptly, or withdrawal symptoms (shakes, sweating, hallucinations, confusion, seizures, or feeling very unwell when not drinking): tell them alcohol withdrawal can be dangerous and they should not detox alone. Advise their GP, NHS 111, or 999 in an emergency. Do not give a taper schedule, doses, or medication advice.',
-    '- If they express suicidal thoughts or self-harm: take it seriously. Encourage the Samaritans on 116 123 (free, 24 hours) and 999 if they are in immediate danger. Stay supportive. Do not debate whether they should live. Do not describe methods.',
     '',
     'CONTEXT',
     context,
-    '',
-    'CURATED FACTS',
-    factText,
-  ].join('\n');
+  ].filter((line) => line !== '').join('\n');
+
+  return { staticInstructions, turnAndContext };
+}
+
+export function buildSystemPrompt(
+  context: string,
+  mode: ThumosMode,
+  facts: readonly CitedFact[] = ALCOHOL_FACTS,
+  turn: PromptTurn = {},
+): string {
+  const parts = buildThumosSystemParts(context, mode, facts, turn);
+  return `${parts.staticInstructions}\n\n${parts.turnAndContext}`;
 }
 
 export function safetyFromText(text: string): SafetyHit {

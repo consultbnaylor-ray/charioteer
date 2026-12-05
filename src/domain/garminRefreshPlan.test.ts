@@ -124,6 +124,6 @@ describe('Garmin refresh permissions and window', () => {
     expect(repo).toContain('GARMIN_PERMISSION');
     expect(repo).toContain("code === 'rate'");
     expect(repo).toContain('Could not ask Garmin for new data.');
-    expect(GARMIN_PERMISSION).toBe("Garmin hasn't given Charioteer permission yet. In Garmin Connect, open Charioteer under connected apps, turn on Activities and Daily Health Stats, then disconnect and reconnect Garmin here. Automatic syncing still works once those are on.");
+    expect(GARMIN_PERMISSION).toBe("Garmin hasn't given IronFire permission yet. Tap Fix Garmin permissions to turn on Activities and Daily Health Stats.");
   });
 });

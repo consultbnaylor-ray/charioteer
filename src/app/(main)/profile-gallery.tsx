@@ -116,7 +116,7 @@ export default function ProfileGalleryScreen() {
   }
 
   return (
-    <Screen eyebrow="You" title={title} intro={own ? PROFILE_LIBRARY_INTRO : 'Any Charioteer community member can see these photos.'}>
+    <Screen eyebrow="You" title={title} intro={own ? PROFILE_LIBRARY_INTRO : 'Any IronFire community member can see these photos.'}>
       {own && !communitySharingOn(snap.profile) ? <T variant="muted">{PROFILE_LIBRARY_CLOSED}</T> : null}
       {gallery.length === 0 ? <T variant="muted">No public photos yet.</T> : null}
       <ProfilePhotoTiles tiles={tiles} mode="open" ownerLinks={own} onPress={setOpenId} />

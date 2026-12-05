@@ -15,13 +15,7 @@ export const TESTFLIGHT_SPEECH_ON = speechOnForProfile(
   APP_STORE_SPEECH_DUCK_GATE_PASSED,
 );
 
-export function stopSpeaking(): void {
-  if (!TESTFLIGHT_SPEECH_ON) return;
-  void import('expo-speech').then((Speech) => Speech.stop()).catch(() => undefined);
-}
-
-export function speakIfGated(text: string, spoken: boolean): void {
-  if (!spoken || !TESTFLIGHT_SPEECH_ON) return;
+function speakWithExpoSpeech(text: string): void {
   void import('expo-speech').then((Speech) => {
     Speech.stop();
     Speech.speak(text, {
@@ -31,4 +25,21 @@ export function speakIfGated(text: string, spoken: boolean): void {
       useApplicationAudioSession: false,
     });
   }).catch(() => undefined);
+}
+
+export function stopSpeaking(): void {
+  if (!TESTFLIGHT_SPEECH_ON) return;
+  void import('@/audio/wimHofCuePlayer').then((cues) => cues.stopCue()).catch(() => undefined);
+  void import('expo-speech').then((Speech) => Speech.stop()).catch(() => undefined);
+}
+
+export function speakIfGated(text: string, spoken: boolean): void {
+  if (!spoken || !TESTFLIGHT_SPEECH_ON) return;
+  void import('@/audio/wimHofCuePlayer').then((cues) => {
+    void import('expo-speech').then((Speech) => Speech.stop()).catch(() => undefined);
+    if (cues.playCue(text)) return;
+    speakWithExpoSpeech(text);
+  }).catch(() => {
+    speakWithExpoSpeech(text);
+  });
 }

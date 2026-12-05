@@ -269,7 +269,7 @@ describe('metric registry', () => {
       expect(ACTIVITY_BAR_TITLES[title], title).toBeTruthy();
       expect(METRIC_REGISTRY[ACTIVITY_BAR_TITLES[title] ?? ''], title).toBeTruthy();
     }
-    for (const file of ['src/ui/HealthStatBoard.tsx', 'src/ui/StatTile.tsx', 'src/ui/ProfileStatTiles.tsx', 'src/ui/DailyActivity.tsx', 'src/ui/YourFitness.tsx']) {
+    for (const file of ['src/ui/HealthStatBoard.tsx', 'src/ui/StatTile.tsx', 'src/ui/ProfileStatTiles.tsx', 'src/ui/DailyActivity.tsx']) {
       const source = readFileSync(file, 'utf8');
       expect(source, file).toContain('MetricRatingLines');
       expect(source.includes('Not medical advice. Not a diagnosis.') || source.includes('METRIC_CAVEAT'), file).toBe(true);
@@ -291,7 +291,7 @@ describe('metric registry', () => {
       pulseOx: [],
       hrv: [],
     } as unknown as GarminChartInput, new Set());
-    expect(charts.map((chart) => chart.id)).toEqual(GARMIN_CARD_CATALOGUE.map((spec) => spec.id));
+    expect(charts.map((chart) => chart.id)).toEqual(GARMIN_CARD_CATALOGUE.map((spec) => spec.id).filter((id) => id !== 'diastolic'));
     for (const chart of charts) {
       expect(chart.points, chart.id).toHaveLength(7);
       expect(chart.points.every((point) => point.empty), chart.id).toBe(true);
@@ -317,8 +317,8 @@ describe('metric registry', () => {
     const vo2 = charts.find((chart) => chart.id === 'vo2');
     expect(vo2?.guide.rating?.goalLine).toContain('75th');
     const screen = readFileSync('src/ui/DailyActivity.tsx', 'utf8');
-    expect(screen).toContain('garminPlaceholderCharts');
-    expect(screen).toContain('NO_READINGS_YET');
+    expect(screen).not.toContain('garminPlaceholderCharts');
+    expect(screen).toContain('emptyReadingsLine');
     expect(screen).toContain('lead={chart.note}');
     expect(screen).toContain('<ActivityBars');
     expect(screen).not.toContain("item.id === 'pulse_ox'");

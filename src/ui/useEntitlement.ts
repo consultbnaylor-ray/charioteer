@@ -1,113 +1,57 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { useRepository, useSnapshot } from '@/data';
-import { overrideActive, type EntitlementOverride } from '@/domain/entitlementOverride';
-import { entitlementActive, paywallEnabled, type SubscriptionRecord } from '@/domain/subscription';
+import {
+  entitlementGatePending,
+  entitlementRefreshPlan,
+  lookupFailed,
+  lookupPending,
+} from '@/domain/paywallGate';
+import { entitlementActive, paywallEnabled } from '@/domain/subscription';
+import {
+  activeEntitlementOverride,
+  clearEntitlement,
+  clearEntitlementOverride,
+  entitlementOverrideSnapshot,
+  entitlementSnapshot,
+  refreshEntitlement,
+  refreshEntitlementOverride,
+  rememberEntitlement,
+  subscribeEntitlement,
+  subscribeEntitlementOverride,
+} from '@/ui/entitlementStore';
 
-type Cache = {
-  userId: string | null;
-  loading: boolean;
-  row: SubscriptionRecord | null;
-};
-
-let cache: Cache = { userId: null, loading: false, row: null };
-const listeners = new Set<() => void>();
-
-function emit() {
-  for (const listener of listeners) listener();
-}
-
-export function subscribeEntitlement(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-export function entitlementSnapshot(): Cache {
-  return cache;
-}
-
-export function clearEntitlement() {
-  cache = { userId: null, loading: false, row: null };
-  emit();
-}
-
-export function rememberEntitlement(userId: string, row: SubscriptionRecord | null) {
-  cache = { userId, loading: false, row };
-  emit();
-}
-
-export async function refreshEntitlement(userId: string, load: () => Promise<SubscriptionRecord | null>) {
-  cache = { userId, loading: true, row: cache.userId === userId ? cache.row : null };
-  emit();
-  try {
-    const row = await load();
-    cache = { userId, loading: false, row };
-  } catch {
-    cache = { userId, loading: false, row: null };
-  }
-  emit();
-}
-
-type OverrideCache = {
-  userId: string | null;
-  loading: boolean;
-  row: EntitlementOverride | null;
-};
-
-let overrideCache: OverrideCache = { userId: null, loading: false, row: null };
-const overrideListeners = new Set<() => void>();
-
-function emitOverride() {
-  for (const listener of overrideListeners) listener();
-}
-
-function subscribeOverride(listener: () => void) {
-  overrideListeners.add(listener);
-  return () => {
-    overrideListeners.delete(listener);
-  };
-}
+export { clearEntitlement, entitlementSnapshot, refreshEntitlement, rememberEntitlement, subscribeEntitlement };
 
 /** The signed-in person's comp, including while the paywall flag is off. */
 export function useEntitlementOverride() {
   const repo = useRepository();
   const snap = useSnapshot();
-  const current = useSyncExternalStore(subscribeOverride, () => overrideCache, () => overrideCache);
+  const current = useSyncExternalStore(subscribeEntitlementOverride, entitlementOverrideSnapshot, entitlementOverrideSnapshot);
   const userId = snap.session?.userId ?? null;
 
   useEffect(() => {
     if (!snap.ready) return;
     if (!userId) {
-      if (overrideCache.userId !== null) {
-        overrideCache = { userId: null, loading: false, row: null };
-        emitOverride();
-      }
+      if (entitlementOverrideSnapshot().userId !== null) clearEntitlementOverride();
       return;
     }
-    if (overrideCache.userId === userId && !overrideCache.loading) return;
-    overrideCache = { userId, loading: true, row: null };
-    emitOverride();
-    let live = true;
-    void repo.loadEntitlementOverride().then((row) => {
-      if (!live) return;
-      overrideCache = { userId, loading: false, row };
-      emitOverride();
-    }).catch(() => {
-      if (!live) return;
-      overrideCache = { userId, loading: false, row: null };
-      emitOverride();
+    const state = entitlementOverrideSnapshot();
+    const action = entitlementRefreshPlan({
+      sameUser: state.userId === userId,
+      loading: state.loading,
+      failed: state.failed,
     });
-    return () => {
-      live = false;
-    };
-  }, [repo, snap.ready, userId]);
+    // A failed lookup retries from the store. Starting another one here would stack.
+    if (action !== 'load') return;
+    void refreshEntitlementOverride(userId, () => repo.loadEntitlementOverride());
+  }, [repo, snap.ready, userId, current.userId, current.loading, current.failed]);
 
   const row = current.userId === userId ? current.row : null;
   return {
-    row: overrideActive(row) ? row : null,
-    loading: Boolean(userId) && (current.userId !== userId || current.loading),
+    row: activeEntitlementOverride(row),
+    loading: lookupPending(userId, current.userId, current.loading),
+    failed: lookupFailed(userId, current.userId, current.failed),
   };
 }
 
@@ -119,25 +63,58 @@ export function useEntitlement() {
   const current = useSyncExternalStore(subscribeEntitlement, entitlementSnapshot, entitlementSnapshot);
   const userId = snap.session?.userId ?? null;
 
+  // The subscription row is read even while the paywall flag is off, so the AI credits line shows the real plan.
   useEffect(() => {
-    if (!enabled || !snap.ready) return;
+    if (!snap.ready) return;
     if (!userId) {
-      if (cache.userId !== null) clearEntitlement();
+      if (entitlementSnapshot().userId !== null) clearEntitlement();
       return;
     }
-    if (cache.userId === userId) return;
+    const state = entitlementSnapshot();
+    const action = entitlementRefreshPlan({
+      sameUser: state.userId === userId,
+      loading: state.loading,
+      failed: state.failed,
+    });
+    // A failed lookup retries from the store. Starting another one here would stack.
+    if (action !== 'load') return;
     void refreshEntitlement(userId, () => repo.loadOwnSubscription());
-  }, [enabled, repo, snap.ready, userId]);
+  }, [repo, snap.ready, userId, current.userId, current.loading, current.failed]);
 
-  const row = enabled && current.userId === userId ? current.row : null;
-  const loading = enabled && Boolean(userId) && (current.userId !== userId || current.loading);
+  const planRow = current.userId === userId ? current.row : null;
+  const planLoading = lookupPending(userId, current.userId, current.loading);
+  const planFailed = lookupFailed(userId, current.userId, current.failed);
+  const row = enabled ? planRow : null;
+  // Stays true while either lookup is in flight or has failed, until one of them grants access.
+  // A failure is unknown, so the gate retries it and never treats it as "not entitled".
+  const loading = entitlementGatePending({
+    enabled,
+    planLoading,
+    planFailed,
+    compLoading: comp.loading,
+    compFailed: comp.failed,
+    entitled: enabled ? (entitlementActive(row) || comp.row != null) : false,
+  });
   return {
     enabled,
     loading,
+    failed: enabled && planFailed,
     entitled: enabled ? (entitlementActive(row) || comp.row != null) : false,
     comp: comp.row,
     compLoading: comp.loading,
+    compFailed: comp.failed,
     row,
-    refresh: () => (userId ? refreshEntitlement(userId, () => repo.loadOwnSubscription()) : Promise.resolve()),
+    /** The store subscription whatever the paywall flag says. For the AI credits line only, not for gating. */
+    planRow,
+    planLoading,
+    planFailed,
+    refresh: () => {
+      if (!userId) return Promise.resolve();
+      const jobs = [
+        refreshEntitlement(userId, () => repo.loadOwnSubscription()),
+        refreshEntitlementOverride(userId, () => repo.loadEntitlementOverride()),
+      ];
+      return Promise.all(jobs).then(() => undefined);
+    },
   };
 }

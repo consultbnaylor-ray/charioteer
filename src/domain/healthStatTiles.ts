@@ -6,7 +6,9 @@
  * and keep a spark, not a fake NHS band.
  */
 
+import { healthStatDataSource, type CardSource } from '@/domain/cardSource';
 import { currentVo2Max } from '@/domain/currentVo2';
+import { VO2_MEASURE_LINE } from '@/domain/vo2Estimate';
 import { completedDayStats } from '@/domain/statWindow';
 import { targetWeightStatusLine } from '@/domain/targetWeight';
 import {
@@ -36,6 +38,7 @@ import {
 } from '@/domain/healthBands';
 import { stepsResearchMeaning } from '@/domain/garminCharts';
 import { leadingNumber, ratingTone, readingFor, type MetricReading } from '@/domain/metricRegistry';
+import { collectWalkingContext } from '@/domain/walkingHeartRating';
 import { restingFitnessComment, type RestingFitnessComment } from '@/domain/restingFitness';
 import { bodyFatRange } from '@/domain/distance';
 import {
@@ -46,6 +49,8 @@ import {
   VO2_WHAT,
   workoutMixReport,
 } from '@/domain/fitnessSnapshot';
+import { chartBucketForPeriod, chartPlot } from '@/domain/readingChart';
+import { formatReadingSpan, readingSpan } from '@/domain/readingSpan';
 import { paceJudgement, parseStatPeriod, periodDayCount, periodPhrase as sharedPeriodPhrase, rollingWindow, scaledPeriodTarget, STAT_PERIOD_LABEL, STAT_PERIODS, type StatPeriod } from '@/domain/statWindow';
 import { goalBandLegend, goalWeightRange, IBA_RULES_URL, NO_CUT } from '@/domain/goalWeightRange';
 import {
@@ -88,9 +93,9 @@ export const HEALTH_TURN_ON = 'Ask Apple Health';
 export const HEALTH_SHEET_LIMIT =
   'Apple Health shows its permission sheet only for categories it has not asked about yet. After that, the sheet cannot be opened again.';
 export const HEALTH_PRIVACY_STEPS =
-  'Health app > profile picture (top right) > Privacy > Apps > Charioteer > turn on those categories.';
+  'Health app > profile picture (top right) > Privacy > Apps > IronFire > turn on those categories.';
 export const HEALTH_SETTINGS_STEPS =
-  'On iOS versions that have it: Settings > Health > Data Access & Devices > Charioteer.';
+  'On iOS versions that have it: Settings > Health > Data Access & Devices > IronFire.';
 export const HEALTH_SHEET_WONT_SHOW =
   'The permission sheet will not appear. The Health app is open. Follow the steps above.';
 export const HEALTH_SHEET_ASKED =
@@ -138,7 +143,7 @@ const HEALTH_STAT_GAPS: Record<string, { source: string; healthType: string | nu
     manual: false,
   },
   vo2_max: {
-    source: 'VO2 max comes from an outdoor run with GPS and heart rate, or a cycle with a power meter. A walk does not update it.',
+    source: VO2_MEASURE_LINE,
     healthType: 'HKQuantityTypeIdentifierVO2Max',
     manual: false,
   },
@@ -344,6 +349,15 @@ export type HealthStatBoardInput = {
    * so the double count runs once, inside resting fitness.
    */
   garminActivity?: readonly { day: string; moderateMinutes: number | null; vigorousMinutes: number | null }[];
+  /**
+   * Garmin running VO2 max. A fresh Garmin reading wins over Apple Health,
+   * the same pick the VO2 analysis uses.
+   */
+  userMetrics?: readonly { calendarDate: string; vo2Max: number | null }[];
+  /** Garmin overnight HRV. Used ahead of Apple SDNN when a recent night exists. */
+  garminHrv?: readonly { calendarDate: string; lastNightAvgMs: number | null }[];
+  /** Garmin resting heart rate. A fresh Garmin reading wins over Apple Health. */
+  garminResting?: readonly { calendarDate: string; restingHeartRateBpm: number | null }[];
 };
 
 export type HealthStatVisual =
@@ -394,6 +408,8 @@ export type HealthStatTile = {
   weeklyLine: string | null;
   /** Older readings exist, but none fall in the chosen period. */
   empty: boolean;
+  /** Where the figures on this tile come from. */
+  dataSource: CardSource;
   status: string;
   tone: StatsTone;
   mark: string;
@@ -422,6 +438,11 @@ export type HealthStatTile = {
   breakdown?: { activityType: number; label: string; minutes: number; bucket: WorkoutBucket }[];
   /** Shared rating. The face and More info render this, so the wording cannot drift. */
   rating?: MetricReading;
+  /**
+   * Latest, lowest, and highest reading in the selected range.
+   * The rating, the band, and valueText stay on the period mean.
+   */
+  span?: { latest: string; lowest: string; highest: string } | null;
 };
 
 export type HealthStatSection = {
@@ -522,25 +543,89 @@ function tileFor(
   return weeklyTile(item, input);
 }
 
+/** Weight, waist, body fat, and lean mass. The chart names each reading instead of one period mean. */
+const BODY_SPAN_TILES = new Set(['weight_kg', 'body_fat', 'waist', 'lean_mass']);
+
 function decorateHealthTile(tile: HealthStatTile, input: HealthStatBoardInput): HealthStatTile {
   const readings = tile.readings.map((point) => point.value).filter((value) => Number.isFinite(value) && value > 0);
   const parsed = leadingNumber(tile.valueText);
   const earlier = readings.slice(0, -1);
   const ownUsual = earlier.length ? earlier.reduce((sum, value) => sum + value, 0) / earlier.length : null;
-  return {
-    ...tile,
-    rating: readingFor(tile.id, parsed ?? readings.at(-1) ?? null, {
+  const period = periodOf(input);
+  const base = {
+    age: input.goalAge,
+    sex: input.goalSex,
+    goal: input.goal,
+    ownUsual,
+    heightCm: input.heightCm,
+    realAge: input.goalAge,
+    windowDays: periodDayCount(period),
+    build: input.build,
+    viewedDay: period === 'day' ? 'today' as const : null,
+  };
+  const latest = readings.length ? readings[readings.length - 1] : null;
+  const walking = tile.id === 'walking_heart_rate' && !tile.empty;
+  /** A walking reading older than the period still gets the fitness context, so the badge does not drop to a no-data Fair. */
+  const walkingRated = tile.id === 'walking_heart_rate' && (walking || parsed != null);
+  const chartLatest = walking
+    ? chartPlot({
+      points: tile.readings,
+      start: windowStart(input.today, period),
+      end: input.today,
+      bucket: chartBucketForPeriod(period),
+      aggregate: 'mean',
+    }).points.at(-1)?.value ?? null
+    : null;
+  const walkingContext = walkingRated
+    ? collectWalkingContext({
+      today: input.today,
+      windowStart: windowStart(input.today, period),
+      windowDays: periodDayCount(period),
       age: input.goalAge,
       sex: input.goalSex,
-      goal: input.goal,
-      ownUsual,
-      heightCm: input.heightCm,
-      realAge: input.goalAge,
-      windowDays: periodDayCount(periodOf(input)),
-      build: input.build,
-      viewedDay: periodOf(input) === 'day' ? 'today' : null,
-    }),
-  };
+      samples: input.samples,
+      userMetrics: input.userMetrics,
+      garminHrv: input.garminHrv,
+      garminResting: input.garminResting,
+      garminActivity: input.garminActivity,
+      activeMinutes: input.activeMinutes,
+    })
+    : null;
+  const rated = walking ? (chartLatest ?? latest ?? parsed) : (parsed ?? latest);
+  const rating = readingFor(tile.id, rated, walkingContext
+    ? {
+      ...base,
+      vo2: walkingContext.vo2,
+      restingHr: walkingContext.restingHr,
+      hrvRmssd: walkingContext.hrvRmssd,
+      hrvSdnn: walkingContext.hrvSdnn,
+      stepsPerDay: walkingContext.stepsPerDay,
+      workoutDays: walkingContext.workoutDays,
+      windowVigorousMinutes: walkingContext.vigorousMinutes,
+      windowActiveMinutes: walkingContext.activeMinutes,
+      windowDays: walkingContext.windowDays ?? base.windowDays,
+    }
+    : base);
+  const next: HealthStatTile = { ...tile, rating };
+  if (walking && tile.hasGuideline && rating && !rating.pending && tile.visual.kind === 'zone') {
+    const bpm = Math.round(rated ?? tile.visual.value);
+    next.status = rating.where;
+    next.valueText = String(bpm);
+    next.visual = { ...tile.visual, status: rating.where, value: bpm };
+  }
+  if (BODY_SPAN_TILES.has(next.id) && !next.empty && next.readings.length > 0) {
+    const bounds = rollingWindow(input.today, period);
+    const plotted = chartPlot({
+      points: next.readings,
+      start: bounds.start,
+      end: bounds.end,
+      bucket: 'day',
+      aggregate: 'mean',
+    }).points;
+    const span = readingSpan(plotted);
+    next.span = span ? formatReadingSpan(span, next.unit, input.today) : null;
+  }
+  return next;
 }
 
 function goalLabel(input: HealthStatBoardInput): string | null {
@@ -625,7 +710,7 @@ function sessionTile(item: CatalogItem, input: HealthStatBoardInput, grown: bool
 
 function walkingTile(item: CatalogItem, input: HealthStatBoardInput, grown: boolean): HealthStatTile | null {
   const about = 'Walking heart rate: your heart rate while walking. The unit is bpm. Apple Watch can estimate it. Apple publishes no normal range.';
-  return bpmBandTile(item, input, grown, about, (bpm) => walkingHeartReading(bpm, input.goalAge, goalLabel(input)));
+  return bpmBandTile(item, input, grown, about, (bpm) => walkingHeartReading(bpm, input.goalAge, goalLabel(input)), 'latest');
 }
 
 function recoveryTile(item: CatalogItem, input: HealthStatBoardInput, grown: boolean): HealthStatTile | null {
@@ -639,13 +724,16 @@ function bpmBandTile(
   grown: boolean,
   about: string,
   read: (bpm: number) => ReturnType<typeof sessionHeartReading>,
+  figure: 'mean' | 'latest' = 'mean',
 ): HealthStatTile | null {
   const all = series(input.samples, item.id, input.today).filter((point) => point.value > 0);
   const window = slicePeriod(all, input);
   if (window === 'none') return null;
   if (window === 'gap') return olderReadingTile(item, input, all, (point) => `Latest ${Math.round(point.value)} bpm`);
   const period = periodOf(input);
-  const bpm = Math.round(averageOf(window.current, input.today));
+  const bpm = figure === 'latest'
+    ? (latestBpm(window.current) ?? Math.round(averageOf(window.current, input.today)))
+    : Math.round(averageOf(window.current, input.today));
   if (!grown) {
     return finish(item, {
       valueText: String(bpm),
@@ -675,7 +763,7 @@ function heartBandTile(item: CatalogItem, input: HealthStatBoardInput, grown: bo
   if (window === 'gap') return olderReadingTile(item, input, all, (point) => `Latest ${Math.round(point.value)} bpm`);
   const period = periodOf(input);
   const label = periodLabel(period);
-  const bpm = Math.round(averageOf(window.current, input.today));
+  const bpm = latestBpm(window.current) ?? Math.round(averageOf(window.current, input.today));
   const trend = movementTrend(window.current, window.previous, 'mean', 2, period);
   const about = 'Resting heart rate: how many times your heart beats in a minute while you are at rest. The unit is bpm.';
   if (!grown) {
@@ -1484,8 +1572,11 @@ function weeklyTile(item: CatalogItem, input: HealthStatBoardInput): HealthStatT
   const sourceLine = garminOnly ? ACTIVE_MINUTES_GARMIN_LINE : ACTIVE_MINUTES_WORKOUT_LINE;
   const averageLine = weeklyLineFor(period, rounded);
   const scaleMax = Math.max(target * 2, rounded + 20);
+  const workoutOnly = counted.length > 0 && counted.every((point) => point.source === 'workout');
+  const activeSource: CardSource = garminOnly ? 'garmin' : workoutOnly ? 'apple' : 'both';
   return finish(item, {
     title: 'Active minutes',
+    dataSource: activeSource,
     valueText: whole(rounded),
     unit: 'min',
     period: periodLabel(period),
@@ -1562,7 +1653,7 @@ function plainReading(
   about: string,
   meaning: string,
   period: string,
-): Omit<HealthStatTile, 'id' | 'section' | 'title' | 'mark'> {
+): Omit<HealthStatTile, 'id' | 'section' | 'title' | 'mark' | 'dataSource'> {
   return {
     valueText: oneText(value),
     unit,
@@ -1586,12 +1677,13 @@ function plainReading(
 
 function finish(
   item: CatalogItem,
-  tile: Omit<HealthStatTile, 'id' | 'section' | 'title' | 'mark' | 'weeklyLine' | 'empty' | 'readings'> & {
+  tile: Omit<HealthStatTile, 'id' | 'section' | 'title' | 'mark' | 'weeklyLine' | 'empty' | 'readings' | 'dataSource'> & {
     title?: string;
     weeklyLine?: string | null;
     empty?: boolean;
     mark?: string;
     readings?: DayValue[];
+    dataSource?: CardSource;
   },
 ): HealthStatTile {
   return {
@@ -1603,6 +1695,7 @@ function finish(
     empty: false,
     ...tile,
     readings: tile.readings ?? [],
+    dataSource: tile.dataSource ?? healthStatDataSource(item.id),
   };
 }
 
@@ -1733,6 +1826,12 @@ function olderReadingTile(
  * one earlier day, today is left out. A window that is only today stays as
  * today's figure. A past window that does not include today keeps every day.
  */
+function latestBpm(points: readonly DayValue[]): number | null {
+  const ordered = points.filter((point) => point.value > 0).sort((left, right) => left.day.localeCompare(right.day));
+  const latest = ordered.at(-1);
+  return latest ? Math.round(latest.value) : null;
+}
+
 function averageOf(points: readonly DayValue[], today?: string): number {
   const positive = points.filter((point) => point.value > 0);
   const rows = positive.length > 0 ? positive : points;

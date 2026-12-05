@@ -6,7 +6,7 @@
 
 export const MOTIVATION_MEMORY = 10;
 
-export const MOVEMENT_REMINDER_TITLE = 'Charioteer';
+export const MOVEMENT_REMINDER_TITLE = 'IronFire';
 
 /** Local notification copy. No streak, mood, food, weight, or other health detail. */
 export const MOVEMENT_REMINDER_BODY =

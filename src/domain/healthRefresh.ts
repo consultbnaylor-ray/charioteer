@@ -1,4 +1,6 @@
 import { formatUkTime } from '@/domain/dates';
+import { londonDay } from '@/domain/healthInsights';
+import { GARMIN_SYNC_STEPS, WHAT_TO_CHECK } from '@/domain/missingData';
 
 /** Ignore another press until this long after the last one started. */
 export const HEALTH_REFRESH_COOLDOWN_MS = 60_000;
@@ -17,6 +19,10 @@ export const REFRESH_FAILED = "Couldn't refresh just now. Try again in a minute.
 export const GARMIN_ASKED =
   'Asked Garmin for your latest data — it can take a minute or two to arrive';
 
+/** Garmin answered 412 for past activities. Only new activities will reach the app. */
+export const GARMIN_PAST_REFUSED =
+  "Garmin hasn't given IronFire permission to resend past activities, so only new activities will show routes.";
+
 export const GARMIN_RECENT =
   'Garmin was asked recently. New data can take a minute or two to arrive.';
 
@@ -30,9 +36,9 @@ export const GARMIN_THROTTLED_NOTE = 'Garmin is already sending data. There is n
 export const GARMIN_REFRESH_FRESH_MS = 6 * 60 * 60 * 1000;
 
 export const GARMIN_PERMISSION =
-  "Garmin hasn't given Charioteer permission yet. In Garmin Connect, open Charioteer under connected apps, turn on Activities and Daily Health Stats, then disconnect and reconnect Garmin here. Automatic syncing still works once those are on.";
+  "Garmin hasn't given IronFire permission yet. Tap Fix Garmin permissions to turn on Activities and Daily Health Stats.";
 
-export const SYNC_REFRESH = 'Refresh';
+export const SYNC_REFRESH = 'Refresh now';
 
 export const GARMIN_WAITING = 'Garmin: waiting for first data';
 
@@ -47,11 +53,11 @@ export const GARMIN_CHECK_FAILED = "Couldn't check stored Garmin data just now."
 
 /** One hint. It does not promise that a watch sync has sent, or will send, data. */
 export const GARMIN_SEND_HINT =
-  'Garmin decides when to send data to Charioteer. It usually follows a watch sync, but can take a while.';
+  'Garmin decides when to send data to IronFire. It usually follows a watch sync, but can take a while.';
 
 /** Added to the same hint once the last stored push is about two hours old. */
 export const GARMIN_STALE_PUSH_HINT =
-  "If your watch has synced and nothing new has arrived, Charioteer can't tell why. Pull down in Garmin Connect to sync, then check again later.";
+  "If your watch has synced and nothing new has arrived, IronFire can't tell why. Pull down in Garmin Connect to sync, then check again later.";
 
 /** Last push older than this gets the stale sentence. A missing clock does not. */
 export const GARMIN_PUSH_STALE_MS = 2 * 60 * 60 * 1000;
@@ -66,7 +72,50 @@ export const GARMIN_CONNECT_NUDGE_MS = 3 * 60 * 60 * 1000;
 export const GARMIN_DAY_START_HOUR = 7;
 export const GARMIN_DAY_END_HOUR = 22;
 
-export const GARMIN_CONNECT_NUDGE = 'Not updating? Open Garmin Connect so your watch can sync.';
+export const GARMIN_CONNECT_NUDGE = "Garmin hasn't sent new data in a few hours. Open Garmin Connect.";
+
+/**
+ * The watch may have charged overnight. Stay quiet until mid-morning London,
+ * and until the newest Garmin push or daily is at least 12 hours old.
+ * A reading dated today means the link is still delivering, so this stays off.
+ * A missing connection is the reconnect note, not this one.
+ */
+export const GARMIN_WATCH_LINK_HOUR = 10;
+export const GARMIN_WATCH_LINK_GAP_MS = 12 * 60 * 60 * 1000;
+export const GARMIN_WATCH_LINK_NOTE = "Garmin data hasn't synced recently.";
+export const GARMIN_WATCH_LINK_HOW = WHAT_TO_CHECK;
+/** Short steps. Region lives in Garmin Connect's advanced settings; the exact menu is Garmin's. */
+export const GARMIN_WATCH_LINK_STEPS = GARMIN_SYNC_STEPS;
+export const GARMIN_WATCH_LINK_HIDE = 'Hide for today';
+
+export function garminWatchLinkDismissed(raw: string | null, userId: string, today: string): boolean {
+  if (!raw || !userId) return false;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object') return false;
+    return (parsed as Record<string, unknown>)[userId] === today;
+  } catch {
+    return false;
+  }
+}
+
+export function withGarminWatchLinkDismissed(raw: string | null, userId: string, today: string): string {
+  let current: Record<string, string> = {};
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        for (const [key, value] of Object.entries(parsed)) {
+          if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) current[key] = value;
+        }
+      }
+    } catch {
+      current = {};
+    }
+  }
+  current[userId] = today;
+  return JSON.stringify(current);
+}
 
 /**
  * Garmin Connect Mobile’s documented iOS scheme.
@@ -120,6 +169,54 @@ export function garminPushIsStale(receivedAt: string | null, now: number, staleM
 export function garminHintLine(receivedAt: string | null, now: number): string {
   if (!garminPushIsStale(receivedAt, now)) return GARMIN_SEND_HINT;
   return `${GARMIN_SEND_HINT} ${GARMIN_STALE_PUSH_HINT}`;
+}
+
+/** London hour 0–23. Tests can pass `hour` instead of calling this. */
+export function londonHour(now: number): number {
+  const formatted = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London',
+    hour: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(now));
+  const hour = Number(formatted);
+  return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : 0;
+}
+
+export function latestGarminDailyDay(days: readonly string[]): string | null {
+  let latest: string | null = null;
+  for (const day of days) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+    if (!latest || day > latest) latest = day;
+  }
+  return latest;
+}
+
+/**
+ * Connected, a previous Garmin reading exists, nothing is dated today, it is
+ * 10:00 London or later, and the newest reading is at least 12 hours old.
+ */
+export function garminWatchLinkDue(input: {
+  connected: boolean;
+  lastPushAt: string | null;
+  latestDailyDay: string | null;
+  now: number;
+  today?: string;
+  hour?: number;
+}): boolean {
+  if (!input.connected) return false;
+  const today = input.today ?? londonDay(new Date(input.now));
+  const hour = input.hour ?? londonHour(input.now);
+  if (!Number.isInteger(hour) || hour < GARMIN_WATCH_LINK_HOUR) return false;
+  const pushAt = input.lastPushAt ? Date.parse(input.lastPushAt) : NaN;
+  const pushOk = Number.isFinite(pushAt);
+  const pushDay = pushOk ? londonDay(new Date(pushAt)) : null;
+  const daily = input.latestDailyDay && /^\d{4}-\d{2}-\d{2}$/.test(input.latestDailyDay) ? input.latestDailyDay : null;
+  if (!pushDay && !daily) return false;
+  if (pushDay === today || daily === today) return false;
+  const marks = [pushOk ? pushAt : null, daily ? Date.parse(`${daily}T12:00:00Z`) : null]
+    .filter((value): value is number => value != null && Number.isFinite(value));
+  const newest = marks.length ? Math.max(...marks) : NaN;
+  return Number.isFinite(newest) && input.now - newest >= GARMIN_WATCH_LINK_GAP_MS;
 }
 
 /**

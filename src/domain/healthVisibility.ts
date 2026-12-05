@@ -7,14 +7,15 @@
 
 import { APPLE_HEALTH_READ_TYPES } from '@/health/connection';
 import { isoDay } from '@/domain/dates';
+import { healthGapSentence } from '@/domain/missingData';
 
 /** A rolling year, so a 12-month chart can be filled from one HealthKit read. */
 export const HEALTH_SAMPLE_DAYS = 365;
 
-export const HEALTH_VISIBILITY_TITLE = 'What Charioteer can see';
+export const HEALTH_VISIBILITY_TITLE = 'What IronFire can see';
 
 export const HEALTH_VISIBILITY_NOTE =
-  'iOS does not tell an app whether a read was allowed. Each line says whether Charioteer has asked, and whether a sample was found in the last 12 months. No data found means no sample came back.';
+  'iOS does not tell an app whether a read was allowed. Each line says whether IronFire has asked, and whether a sample was found in the last 12 months. No data found means no sample came back.';
 
 export const HEALTH_ASK_AGAIN = 'Ask Health again';
 export const HEALTH_CHECK_AGAIN = 'Check again';
@@ -60,32 +61,6 @@ export type HealthVisibilityRow = {
 /** Collapsed label under the named missing line. */
 export const HEALTH_MISSING_DETAIL = 'Why these are missing';
 
-/**
- * One action for a reading with no sample.
- * HealthKit does not say the read was refused, so these assume no data was found.
- */
-const MISSING_ACTION = {
-  HKQuantityTypeIdentifierStepCount: 'Carry your iPhone or wear Apple Watch.',
-  HKQuantityTypeIdentifierRestingHeartRate: 'Wear Apple Watch while you are still.',
-  HKQuantityTypeIdentifierHeartRateVariabilitySDNN: 'Wear Apple Watch overnight.',
-  HKQuantityTypeIdentifierVO2Max: 'Record an outdoor run with GPS and heart rate on Apple Watch.',
-  HKQuantityTypeIdentifierWalkingHeartRateAverage: 'Take a walk with Apple Watch.',
-  HKQuantityTypeIdentifierHeartRateRecoveryOneMinute: 'Needs a recent Apple Watch workout.',
-  HKQuantityTypeIdentifierBodyMass: 'Use a scale in Health, or log weight on Weight and waist.',
-  HKQuantityTypeIdentifierHeight: 'Enter height in the Health app.',
-  HKQuantityTypeIdentifierBodyFatPercentage: 'Needs a smart scale or manual entry in Health.',
-  HKQuantityTypeIdentifierLeanBodyMass: 'Needs a smart scale or manual entry in Health.',
-  HKCategoryTypeIdentifierSleepAnalysis: 'No recent night recorded.',
-  HKWorkoutTypeIdentifier: 'Record a workout on Apple Watch or in a workout app.',
-  HKQuantityTypeIdentifierDistanceWalkingRunning: 'Record an outdoor walk or run.',
-  HKQuantityTypeIdentifierDistanceCycling: 'Record an outdoor ride.',
-  HKQuantityTypeIdentifierDistanceSwimming: 'Record a swim.',
-  HKQuantityTypeIdentifierHeartRate: 'Wear Apple Watch during the day or a workout.',
-  HKQuantityTypeIdentifierActiveEnergyBurned: 'Wear Apple Watch so movement is recorded.',
-  HKQuantityTypeIdentifierAppleExerciseTime: 'Wear Apple Watch so the exercise ring is recorded.',
-  ...(routeReadType ? { [routeReadType]: 'Turn on Workouts in Apple Health. The path stays on this iPhone.' } : {}),
-} as Record<(typeof APPLE_HEALTH_READ_TYPES)[number], string>;
-
 export type HealthReadFinding = 'no_data' | 'not_permitted';
 
 export type HealthMissingReading = {
@@ -93,6 +68,8 @@ export type HealthMissingReading = {
   title: string;
   finding: HealthReadFinding;
   line: string;
+  asked: HealthAsk;
+  days: number;
 };
 
 export type HealthVisibilityReport =
@@ -154,16 +131,13 @@ export function healthMissingSummary(titles: readonly string[]): string {
  * "Not permitted" is used only when `access` is denied. HealthKit usually cannot say that.
  */
 export function healthMissingDetail(row: Pick<HealthVisibilityRow, 'type' | 'title' | 'asked' | 'days' | 'access'>): string {
-  const action = MISSING_ACTION[row.type as (typeof APPLE_HEALTH_READ_TYPES)[number]]
-    ?? 'Check Apple Health for a recent sample.';
   if (row.access === 'denied') {
     return `${row.title}: Not permitted. Turn it on in Apple Health.`;
   }
   if (row.asked === 'no' && row.days > 0) {
-    return `${row.title}: Not asked yet. Ask Apple Health. ${action}`;
+    return `${row.title}: Not asked yet. Tap Ask Apple Health.`;
   }
-  const ask = row.asked === 'no' ? ' Ask Apple Health.' : '';
-  return `${row.title}: No data found. ${action}${ask}`;
+  return healthGapSentence(row.type, row.title);
 }
 
 /** Readings the refresher should name. Order follows the report. */
@@ -176,6 +150,8 @@ export function healthMissingReadings(report: HealthVisibilityReport | null): He
       title: row.title,
       finding: row.access === 'denied' ? 'not_permitted' : 'no_data',
       line: healthMissingDetail(row),
+      asked: row.asked,
+      days: row.days,
     }));
 }
 

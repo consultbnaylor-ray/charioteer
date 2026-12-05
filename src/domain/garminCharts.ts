@@ -30,6 +30,7 @@ import type {
   GarminUserMetric,
 } from '@/domain/garminConnect';
 import { publishedCardioBand } from '@/domain/fitnessSnapshot';
+import { garminGetReadingSteps } from '@/domain/garminGetReadings';
 import { GARMIN_EPOCH_EXPLAIN, readingFor, type MetricContext, type MetricReading } from '@/domain/metricRegistry';
 import type { NutritionGoal, NutritionSex } from '@/domain/nutrition';
 import type { RestingFitnessComment, RestingInfoSection } from '@/domain/restingFitness';
@@ -150,6 +151,8 @@ export type GarminDetailChart = {
   guide: ChartGuide;
   /** One plain sentence on the card when the chart has no readings yet. */
   note?: string;
+  /** What to do to get readings. Shown on the card face only while it is empty. */
+  steps?: readonly string[];
 };
 
 export const NO_READINGS_YET = 'No readings yet';
@@ -200,6 +203,28 @@ export function movementPeriod(span: number | undefined, shared: StatPeriod): { 
   if (span <= 1) return { period: 'day', days: 1 };
   const period: StatPeriod = span >= 28 ? '30' : '7';
   return { period, days: Math.max(1, Math.floor(span)) };
+}
+
+/**
+ * Garmin's step goal only when every reading on the chart is from Garmin.
+ * HealthKit has no step goal. IronFire has no step-goal setting, so an Apple
+ * day leaves the line off and the research band stays.
+ */
+export function chartStepGoal(
+  points: readonly { value: number; source?: 'apple' | 'garmin' | null }[],
+  dailies: readonly GarminDaily[],
+  endDay: string,
+  period: StatPeriod,
+): number | null {
+  let apple = false;
+  let garmin = false;
+  for (const point of points) {
+    if (!(point.value > 0) || point.source == null) continue;
+    if (point.source === 'apple') apple = true;
+    if (point.source === 'garmin') garmin = true;
+  }
+  if (apple || !garmin) return null;
+  return stepGoalInPeriod(dailies, endDay, period);
 }
 
 export function stepGoalInPeriod(dailies: readonly GarminDaily[], endDay: string, period: StatPeriod): number | null {
@@ -508,7 +533,7 @@ export const HRV_MEASURES_DIFFER =
   'Apple Health HRV is SDNN. Garmin overnight HRV is RMSSD. They are different measures, so they are not averaged together.';
 
 /** One source line on the Garmin card. Not mixed with the Apple figure. */
-export const GARMIN_HRV_SOURCE = 'Garmin overnight HRV';
+export { OVERNIGHT_HRV_TITLE as GARMIN_HRV_SOURCE } from '@/domain/garminBrand';
 
 export const GARMIN_HRV_EMPTY =
   'Garmin records HRV overnight on supported watches; wear it to sleep and it will appear here.';
@@ -793,10 +818,10 @@ export function garminDetailCharts(input: GarminChartInput): GarminDetailChart[]
       guide: batteryGuide(input.period, kind),
     });
   };
-  battery('body_battery_charged', 'Body battery charged', 'charged', charged);
-  battery('body_battery_drained', 'Body battery drained', 'drained', drained);
-  battery('body_battery_highest', 'Body battery highest', 'highest', highest);
-  battery('body_battery_lowest', 'Body battery lowest', 'lowest', lowest);
+  battery('body_battery_charged', 'Body Battery™ charged', 'charged', charged);
+  battery('body_battery_drained', 'Body Battery™ drained', 'drained', drained);
+  battery('body_battery_highest', 'Body Battery™ highest', 'highest', highest);
+  battery('body_battery_lowest', 'Body Battery™ lowest', 'lowest', lowest);
   add({
     id: 'sleep_score',
     title: 'Sleep score',
@@ -848,7 +873,7 @@ export function garminDetailCharts(input: GarminChartInput): GarminDetailChart[]
   const hrvPoints = seriesFrom(input.endDay, input.period, hrv, 'Overnight HRV', 'ms', countText, false);
   add({
     id: 'hrv',
-    title: 'Heart rate variability (Garmin overnight RMSSD)',
+    title: 'Overnight HRV',
     unit: 'ms',
     points: hrvPoints,
     includeZero: false,
@@ -877,7 +902,7 @@ export function garminDetailCharts(input: GarminChartInput): GarminDetailChart[]
   epochs.note = GARMIN_EPOCH_EXPLAIN;
   add(epochs);
   add(metricChart(input, 'move_iq', 'Move IQ', 'min', dailyNumber(input.moveIq ?? [], (row) => (row.durationSeconds == null ? null : row.durationSeconds / 60)), 'Move IQ is movement Garmin noticed without a started activity, in minutes. Not medical advice.'));
-  add(metricChart(input, 'activity_detail', 'Activity detail', 'min', dailyNumber(input.activityDetails ?? [], (row) => (row.durationSeconds == null ? null : row.durationSeconds / 60)), 'Activity detail is the length Garmin stored for a recorded activity, in minutes. The sample trace is not kept. Not medical advice.'));
+  add(metricChart(input, 'activity_detail', 'Activity detail', 'min', dailyNumber(input.activityDetails ?? [], (row) => (row.durationSeconds == null ? null : row.durationSeconds / 60)), 'Activity detail is the length Garmin stored for a recorded activity, in minutes. The route track is used only for the route map of that workout. Not medical advice.'));
   return charts;
 }
 
@@ -927,10 +952,10 @@ function metricChart(
 /** Every More Garmin Stats card, including the ones that have not synced yet. Activity files are not a card: the file itself is not stored. */
 export const GARMIN_CARD_CATALOGUE: readonly { id: string; title: string; unit: string; line: string; signed?: boolean }[] = [
   { id: 'stress', title: 'Average stress', unit: 'score', line: 'Stress is Garmin\'s daytime stress score. Wear the watch and it will appear here.' },
-  { id: 'body_battery_charged', title: 'Body battery charged', unit: 'score', line: 'Body battery is Garmin\'s charge and drain through the day. It appears after a sync.' },
-  { id: 'body_battery_drained', title: 'Body battery drained', unit: 'score', line: 'Drained is how many Body Battery points the day took off. It appears after a sync.' },
-  { id: 'body_battery_highest', title: 'Body battery highest', unit: 'score', line: 'Highest is the top Body Battery level that day. It appears after a sync.' },
-  { id: 'body_battery_lowest', title: 'Body battery lowest', unit: 'score', line: 'Lowest is the bottom Body Battery level that day. It appears after a sync.' },
+  { id: 'body_battery_charged', title: 'Body Battery™ charged', unit: 'score', line: 'Body Battery™ is the charge and drain through the day. It appears after a sync.' },
+  { id: 'body_battery_drained', title: 'Body Battery™ drained', unit: 'score', line: 'Drained is how many Body Battery™ points the day took off. It appears after a sync.' },
+  { id: 'body_battery_highest', title: 'Body Battery™ highest', unit: 'score', line: 'Highest is the top Body Battery™ level that day. It appears after a sync.' },
+  { id: 'body_battery_lowest', title: 'Body Battery™ lowest', unit: 'score', line: 'Lowest is the bottom Body Battery™ level that day. It appears after a sync.' },
   { id: 'sleep_score', title: 'Sleep score', unit: 'score', line: 'Sleep score is Garmin\'s own score for that night. It appears after a night on the watch.' },
   { id: 'sleep_duration', title: 'Sleep duration', unit: 'hours', line: 'Sleep duration is the hours Garmin stored for that night. It appears after a night on the watch.' },
   { id: 'respiration', title: 'Breathing rate', unit: 'breaths/min', line: 'Breathing rate is Garmin\'s breaths per minute while you are still.' },
@@ -946,13 +971,18 @@ export const GARMIN_CARD_CATALOGUE: readonly { id: string; title: string; unit: 
   { id: 'snapshot_heart', title: 'Health snapshot', unit: 'bpm', line: 'Health snapshot is a short Garmin check of heart rate, oxygen, and breathing.' },
   { id: 'epoch_minutes', title: 'Epochs', unit: 'min', line: GARMIN_EPOCH_EXPLAIN },
   { id: 'move_iq', title: 'Move IQ', unit: 'min', line: 'Move IQ is movement Garmin noticed without a started activity.' },
-  { id: 'activity_detail', title: 'Activity detail', unit: 'min', line: 'Activity detail is the length Garmin stored for a recorded activity. The sample trace is not kept.' },
+  { id: 'activity_detail', title: 'Activity detail', unit: 'min', line: 'Activity detail is the length Garmin stored for a recorded activity. The route track is used only for the route map of that workout.' },
 ];
+
+/** One empty card for both blood pressure numbers. They come from the same reading, so two empty boxes would be a duplicate. */
+export const BLOOD_PRESSURE_EMPTY_LINE =
+  'Blood pressure is the top (systolic) and bottom (diastolic) number from a Garmin cuff reading or one you add in Garmin Connect. Each gets its own chart once a reading syncs.';
 
 /** Empty cards for Garmin metrics that have not arrived. Each one is a real chart, rated from the registry. */
 export function garminPlaceholderCharts(input: GarminChartInput, shownIds: ReadonlySet<string>): GarminDetailChart[] {
   const ctx = detailContext(input, null);
-  return GARMIN_CARD_CATALOGUE.filter((spec) => !shownIds.has(spec.id)).map((spec) => {
+  const bothPressuresMissing = !shownIds.has('blood_pressure') && !shownIds.has('diastolic');
+  return GARMIN_CARD_CATALOGUE.filter((spec) => !shownIds.has(spec.id) && !(bothPressuresMissing && spec.id === 'diastolic')).map((spec) => {
     const points = seriesFrom(input.endDay, input.period, new Map(), spec.title, spec.unit, oneDecimal, false, GARMIN_SOURCE, spec.signed === true);
     return {
       id: spec.id,
@@ -960,8 +990,9 @@ export function garminPlaceholderCharts(input: GarminChartInput, shownIds: Reado
       unit: spec.unit,
       points,
       includeZero: spec.id === 'stress' || spec.id.startsWith('body_battery'),
-      note: spec.line,
+      note: bothPressuresMissing && spec.id === 'blood_pressure' ? BLOOD_PRESSURE_EMPTY_LINE : spec.line,
       guide: withMetric(advised(spec.line), spec.id, null, ctx),
+      steps: garminGetReadingSteps(spec.id),
     };
   });
 }

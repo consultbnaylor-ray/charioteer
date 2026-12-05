@@ -5,7 +5,7 @@
       {
         "locale" : "en_GB",
         "policyText" : "",
-        "policyURL" : "https://quanticalabs.co.uk/charioteer/terms"
+        "policyURL" : "https://quanticalabs.co.uk/ironfire/terms"
       }
     ]
   },
@@ -76,7 +76,7 @@
       "localizations" : [
 
       ],
-      "name" : "Charioteer",
+      "name" : "IronFire",
       "subscriptions" : [
         {
           "adHocOffers" : [
@@ -98,7 +98,7 @@
           "localizations" : [
             {
               "description" : "Thumos coach, check-ins, health insights, and community.",
-              "displayName" : "Charioteer Standard",
+              "displayName" : "IronFire Standard",
               "locale" : "en_GB"
             }
           ],
@@ -197,7 +197,7 @@
           "localizations" : [
             {
               "description" : "The highest limits for the coach, meal estimates, and health plans.",
-              "displayName" : "Charioteer Max",
+              "displayName" : "IronFire Max",
               "locale" : "en_GB"
             }
           ],

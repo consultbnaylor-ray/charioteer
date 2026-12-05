@@ -21,7 +21,7 @@ On the build 77 screen, Add a point shows the first line, and a selected point s
 ## What was approved
 
 1. A finger on the line adds or moves a via-point. The start and the destination stay where Find a route put them.
-2. The route is sent once, when the finger lifts, after a 500 millisecond pause. Five via-points is the cap. The phone shows how many route requests this phone has made today. The account limit stays 40 a day and 12 in 10 minutes, shared with place search. The phone does not show the shared remainder or the 1,500 app cap.
+2. The route is sent once, when the finger lifts, after a 500 millisecond pause. Five via-points is the cap. The phone shows how many route requests this phone has made today. The account limit stays 40 routes a day and 12 in 10 minutes. Place search has its own allowance. The phone does not show the shared remainder or the 1,500 app cap.
 3. The purpose string, the route-finding consent, the privacy note, and the DPIA use the sentences below. Ben approved them on 26 October 2026. The consent version is `2026-10-26-1`, so the question is asked again.
 4. If the redraw fails, the previous line, distance, climb, and time stay on the screen.
 5. Adjust, then Save, stores one line on the account, as Save does today. A saved route does not grow a second list of via-points. Adjusting again means Make the route again.
@@ -71,13 +71,13 @@ Dragging must not spend those calls one finger-move at a time.
 - One send happens when the finger lifts, after a 500 millisecond pause. A second lift during that pause replaces the first. One send leaves.
 - If a call is already in flight, the phone keeps only the latest lift and sends it when the first call ends. One call runs, and one waits.
 - At five via-points the line no longer grows. A drag moves or removes an existing point. The screen says: "5 of 5 points. Drag one to move it, or remove one."
-- The screen shows a count this phone knows: "4 route requests on this phone today." The account limit is 40 a day and 12 in 10 minutes, shared with place search. Another phone on the same account shares that 40. The phone does not pretend to know the shared remainder. The 1,500 app cap is not shown. If either cap is hit, the person sees the rate-limited message below.
+- The screen shows a count this phone knows: "4 route requests on this phone today." The account limit is 40 routes a day and 12 in 10 minutes. Place search has its own allowance. Another phone on the same account shares that 40. The phone does not pretend to know the shared remainder. The 1,500 app cap is not shown. If either cap is hit, the person sees the rate-limited message below.
 
 ## Privacy
 
 A via-point is another coordinate in the route request. It is the same kind of data as the start and the destination. HeiGIT's transparency statement, already recorded for those two, applies to these points as well: the full request for 7 days, then coordinates rounded to about 1 km with no end date. This design does not change that.
 
-The Charioteer function still must not log the coordinates, and must not write them to `outdoor_route_requests`. That table stays the person and the time. Error text must not echo a coordinate. The same rule already strips coordinates out of a failure message.
+The IronFire function still must not log the coordinates, and must not write them to `outdoor_route_requests`. That table stays the person and the time. Error text must not echo a coordinate. The same rule already strips coordinates out of a failure message.
 
 Saving the route still stores the line on the account, because Save already does that. The via-points are not stored as their own list. The outing path is still not sent. Start a walk, run, or cycle does not send the line.
 
@@ -85,11 +85,13 @@ Ben approved the location purpose string, the consent line, and the privacy sent
 
 Approved purpose string. This is the whole sentence:
 
-"Charioteer uses your location while you are on a walk, run or cycle to track distance and give you spoken updates, including when the screen is locked or you are using other apps. Your route stays on your phone and is not sent anywhere. The same permission shows where you are while the map is open. A route is sent to the route service only if you turn route finding on. That request is the start, the destination, and any points you add on the map. It is not the outing path."
+"IronFire uses your location while you are on a walk, run or cycle to track distance and give you spoken updates, including when the screen is locked or you are using other apps. Your route stays on your phone and is not sent anywhere. The same permission shows where you are while the map is open. A route is sent to the route service only if you turn route finding on. That request is the start, the destination, and any points you add on the map. It is not the outing path."
 
 Approved consent line. It replaces "The start point and the destination are sent to our route service (OpenRouteService, built on OpenStreetMap data) to make the route."
 
 "The start point, the destination, and any points you add on the map are sent to our route service (OpenRouteService, built on OpenStreetMap data) to make the route."
+
+A search sends the words you type, and a sketch sends its points, to the same service.
 
 Approved privacy and DPIA sentence:
 

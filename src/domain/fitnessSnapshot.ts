@@ -32,6 +32,7 @@ export {
   samplesWithGarminActivities,
   preferredActivityType,
   publishedCardioBand,
+  cardioAgeBand,
   sessionSplitRows,
   sessionTypeCounts,
   workoutMixReport,

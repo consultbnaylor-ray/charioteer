@@ -97,7 +97,7 @@ describe('progress photo sharing', () => {
     expect(progressVisibility('private')).toBe('private');
     expect(progressVisibility(undefined)).toBe('private');
     expect(progressVisibility('public')).toBe('private');
-    expect(PROGRESS_SHARE_WARNING).toBe('Anyone in the Charioteer community will be able to see this photo');
+    expect(PROGRESS_SHARE_WARNING).toBe('Anyone in the IronFire community will be able to see this photo');
     expect(PROGRESS_SHARED_URL_SECONDS).toBeLessThanOrEqual(60);
   });
 });

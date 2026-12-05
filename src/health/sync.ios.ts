@@ -11,11 +11,12 @@ import type { HealthKind, NewHealthSample } from '@/data/types';
 import { isoDay } from '@/domain/dates';
 import { dailyStatisticsAnchor, dailyStatisticsEnd } from '@/health/dayBuckets';
 import { shownError } from '@/domain/errors';
-import { APPLE_HEALTH_READ_ERROR } from '@/domain/healthUpload';
+import { APPLE_HEALTH_READ_ERROR, HEALTH_UPLOAD_DAYS, isProtectedHealthDataError, shiftIsoDay, type HealthReadFailure } from '@/domain/healthUpload';
 import { parseBodyFatPct, parseLeanMassKg } from '@/domain/nutrition';
 import { dedupeWorkouts, parseWorkoutActivityType, workoutBucket, workoutTypeKind, workoutTypeMinutes, type WorkoutActivitySlice, type WorkoutSourceMinute, type WorkoutSpan } from '@/domain/fitnessSnapshot';
 import { saveWorkoutSources } from '@/health/workoutSources';
 import type { WorkoutBucket, WorkoutBucketMap } from '@/domain/nutrition';
+import { healthQueryUsesHistory, logVo2QueryFailure } from '@/domain/healthBackfill';
 import { HEALTH_SAMPLE_DAYS } from '@/domain/healthVisibility';
 import { sleepHoursByWakeDay } from '@/domain/sleepNights';
 import { APPLE_HEALTH_READ_TYPES, type AppleHealthBody, type AppleHealthComposition } from '@/health/connection';
@@ -30,8 +31,13 @@ export type HealthSyncResult =
     samples: NewHealthSample[];
     activeEnergyKcal: number | null;
     composition?: AppleHealthComposition[];
+    failedKinds?: HealthReadFailure[];
+    /** How many HealthKit kinds were attempted. Compared with failedKinds. */
+    attempted?: number;
+    /** The phone is locked. Nothing was read, and the card stays as it was. */
+    quiet?: boolean;
   }
-  | { ok: false; message: string };
+  | { ok: false; message: string; cause?: unknown };
 
 function workoutSourceName(source: { name?: string; bundleIdentifier?: string } | null | undefined): string {
   const name = source?.name?.trim();
@@ -44,6 +50,32 @@ function workoutSourceName(source: { name?: string; bundleIdentifier?: string } 
 
 function add(map: Map<string, number>, day: string, amount: number) {
   map.set(day, (map.get(day) ?? 0) + amount);
+}
+
+async function cumulativeByDay(
+  type:
+    | 'HKQuantityTypeIdentifierDistanceWalkingRunning'
+    | 'HKQuantityTypeIdentifierDistanceCycling'
+    | 'HKQuantityTypeIdentifierAppleExerciseTime'
+    | 'HKQuantityTypeIdentifierActiveEnergyBurned',
+  unit: 'm' | 'min' | 'kcal',
+  anchor: Date,
+  start: Date,
+  end: Date,
+): Promise<Map<string, number>> {
+  const rows = await queryStatisticsCollectionForQuantity(
+    type,
+    ['cumulativeSum'],
+    dailyStatisticsAnchor(anchor),
+    { day: 1 },
+    { filter: { date: { startDate: start, endDate: dailyStatisticsEnd(end) } }, unit },
+  );
+  const days = new Map<string, number>();
+  for (const row of rows) {
+    if (!row.startDate || row.sumQuantity == null || !(row.sumQuantity.quantity > 0)) continue;
+    add(days, isoDay(row.startDate), row.sumQuantity.quantity);
+  }
+  return days;
 }
 
 function rows(kind: HealthKind, unit: string, values: Map<string, number>, round: (value: number) => number): NewHealthSample[] {
@@ -129,15 +161,34 @@ function minutes(quantity: number, unit: string): number {
   return quantity / 60;
 }
 
+/** One HealthKit query. A throw is recorded and the next kind still runs. */
+function beginKindReads() {
+  const failedKinds: HealthReadFailure[] = [];
+  let attempted = 0;
+  async function attempt(kind: string, read: () => Promise<void>, onError?: (error: unknown) => void): Promise<void> {
+    attempted += 1;
+    try {
+      await read();
+    } catch (error) {
+      onError?.(error);
+      failedKinds.push({ kind, error });
+    }
+  }
+  return { failedKinds, attempt, count: () => attempted };
+}
+
 /**
- * Quantity samples and daily statistics cover the last 365 days in one query
- * each. Active energy keeps a recent daily average, because a year of empty
- * days would pull that average down. Food and water are written separately
- * when a meal is saved.
+ * Steps, resting heart rate, and heart rate variability cover the last 365 days.
+ * Sleep, weight, workouts, VO2 max, walking heart rate, heart rate recovery,
+ * walking and running distance, cycling distance, exercise minutes, and
+ * active energy cover 365 days while that kind has no stored rows, then the
+ * last 14 days. Active energy also keeps a recent daily average from the
+ * days that have a total. Food and water are written separately when a meal
+ * is saved.
  */
 export async function syncAppleHealth(
   overrides: WorkoutBucketMap = {},
-  options?: { authorize?: boolean },
+  options?: { authorize?: boolean; fullWindowKinds?: readonly string[] },
 ): Promise<HealthSyncResult> {
   try {
     if (!isHealthDataAvailable()) {
@@ -153,65 +204,78 @@ export async function syncAppleHealth(
     const historyStart = new Date(end.getTime() - HEALTH_SAMPLE_DAYS * 24 * 60 * 60 * 1000);
     const fitnessFilter = { date: { startDate: historyStart, endDate: end } };
     const recentFilter = { date: { startDate: recentStart, endDate: end } };
+    const fullWindowKinds = options?.fullWindowKinds ?? [];
+    const filterFor = (kind: string) => (healthQueryUsesHistory(kind, fullWindowKinds) ? fitnessFilter : recentFilter);
     const samples: NewHealthSample[] = [];
+    const { failedKinds, attempt, count } = beginKindReads();
 
-    const steps = await queryStatisticsCollectionForQuantity(
-      'HKQuantityTypeIdentifierStepCount',
-      ['cumulativeSum'],
-      dailyStatisticsAnchor(end),
-      { day: 1 },
-      { filter: { date: { startDate: historyStart, endDate: dailyStatisticsEnd(end) } }, unit: 'count' },
-    );
-    const stepDays = new Map<string, number>();
-    for (const row of steps) {
-      if (!row.startDate || row.sumQuantity == null || !(row.sumQuantity.quantity > 0)) continue;
-      add(stepDays, isoDay(row.startDate), row.sumQuantity.quantity);
-    }
-    samples.push(...rows('steps', 'steps', stepDays, Math.round));
-
-    const sleep = await queryCategorySamples('HKCategoryTypeIdentifierSleepAnalysis', { limit: 0, filter: fitnessFilter });
-    // The same year as the other samples. A night is the
-    // morning it ended. Watch stages win over a plain "asleep" sample, and a
-    // night stored only as time in bed is still kept.
-    const sleepDays = sleepHoursByWakeDay(
-      sleep.map((sample) => ({
-        value: Number(sample.value),
-        startMs: sample.startDate.getTime(),
-        endMs: sample.endDate.getTime(),
-      })),
-      (endMs) => isoDay(new Date(endMs)),
-    );
-    samples.push(...rows('sleep_hours', 'h', sleepDays, (value) => Math.round(value * 10) / 10));
-
-    const heart = await queryQuantitySamples('HKQuantityTypeIdentifierRestingHeartRate', {
-      limit: 0,
-      unit: 'count/min',
-      filter: fitnessFilter,
+    await attempt('steps', async () => {
+      const steps = await queryStatisticsCollectionForQuantity(
+        'HKQuantityTypeIdentifierStepCount',
+        ['cumulativeSum'],
+        dailyStatisticsAnchor(end),
+        { day: 1 },
+        { filter: { date: { startDate: historyStart, endDate: dailyStatisticsEnd(end) } }, unit: 'count' },
+      );
+      const stepDays = new Map<string, number>();
+      for (const row of steps) {
+        if (!row.startDate || row.sumQuantity == null || !(row.sumQuantity.quantity > 0)) continue;
+        add(stepDays, isoDay(row.startDate), row.sumQuantity.quantity);
+      }
+      samples.push(...rows('steps', 'steps', stepDays, Math.round));
     });
-    const heartDays = new Map<string, number>();
-    for (const sample of heart) heartDays.set(isoDay(sample.startDate), sample.quantity);
-    samples.push(...rows('resting_heart_rate', 'bpm', heartDays, Math.round));
 
-    const hrv = await queryQuantitySamples('HKQuantityTypeIdentifierHeartRateVariabilitySDNN', {
-      limit: 0,
-      unit: 'ms',
-      filter: fitnessFilter,
+    await attempt('sleep_hours', async () => {
+      const sleep = await queryCategorySamples('HKCategoryTypeIdentifierSleepAnalysis', { limit: 0, filter: filterFor('sleep_hours') });
+      // The same year as the other samples. A night is the
+      // morning it ended. Watch stages win over a plain "asleep" sample, and a
+      // night stored only as time in bed is still kept.
+      const sleepDays = sleepHoursByWakeDay(
+        sleep.map((sample) => ({
+          value: Number(sample.value),
+          startMs: sample.startDate.getTime(),
+          endMs: sample.endDate.getTime(),
+        })),
+        (endMs) => isoDay(new Date(endMs)),
+      );
+      samples.push(...rows('sleep_hours', 'h', sleepDays, (value) => Math.round(value * 10) / 10));
     });
-    const hrvDays = new Map<string, number>();
-    for (const sample of hrv) hrvDays.set(isoDay(sample.startDate), sample.quantity);
-    samples.push(...rows('hrv_sdnn', 'ms', hrvDays, (value) => Math.round(value * 10) / 10));
 
-    const weight = await queryQuantitySamples('HKQuantityTypeIdentifierBodyMass', {
-      limit: 0,
-      unit: 'kg',
-      filter: fitnessFilter,
+    await attempt('resting_heart_rate', async () => {
+      const heart = await queryQuantitySamples('HKQuantityTypeIdentifierRestingHeartRate', {
+        limit: 0,
+        unit: 'count/min',
+        filter: fitnessFilter,
+      });
+      const heartDays = new Map<string, number>();
+      for (const sample of heart) heartDays.set(isoDay(sample.startDate), sample.quantity);
+      samples.push(...rows('resting_heart_rate', 'bpm', heartDays, Math.round));
     });
-    const weightDays = new Map<string, number>();
-    for (const sample of weight) weightDays.set(isoDay(sample.startDate), sample.quantity);
-    samples.push(...rows('weight_kg', 'kg', weightDays, (value) => Math.round(value * 10) / 10));
+
+    await attempt('hrv_sdnn', async () => {
+      const hrv = await queryQuantitySamples('HKQuantityTypeIdentifierHeartRateVariabilitySDNN', {
+        limit: 0,
+        unit: 'ms',
+        filter: fitnessFilter,
+      });
+      const hrvDays = new Map<string, number>();
+      for (const sample of hrv) hrvDays.set(isoDay(sample.startDate), sample.quantity);
+      samples.push(...rows('hrv_sdnn', 'ms', hrvDays, (value) => Math.round(value * 10) / 10));
+    });
+
+    await attempt('weight_kg', async () => {
+      const weight = await queryQuantitySamples('HKQuantityTypeIdentifierBodyMass', {
+        limit: 0,
+        unit: 'kg',
+        filter: filterFor('weight_kg'),
+      });
+      const weightDays = new Map<string, number>();
+      for (const sample of weight) weightDays.set(isoDay(sample.startDate), sample.quantity);
+      samples.push(...rows('weight_kg', 'kg', weightDays, (value) => Math.round(value * 10) / 10));
+    });
 
     const byDay = new Map<string, { bodyFatPct: number | null; leanMassKg: number | null }>();
-    try {
+    await attempt('body_fat', async () => {
       const fat = await queryQuantitySamples('HKQuantityTypeIdentifierBodyFatPercentage', {
         limit: 0,
         unit: '%',
@@ -223,10 +287,8 @@ export async function syncAppleHealth(
         current.bodyFatPct = parseBodyFatPct(sample.quantity);
         byDay.set(day, current);
       }
-    } catch {
-      // Body fat stays empty until Health has a sample this app can read.
-    }
-    try {
+    });
+    await attempt('lean_mass', async () => {
       const lean = await queryQuantitySamples('HKQuantityTypeIdentifierLeanBodyMass', {
         limit: 0,
         unit: 'kg',
@@ -238,14 +300,13 @@ export async function syncAppleHealth(
         current.leanMassKg = parseLeanMassKg(sample.quantity);
         byDay.set(day, current);
       }
-    } catch {
-      // Lean mass stays empty until Health has a sample this app can read.
-    }
+    });
     const composition: AppleHealthComposition[] = [...byDay.entries()]
       .map(([recordedOn, value]) => ({ recordedOn, bodyFatPct: value.bodyFatPct, leanMassKg: value.leanMassKg }))
       .filter((row) => row.bodyFatPct != null || row.leanMassKg != null);
 
-    const workouts = await queryWorkoutSamples({ limit: 0, filter: fitnessFilter });
+    await attempt('workout_minutes', async () => {
+    const workouts = await queryWorkoutSamples({ limit: 0, filter: filterFor('workout_minutes') });
     const workoutDays = new Map<string, number>();
     const bucketDays: Record<WorkoutBucket, Map<string, number>> = {
       strength: new Map(),
@@ -342,69 +403,77 @@ export async function syncAppleHealth(
     }
     samples.push(...rows('session_heart_rate', 'bpm', sessionDays, Math.round));
     await saveWorkoutSources(sourceMinutes).catch(() => undefined);
+    });
 
-    try {
+    await attempt('vo2_max', async () => {
       const vo2 = await queryQuantitySamples('HKQuantityTypeIdentifierVO2Max', {
         limit: 0,
         unit: 'ml/(kg*min)',
-        filter: fitnessFilter,
+        filter: filterFor('vo2_max'),
       });
       const vo2Days = new Map<string, number>();
       for (const sample of vo2) vo2Days.set(isoDay(sample.startDate), sample.quantity);
       samples.push(...rows('vo2_max', 'ml/kg/min', vo2Days, (value) => Math.round(value * 10) / 10));
-    } catch {
-      // Cardio fitness is absent until the watch has a reading.
-    }
-    try {
+    }, (error) => logVo2QueryFailure(error));
+    await attempt('walking_heart_rate', async () => {
       const walking = await queryQuantitySamples('HKQuantityTypeIdentifierWalkingHeartRateAverage', {
         limit: 0,
         unit: 'count/min',
-        filter: fitnessFilter,
+        filter: filterFor('walking_heart_rate'),
       });
       const walkingDays = new Map<string, number>();
       for (const sample of walking) walkingDays.set(isoDay(sample.startDate), sample.quantity);
       samples.push(...rows('walking_heart_rate', 'bpm', walkingDays, Math.round));
-    } catch {
-      // Walking heart rate is optional.
-    }
-    try {
+    });
+    await attempt('heart_rate_recovery', async () => {
       const recovery = await queryQuantitySamples('HKQuantityTypeIdentifierHeartRateRecoveryOneMinute', {
         limit: 0,
         unit: 'count/min',
-        filter: fitnessFilter,
+        filter: filterFor('heart_rate_recovery'),
       });
       const recoveryDays = new Map<string, number>();
       for (const sample of recovery) recoveryDays.set(isoDay(sample.startDate), sample.quantity);
       samples.push(...rows('heart_rate_recovery', 'bpm', recoveryDays, Math.round));
-    } catch {
-      // Heart rate recovery is absent on some watches.
-    }
+    });
 
+    const dailyTotals: {
+      kind: HealthKind;
+      type: Parameters<typeof cumulativeByDay>[0];
+      unit: 'm' | 'min' | 'kcal';
+    }[] = [
+      { kind: 'distance_walk_run_m', type: 'HKQuantityTypeIdentifierDistanceWalkingRunning', unit: 'm' },
+      { kind: 'distance_cycle_m', type: 'HKQuantityTypeIdentifierDistanceCycling', unit: 'm' },
+      { kind: 'exercise_minutes', type: 'HKQuantityTypeIdentifierAppleExerciseTime', unit: 'min' },
+      { kind: 'active_energy', type: 'HKQuantityTypeIdentifierActiveEnergyBurned', unit: 'kcal' },
+    ];
+    const foundEnergy: { days: Map<string, number> | null } = { days: null };
+    for (const item of dailyTotals) {
+      await attempt(item.kind, async () => {
+        const start = healthQueryUsesHistory(item.kind, fullWindowKinds) ? historyStart : recentStart;
+        const days = await cumulativeByDay(item.type, item.unit, end, start, end);
+        samples.push(...rows(item.kind, item.unit, days, Math.round));
+        if (item.kind === 'active_energy') foundEnergy.days = days;
+      });
+    }
+    const energyDays = foundEnergy.days;
     let activeEnergyKcal: number | null = null;
-    try {
-      const energy = await queryStatisticsCollectionForQuantity(
-        'HKQuantityTypeIdentifierActiveEnergyBurned',
-        ['cumulativeSum'],
-        recentStart,
-        { day: 1 },
-        { filter: recentFilter, unit: 'kcal' },
-      );
-      const days: number[] = [];
-      for (const row of energy) {
-        if (row.sumQuantity == null) continue;
-        days.push(row.sumQuantity.quantity);
-      }
-      if (days.length) {
-        const average = Math.round(days.reduce((sum, value) => sum + value, 0) / days.length);
+    if (energyDays) {
+      const today = isoDay(end);
+      const earliest = shiftIsoDay(today, 1 - HEALTH_UPLOAD_DAYS);
+      const recent = [...energyDays.entries()]
+        .filter(([day, value]) => day >= earliest && day <= today && value > 0)
+        .map(([, value]) => value);
+      if (recent.length) {
+        const average = Math.round(recent.reduce((sum, value) => sum + value, 0) / recent.length);
         activeEnergyKcal = average >= 0 && average <= 2500 ? average : null;
       }
-    } catch {
-      activeEnergyKcal = null;
     }
 
-    return { ok: true, samples, activeEnergyKcal, composition };
+    return { ok: true, samples, activeEnergyKcal, composition, failedKinds, attempted: count() };
   } catch (error) {
-    const message = shownError(error, APPLE_HEALTH_READ_ERROR);
-    return { ok: false, message };
+    if (isProtectedHealthDataError(error)) {
+      return { ok: true, samples: [], activeEnergyKcal: null, failedKinds: [], attempted: 0, quiet: true };
+    }
+    return { ok: false, message: shownError(error, APPLE_HEALTH_READ_ERROR), cause: error };
   }
 }

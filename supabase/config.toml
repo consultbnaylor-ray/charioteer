@@ -1,4 +1,4 @@
-# Local Supabase for Charioteer. Run `supabase start` from the repo root.
+# Local Supabase for IronFire. Run `supabase start` from the repo root.
 project_id = "charioteer"
 
 [api]
@@ -56,6 +56,9 @@ verify_jwt = true
 [functions.thumos-health]
 verify_jwt = false
 
+[functions.ai-spend-check]
+verify_jwt = false
+
 [functions.thumos-voice-token]
 verify_jwt = true
 
@@ -97,6 +100,10 @@ verify_jwt = true
 
 [functions.notify-buddy-photo]
 verify_jwt = true
+
+
+[functions.notify-connection-request]
+verify_jwt = false
 
 [functions.privacy-purge]
 verify_jwt = false

@@ -15,13 +15,14 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-/** Comments are not shown. The banner may say "Your goal:". The nutrition control may say "Edit your goal". */
+/** Comments are not shown. The banner may say "Your goal:". The nutrition control may say "Edit your goal". The meditation catalogue may list the song Achieving Your Goal. */
 function shownCopy(source: string): string {
   return source
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/(^|[^:])\/\/.*$/gm, '$1')
     .replaceAll('Your goal:', '')
-    .replaceAll('Edit your goal', '');
+    .replaceAll('Edit your goal', '')
+    .replaceAll('Achieving Your Goal', '');
 }
 
 describe('goal name on comparisons', () => {
@@ -47,14 +48,14 @@ describe('goal name on comparisons', () => {
   it('names the goal on stats, health, the overview, and the detail sheets', () => {
     const health = readFileSync('src/app/(main)/health.tsx', 'utf8');
     const goal = readFileSync('src/ui/YourGoal.tsx', 'utf8');
-    const fitness = readFileSync('src/ui/YourFitness.tsx', 'utf8');
     const weight = readFileSync('src/ui/GoalWeightRange.tsx', 'utf8');
     const board = readFileSync('src/ui/HealthStatBoard.tsx', 'utf8');
     const line = readFileSync('src/ui/GoalLine.tsx', 'utf8');
-    expect(health).toContain('<GoalLine />');
+    expect(health).not.toContain('<GoalLine />');
+    expect(readFileSync('src/app/(main)/home.tsx', 'utf8')).toContain('<YourGoal place="today" />');
     expect(goal).toContain('<GoalLine />');
     expect(goal).toContain('towardGoal(view.name)');
-    expect(fitness).toContain('<GoalLine note={false} />');
+    expect(readFileSync('src/app/(main)/workouts.tsx', 'utf8')).not.toContain('<GoalLine');
     expect(weight).toContain('<GoalLine note={false} />');
     expect(weight).toContain("metricId: 'weight_kg'");
     expect(board).toContain('<GoalLine note={false} />');

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Switch, View } from 'react-native';
 
 import { claimLive, releaseLive } from '@/activity/oneSession';
-import { speakIfGated, stopSpeaking } from '@/activity/speakLine';
+import { speakIfGated, stopSpeaking, TESTFLIGHT_SPEECH_ON } from '@/activity/speakLine';
 import { readActivityUpdates } from '@/activity/updateDefaults';
 import {
   AUDIO_DUCK_LINE,
@@ -74,7 +74,7 @@ function GymSessionScreen() {
       if (gone) return;
       setUpdatesOn(choice.enabled);
       setIntervalMin(choice.intervalMin);
-      setSpoken(choice.spoken);
+      setSpoken(choice.spoken && TESTFLIGHT_SPEECH_ON);
     }).catch(() => undefined);
     return () => {
       gone = true;
@@ -127,7 +127,7 @@ function GymSessionScreen() {
     }
     sessionKind.current = kind;
     sessionInterval.current = updatesOn ? intervalMin : 0;
-    sessionSpoken.current = updatesOn ? spoken : false;
+    sessionSpoken.current = updatesOn && TESTFLIGHT_SPEECH_ON ? spoken : false;
     sentRef.current = 0;
     setLinesSent(0);
     setLastLine(null);
@@ -208,12 +208,16 @@ function GymSessionScreen() {
             ] as const).map(([value, label]) => (
               <Choice key={label} label={label} selected={intervalMin === value} onPress={() => setIntervalMin(value)} />
             ))}
-            <Choice label="Spoken and on screen" selected={spoken} onPress={() => setSpoken(true)} />
-            <Choice label="On screen only" selected={!spoken} onPress={() => setSpoken(false)} />
+            {TESTFLIGHT_SPEECH_ON ? (
+              <>
+                <Choice label="Spoken and on screen" selected={spoken} onPress={() => setSpoken(true)} />
+                <Choice label="On screen only" selected={!spoken} onPress={() => setSpoken(false)} />
+              </>
+            ) : null}
           </>
         ) : <T variant="muted">Off for this session. The default on You stays as it is.</T>}
-        {updatesOn && spoken ? <T variant="muted">{AUDIO_DUCK_LINE}</T> : null}
-        {updatesOn && spoken ? <T variant="muted">{SPEECH_GATE_NOTE}</T> : null}
+        {updatesOn && spoken && TESTFLIGHT_SPEECH_ON ? <T variant="muted">{AUDIO_DUCK_LINE}</T> : null}
+        {updatesOn && spoken && TESTFLIGHT_SPEECH_ON ? <T variant="muted">{SPEECH_GATE_NOTE}</T> : null}
       </Card>
       <Card>
         <T>{GYM_BEFORE_START}</T>

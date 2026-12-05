@@ -22,7 +22,7 @@ Later on 26 October 2026 Ben kept the audio background mode and turned speech on
 
 Hard release gate: App Store submission is blocked until a real phone shows music ducks, then returns to full volume after each line, with no leftover audio session, including a phone call and Bluetooth headphones. On screen only never starts an audio session. There is no silent keepalive. `APP_STORE_SPEECH_DUCK_GATE_PASSED` stays false until that phone test is recorded in this note and in `docs/app-store-activity-review.md`.
 
-`EXPO_PUBLIC_BUILD_PROFILE` must be set. `testflight` is the only value that keeps speech on and keeps `audio` in `UIBackgroundModes`. Unset, unknown, `store`, `app-store`, and `production` behave as the store profile: speech stays off and `audio` is omitted until the gate above is true. Ship-check exits 1 when the variable is missing or unknown. It also exits 1 for a store profile while the gate is false. Build 74 for internal TestFlight sets `EXPO_PUBLIC_BUILD_PROFILE=testflight` for ship-check, for prebuild, and for the archive. `app.json` still lists `audio`. Prebuild is what removes it unless the profile is `testflight`. A build that contains the audio mode and speech is never the one submitted to App Review or released. A store submission is always a fresh archive built with `EXPO_PUBLIC_BUILD_PROFILE=store` and a new build number. The usual step of promoting the TestFlight build is not used for the store. Ben's decision stands: build 74 for TestFlight testing keeps audio and speech on, and only when that variable is `testflight`.
+`EXPO_PUBLIC_BUILD_PROFILE` must be set. `testflight` is the only value that keeps speech on and keeps `audio` in `UIBackgroundModes`. Unset, unknown, `store`, `app-store`, and `production` behave as the store profile: speech stays off and `audio` is omitted until the gate above is true. Ship-check exits 1 when the variable is missing or unknown. A store profile passes ship-check while the gate is false and builds without speech: the spoken choice is hidden, `audio` is omitted, and the location purpose says "to track your distance and time" instead of promising spoken updates (29 Nov 2026, launch build). Build 74 for internal TestFlight sets `EXPO_PUBLIC_BUILD_PROFILE=testflight` for ship-check, for prebuild, and for the archive. `app.json` still lists `audio`. Prebuild is what removes it unless the profile is `testflight`. A build that contains the audio mode and speech is never the one submitted to App Review or released. A store submission is always a fresh archive built with `EXPO_PUBLIC_BUILD_PROFILE=store` and a new build number. The usual step of promoting the TestFlight build is not used for the store. Ben's decision stands: build 74 for TestFlight testing keeps audio and speech on, and only when that variable is `testflight`.
 
 Phone test checklist, not done:
 
@@ -151,7 +151,7 @@ Three ways to run an outing:
 
 **Always location.** The phone could track after the app is closed, with no mark the person is watching. That is a new purpose sentence (`NSLocationAlwaysAndWhenInUseUsageDescription`), the same background mode, and a stricter review. Apple asks why while-using is not enough. For an outing the person starts and stops, while-using is enough. I would not ask for Always. The Security and Compliance Bot advisory, in the background section, is the recommendation if that later version is built. It keeps While Using, refuses Always, and refuses significant-change and region monitoring.
 
-**Apple Health or the step counter only.** Health can show a distance after a watch has already recorded a workout. It does not give a live pace every five minutes during an outing that Charioteer itself is timing. The step counter would also make today's motion sentence false. That sentence says Charioteer does not use motion or fitness data. A cycle barely registers as steps. I would not use the step counter.
+**Apple Health or the step counter only.** Health can show a distance after a watch has already recorded a workout. It does not give a live pace every five minutes during an outing that IronFire itself is timing. The step counter would also make today's motion sentence false. That sentence says IronFire does not use motion or fitness data. A cycle barely registers as steps. I would not use the step counter.
 
 What Apple will ask: they will read the while-using sentence, which says measuring continues when the screen is locked or another app is open. The location background mode is on, so they can ask for a short video. The script is in `docs/app-store-activity-review.md`: Start, the in-app explanation, the While Using prompt with no Always choice, lock the phone, the blue mark, one spoken line, and Stop. There is no Always prompt. The spoken line in that video is the phone check for music ducking. TestFlight speaks when spoken updates are chosen. App Store submission is blocked until a real phone shows music ducks, then returns to full volume after each line, with no leftover audio session, including a phone call and Bluetooth headphones.
 
@@ -169,7 +169,7 @@ Speaking uses the phone's own voice (a text-to-speech library, `expo-speech`). I
 
 Music: the spoken line should lower the music for a moment and then let it return. The library does not give a guarantee in writing. The first build has to be checked on a phone. If the music stops and does not come back, On screen only is the reliable choice and the spoken option should wait. The on-screen line is always there either way.
 
-The microphone sentence stays as it is. It says Charioteer does not record audio, and that voice is switched off. Speaking a line is not recording. "Voice is switched off" means the app does not listen. I would not rewrite that sentence for this. A reviewer who only skims it might ask. The answer is that nothing is recorded.
+The microphone sentence stays as it is. It says IronFire does not record audio, and that voice is switched off. Speaking a line is not recording. "Voice is switched off" means the app does not listen. I would not rewrite that sentence for this. A reviewer who only skims it might ask. The answer is that nothing is recorded.
 
 A buzz uses the haptic the app already uses when something is saved. No permission.
 
@@ -470,12 +470,12 @@ Do not average the two. If both are recent, show the Apple Health sample and do 
 
 **Apple Watch. Apple Health on the iPhone. First build, if you approve the Health sentence.**
 
-A workout session on the Watch writes heart-rate samples into Apple Health. The phone reads those samples. Charioteer already asks to read heart rate. The read list already includes `HKQuantityTypeIdentifierHeartRate`. The share sentence already says the app reads heart rate. There is no new Health type and no new permission key. People who have already allowed heart rate are not asked again, because the read list does not change. The recommended share sentence in the wording list names the live outing. It is the same key, not a new one, and it is not written in until you approve it.
+A workout session on the Watch writes heart-rate samples into Apple Health. The phone reads those samples. IronFire already asks to read heart rate. The read list already includes `HKQuantityTypeIdentifierHeartRate`. The share sentence already says the app reads heart rate. There is no new Health type and no new permission key. People who have already allowed heart rate are not asked again, because the read list does not change. The recommended share sentence in the wording list names the live outing. It is the same key, not a new one, and it is not written in until you approve it.
 
 How the Watch gets into a workout state.
 
-- Without a companion app. This is the recommendation. They open the Workout app on the Watch and start a walk, a run, or a cycle. That is the Watch's own workout session. The Watch then writes heart rate into Apple Health. Charioteer does not start that session, and it does not stop it. There is no Watch app in this design. Wearing the Watch without starting a workout is not that state. The Watch then records heart rate only now and then, and the tile stays on "No heart-rate source".
-- With a companion app. A later choice, not this test. A watchOS app could start the workout session when they tap Start in Charioteer. That is a new Watch target. The phone cannot put the Watch into a workout by itself. Do not build that for the first test.
+- Without a companion app. This is the recommendation. They open the Workout app on the Watch and start a walk, a run, or a cycle. That is the Watch's own workout session. The Watch then writes heart rate into Apple Health. IronFire does not start that session, and it does not stop it. There is no Watch app in this design. Wearing the Watch without starting a workout is not that state. The Watch then records heart rate only now and then, and the tile stays on "No heart-rate source".
+- With a companion app. A later choice, not this test. A watchOS app could start the workout session when they tap Start in IronFire. That is a new Watch target. The phone cannot put the Watch into a workout by itself. Do not build that for the first test.
 
 When this is built, and only while the outing is running, the phone would subscribe to heart-rate changes and turn on Health background delivery at the immediate frequency. The Health library already in the app can do both (`subscribeToChanges` and `enableBackgroundDelivery`). When a change arrives, an anchored query (`queryQuantitySamplesWithAnchor`) reads samples since the last anchor. The workout screen's one-off read of a finished route is a different query. This outing does not read a workout route. The subscription and the background delivery stop on Stop, on discard, on termination, and at the time limit. They are not left on for the rest of the day. Health background delivery does not need a `UIBackgroundModes` entry.
 
@@ -487,7 +487,7 @@ No new Info.plist key for this source.
 
 The documented control on the watch is Broadcast Heart Rate. Garmin's manuals tell the person to turn that on, and they warn that it uses more battery. The Forerunner 970 manual, for example, is Watch Settings, Health & Wellness, Wrist Heart Rate, Broadcast Heart Rate. Some manuals also let an activity start the broadcast by itself. The Edge 1060 manual pairs that broadcast over Bluetooth, either a secure connection or an open one. A strap that is already advertising as a Bluetooth heart-rate sensor is the same kind of read. The phone would use the standard Bluetooth heart-rate measurement. It would not speak ANT+. Older Garmin manuals pair Broadcast Heart Rate with an ANT+ device. An iPhone does not use ANT+. If a particular watch is only broadcasting that way, the phone will see nothing, and the tile stays empty. Do not add a radio for ANT+.
 
-They have to turn Broadcast Heart Rate on. Charioteer cannot turn it on for them. The Bluetooth permission is asked only after they choose Garmin or a strap, not when an Apple Watch outing starts.
+They have to turn Broadcast Heart Rate on. IronFire cannot turn it on for them. The Bluetooth permission is asked only after they choose Garmin or a strap, not when an Apple Watch outing starts.
 
 This needs two new keys, which are not in the app:
 
@@ -596,11 +596,11 @@ Ben approved the location sentence, the Health share sentence, the audio line, a
 
 **While-using location, for background measuring.** Same permission as the map. There is no Always sentence. The long sentence from the first 07:42 draft is withdrawn. The previous while-using sentence is withdrawn and is not copied here.
 
-The Security and Compliance Bot's text, unchanged: "Charioteer uses your location while you are on a walk, run or ride to track distance and give you spoken updates, including when the screen is locked or you are using other apps. Your route stays on your phone and is not sent anywhere."
+The Security and Compliance Bot's text, unchanged: "IronFire uses your location while you are on a walk, run or ride to track distance and give you spoken updates, including when the screen is locked or you are using other apps. Your route stays on your phone and is not sent anywhere."
 
 Recommended adaptation of that text. It keeps both of the bot's sentences. It says cycle, because that is the button. It adds the map and the route service, because this one purpose string also covers those, and "is not sent anywhere" would be false for a route the person asks for. The live path is still not sent.
 
-"Charioteer uses your location while you are on a walk, run or cycle to track distance and give you spoken updates, including when the screen is locked or you are using other apps. Your route stays on your phone and is not sent anywhere. The same permission shows where you are while the map is open. A route is sent to the route service only if you turn route finding on. That request is the start, the destination, and any points you add on the map. It is not the outing path."
+"IronFire uses your location while you are on a walk, run or cycle to track distance and give you spoken updates, including when the screen is locked or you are using other apps. Your route stays on your phone and is not sent anywhere. The same permission shows where you are while the map is open. A route is sent to the route service only if you turn route finding on. That request is the start, the destination, and any points you add on the map. It is not the outing path."
 
 Do not add `NSLocationAlwaysAndWhenInUseUsageDescription`. Do not add `NSLocationAlwaysUsageDescription`.
 
@@ -614,9 +614,9 @@ Do not add `NSLocationAlwaysAndWhenInUseUsageDescription`. Do not add `NSLocatio
 - The end control: "Stop"
 - Pause stays "Pause", and "Resume" after a pause. Pause holds the clock. Stop ends the outing. There is no notification for Stop.
 
-**Microphone.** No new words. The sentence stays: "Charioteer does not record audio. Voice is switched off in this version. Apple requires this note because an audio component is included in the app."
+**Microphone.** No new words. The sentence stays: "IronFire does not record audio. Voice is switched off in this version. Apple requires this note because an audio component is included in the app."
 
-**Motion.** No new words. The sentence stays: "Charioteer does not use your motion or fitness data. The map component in the app can reference motion sensors, so Apple requires this note."
+**Motion.** No new words. The sentence stays: "IronFire does not use your motion or fitness data. The map component in the app can reference motion sensors, so Apple requires this note."
 
 **While-using location.** Ben approved the sentence in the block above on 26 October 2026. It is the sentence in this build. The previous sentence is withdrawn and is not copied here.
 
@@ -624,15 +624,15 @@ The map screens keep their own page line. That line is about the map, not about 
 
 **Heart rate and splits, for the same later build.** Not in the app. Splits need no new permission. Heart rate uses the Health read the app already has. The sentence below is a change to that existing share sentence, not a new key.
 
-The previous Health share sentence is withdrawn. Ben approved a longer one on 26 October 2026. The live read is still foreground only, because the background-delivery entitlement is not approved. That longer sentence said readings stay on the iPhone, which is no longer true: daily totals are saved to the Charioteer account. The sentence in the app now is:
+The previous Health share sentence is withdrawn. Ben approved a longer one on 26 October 2026. The live read is still foreground only, because the background-delivery entitlement is not approved. That longer sentence said readings stay on the iPhone, which is no longer true: daily totals are saved to the IronFire account. The sentence in the app now is:
 
-`NSHealthShareUsageDescription`: "Charioteer reads steps, sleep, heart rate, resting heart rate, heart rate variability, cardio fitness, walking heart rate, heart rate recovery, workouts, walking, cycling and swimming distance, plus weight, height, body fat, lean body mass, active energy, and exercise minutes. Daily totals are saved to your Charioteer account. During a walk, run, or cycle you start, the latest heart rate from Apple Health can be shown on that screen. A workout route is read only when you open it, and that path is not saved to your account. Summaries are used by the AI coach only if you turn on health data for Thumos. It is not used for ads."
+`NSHealthShareUsageDescription`: "IronFire reads steps, sleep, heart rate, resting heart rate, heart rate variability, cardio fitness, walking heart rate, heart rate recovery, workouts, walking, cycling and swimming distance, plus weight, height, body fat, lean body mass, active energy, and exercise minutes. Daily totals are saved to your IronFire account. During a walk, run, or cycle you start, the latest heart rate from Apple Health can be shown on that screen. A workout route is read only when you open it, and that path is not saved to your account. Summaries are used by the AI coach only if you turn on health data for Thumos. It is not used for ads."
 
 Lines on the screen. Not purpose strings.
 
 - The empty tile: "No heart-rate source"
 - Under that tile on the Apple Watch build, when it is empty: "Start a workout on your Apple Watch to show heart rate. The iPhone does not measure it."
-- Under that tile on the later Garmin build, when they have chosen Garmin or a strap and nothing is broadcasting: "On a Garmin, turn on Broadcast Heart Rate. Charioteer does not read Garmin Connect."
+- Under that tile on the later Garmin build, when they have chosen Garmin or a strap and nothing is broadcasting: "On a Garmin, turn on Broadcast Heart Rate. IronFire does not read Garmin Connect."
 - On the tile when a number is showing: "Apple Watch" or "Garmin", so the source is visible.
 - A recent sample: "142 bpm" and "20s ago"
 - A finished split, kilometres: "1 km · 6:12 · 6:12 /km"
@@ -646,7 +646,7 @@ Lines on the screen. Not purpose strings.
 
 **Garmin broadcast. Later. New keys. Not in the Apple Watch build.**
 
-`NSBluetoothAlwaysUsageDescription`: "Charioteer reads heart rate from a Garmin watch or strap that is broadcasting it, while a walk, run, or cycle is running, or during a strength or cardio session you start, including when the phone is locked. The reading stays on this phone. It is not sent. Garmin Connect is not used."
+`NSBluetoothAlwaysUsageDescription`: "IronFire reads heart rate from a Garmin watch or strap that is broadcasting it, while a walk, run, or cycle is running, or during a strength or cardio session you start, including when the phone is locked. The reading stays on this phone. It is not sent. Garmin Connect is not used."
 
 **Gym session. Not a purpose string, except the Health and Bluetooth sentences above.** The Health sentence gains the strength-or-cardio clause. The Bluetooth sentence gains the same session. Neither is a new key beyond the Garmin keys already waiting. The gym session adds no location key.
 
@@ -666,9 +666,9 @@ Lines on the screen. Not purpose strings.
 
 **Apple Health write, only if you want that button built.** Not the first version.
 
-Today: "Charioteer writes the food and water you log to Apple Health: dietary energy, protein, carbohydrate, sugar, fibre, fat, sodium and water. It does not write steps, sleep, heart rate, workouts, or weight."
+Today: "IronFire writes the food and water you log to Apple Health: dietary energy, protein, carbohydrate, sugar, fibre, fat, sodium and water. It does not write steps, sleep, heart rate, workouts, or weight."
 
-Proposed: "Charioteer writes the food and water you log to Apple Health: dietary energy, protein, carbohydrate, sugar, fibre, fat, sodium and water. If you tap Save to Apple Health after a walk, run, or cycle, it also writes that workout: the type, the time, and the distance. It does not write the path, steps, sleep, heart rate, or weight."
+Proposed: "IronFire writes the food and water you log to Apple Health: dietary energy, protein, carbohydrate, sugar, fibre, fat, sodium and water. If you tap Save to Apple Health after a walk, run, or cycle, it also writes that workout: the type, the time, and the distance. It does not write the path, steps, sleep, heart rate, or weight."
 
 **Still not added, even after this change of scope**
 

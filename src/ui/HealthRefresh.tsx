@@ -5,9 +5,11 @@ import { useRepository, useSnapshot } from '@/data';
 import {
   GARMIN_ASKED,
   GARMIN_CHECK_AGAIN,
+  GARMIN_PAST_REFUSED,
   GARMIN_RECENT,
   garminAlreadySentLine,
   garminHintLine,
+  garminWatchLinkDue,
   garminRefreshFace,
   REFRESH_FAILED,
   SYNC_REFRESH,
@@ -25,6 +27,7 @@ import {
 } from '@/domain/healthRefresh';
 import { noteGarminRefreshRefused } from '@/domain/garminPermission';
 import { GarminConnectNudge } from '@/ui/GarminConnectNudge';
+import { GarminWatchLinkNote } from '@/ui/GarminWatchLinkNote';
 import { GarminPermissionNotice } from '@/ui/GarminPermissionNotice';
 import { refreshAppleHealth } from '@/health/catchUp';
 import { reloadHealthSources } from '@/health/useHealthSources';
@@ -46,6 +49,8 @@ export function useManualHealthRefresh(garminConnected: boolean) {
   const [permission, setPermission] = useState(false);
   const [history, setHistory] = useState(false);
   const [appleCheckedAt, setAppleCheckedAt] = useState<string | null>(null);
+  const [appleReason, setAppleReason] = useState<string | null>(null);
+  const [appleSucceeded, setAppleSucceeded] = useState(0);
 
   useEffect(() => {
     void loadLastSynced().then((stored) => {
@@ -58,6 +63,7 @@ export function useManualHealthRefresh(garminConnected: boolean) {
     cooldownFrom = Date.now();
     setRefreshing(true);
     setError(null);
+    setAppleReason(null);
     setGarminNote(null);
     setPermission(false);
     setHistory(false);
@@ -65,15 +71,23 @@ export function useManualHealthRefresh(garminConnected: boolean) {
       if (snap.profile?.consentHealth) {
         const apple = await refreshAppleHealth(repo, { authorize: false });
         if (!apple.ok) {
-          setError(apple.message || REFRESH_FAILED);
+          if (apple.quiet || apple.readFailure) {
+            setAppleReason(null);
+          } else {
+            setError(apple.message || REFRESH_FAILED);
+            setAppleReason(apple.reason ?? null);
+          }
         } else {
           setAppleCheckedAt(apple.syncedAt);
+          setAppleReason(apple.detail ?? null);
+          setAppleSucceeded((count) => count + 1);
         }
       }
       if (garminConnected) {
         const garmin = await repo.refreshGarmin();
         if (garmin.code === 'history') {
           setHistory(true);
+          setGarminNote(GARMIN_PAST_REFUSED);
         } else if (!garmin.ok) {
           if (garmin.code === 'permission') {
             setPermission(true);
@@ -99,6 +113,8 @@ export function useManualHealthRefresh(garminConnected: boolean) {
   return {
     refreshing,
     error,
+    appleReason,
+    appleSucceeded,
     permission,
     history,
     garminNote,
@@ -112,8 +128,11 @@ export function HealthRefreshBar({
   appleCheckedAt,
   garminConnected,
   garminReceivedAt,
+  latestDailyDay = null,
   garminMark,
   error,
+  /** Keeps Refresh now available when the Apple message is shown on the card instead of here. */
+  forceRefresh = false,
   permission,
   garminNote,
   onPress,
@@ -122,8 +141,10 @@ export function HealthRefreshBar({
   appleCheckedAt: string | null;
   garminConnected: boolean;
   garminReceivedAt: string | null;
+  latestDailyDay?: string | null;
   garminMark: string;
   error: string | null;
+  forceRefresh?: boolean;
   permission?: boolean;
   /** Accepted from the refresh hook. A refused backfill must not add a second hint. */
   history?: boolean;
@@ -133,7 +154,7 @@ export function HealthRefreshBar({
   const theme = useAppTheme();
   const repo = useRepository();
   const fresh = appleCheckIsFresh(appleCheckedAt, Date.now());
-  const showRefresh = syncStatusShowsRefresh({ appleCheckedAt, now: Date.now(), error: Boolean(error) });
+  const showRefresh = syncStatusShowsRefresh({ appleCheckedAt, now: Date.now(), error: Boolean(error) || forceRefresh });
   const [checking, setChecking] = useState(false);
   const [garminTick, setGarminTick] = useState(false);
   const [checkView, setCheckView] = useState<GarminCheckView>('idle');
@@ -233,7 +254,15 @@ export function HealthRefreshBar({
           </Pressable>
         ) : null}
       </View>
-      {garminConnected ? <GarminConnectNudge receivedAt={receivedAt} now={Date.now()} /> : null}
+      {garminConnected ? (
+        <GarminWatchLinkNote connected lastPushAt={receivedAt} latestDailyDay={latestDailyDay ?? null} />
+      ) : null}
+      {garminConnected && !garminWatchLinkDue({
+        connected: true,
+        lastPushAt: receivedAt,
+        latestDailyDay: latestDailyDay ?? null,
+        now: Date.now(),
+      }) ? <GarminConnectNudge receivedAt={receivedAt} now={Date.now()} /> : null}
       {garminConnected ? (
         <MoreInfo about="how Garmin sends data">
           <T variant="muted">{garminHintLine(receivedAt, Date.now())}</T>

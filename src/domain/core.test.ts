@@ -164,7 +164,7 @@ describe('Thumos context', () => {
     expect(inferThumosMode({ sos: false, hasHistory: true, latestMood: 8, latestCraving: 1 })).toBe('growth');
     expect(inferThumosMode({ sos: false, hasHistory: true, latestMood: 5, latestCraving: 1 })).toBe('steady');
     expect(inferThumosMode({ sos: false, hasHistory: false })).toBe('opening');
-    expect(THUMOS_INTRO).toBe('Thumos is your sober, fitness, and health motivator in Charioteer Sober/Health Coach. Sobriety and safety come first. He will do his best to help you through cravings and to reason with yourself, and to find reasons to stop (or not start) drinking. When you cannot be bothered to run, train, walk, cook something healthy, or sleep, he will help you start. That encouragement is not medical advice.');
+    expect(THUMOS_INTRO).toBe('Thumos is your sober, fitness, and health motivator in IronFire Sober/Health Coach. Sobriety and safety come first. He will do his best to help you through cravings and to reason with yourself, and to find reasons to stop (or not start) drinking. When you cannot be bothered to run, train, walk, cook something healthy, or sleep, he will help you start. That encouragement is not medical advice.');
     expect(THUMOS_INTRO).not.toBe(CRAVING_LINE);
     expect(OPENING_LINE).toBe('How are you feeling?');
   });
@@ -278,12 +278,14 @@ describe('Thumos context', () => {
     expect(follow).toContain('breathing exercise');
     expect(follow).not.toContain('Weave the aims below');
     expect(plan).toContain('event preparation');
-    expect(plan).toContain('alcohol-free');
-    expect(plan).toContain('exit plan');
-    expect(plan).toContain('3 to 5 concise suggestions');
+    expect(plan).toContain('why they can get through it');
+    expect(plan).toContain('2 or 3 concrete reasons');
+    expect(plan).toContain('one practical step');
+    expect(plan).toContain('Do not produce a before-during-after list');
     expect(plan).not.toContain('Weave the aims below');
     expect(plan).not.toContain('Do not mention the breathing exercise');
-    expect(follow).not.toContain('alcohol-free options');
+    expect(follow).not.toContain('alcohol-free order');
+    expect(follow).not.toContain('EVENT PREPARATION');
   });
 
   it('lets a committed action go without another question', () => {

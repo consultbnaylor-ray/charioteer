@@ -25,7 +25,7 @@ import { buildHealthStatBoard } from '@/domain/healthStatTiles';
 
 const now = new Date(2026, 9, 17, 15, 0, 0);
 
-describe('what Charioteer can see', () => {
+describe('what IronFire can see', () => {
   it('asks again only when the read set has changed', () => {
     expect(healthReadSetChanged(null, APPLE_HEALTH_READ_TYPES)).toBe(true);
     const stored = healthReadSetKey(APPLE_HEALTH_READ_TYPES);
@@ -58,7 +58,7 @@ describe('what Charioteer can see', () => {
     expect(HEALTH_VISIBILITY_NOTE).toContain('does not tell an app whether a read was allowed');
     expect(HEALTH_VISIBILITY_NOTE).toContain('No data found');
     expect(HEALTH_VISIBILITY_NOTE).not.toMatch(/switched off/i);
-    expect(HEALTH_VISIBILITY_TITLE).toBe('What Charioteer can see');
+    expect(HEALTH_VISIBILITY_TITLE).toBe('What IronFire can see');
     expect(HEALTH_VISIBILITY_NOTE).not.toMatch(/Denied or unknown/);
     expect(unaskedHealthTypes([
       { type: 'HKQuantityTypeIdentifierHeartRateRecoveryOneMinute', asked: 'no' },
@@ -118,17 +118,17 @@ describe('what Charioteer can see', () => {
     const layout = readFileSync('src/app/_layout.tsx', 'utf8');
     expect(sync).toContain('HEALTH_SAMPLE_DAYS');
     expect(sync).toContain('sleepHoursByWakeDay');
-    const sleepQuery = sync.slice(sync.indexOf('HKCategoryTypeIdentifierSleepAnalysis'), sync.indexOf('HKCategoryTypeIdentifierSleepAnalysis') + 140);
-    expect(sleepQuery).toContain('fitnessFilter');
+    const sleepQuery = sync.slice(sync.indexOf('HKCategoryTypeIdentifierSleepAnalysis'), sync.indexOf('HKCategoryTypeIdentifierSleepAnalysis') + 160);
+    expect(sleepQuery).toContain("filterFor('sleep_hours')");
     expect(sync).toContain("queryQuantitySamples('HKQuantityTypeIdentifierHeartRateRecoveryOneMinute'");
     expect(sync).toContain("queryQuantitySamples('HKQuantityTypeIdentifierBodyFatPercentage'");
     expect(sync).toContain("queryQuantitySamples('HKQuantityTypeIdentifierLeanBodyMass'");
     const fat = sync.slice(sync.lastIndexOf('HKQuantityTypeIdentifierBodyFatPercentage'), sync.lastIndexOf('HKQuantityTypeIdentifierBodyFatPercentage') + 160);
     const lean = sync.slice(sync.lastIndexOf('HKQuantityTypeIdentifierLeanBodyMass'), sync.lastIndexOf('HKQuantityTypeIdentifierLeanBodyMass') + 140);
-    const recovery = sync.slice(sync.indexOf('HKQuantityTypeIdentifierHeartRateRecoveryOneMinute'), sync.indexOf('HKQuantityTypeIdentifierHeartRateRecoveryOneMinute') + 180);
+    const recovery = sync.slice(sync.indexOf('HKQuantityTypeIdentifierHeartRateRecoveryOneMinute'), sync.indexOf('HKQuantityTypeIdentifierHeartRateRecoveryOneMinute') + 220);
     expect(fat).toContain('fitnessFilter');
     expect(lean).toContain('fitnessFilter');
-    expect(recovery).toContain('fitnessFilter');
+    expect(recovery).toContain("filterFor('heart_rate_recovery')");
     expect(ios).toContain('healthReadSetChanged');
     expect(ios).toContain('requestAuthorization({ toRead: [...APPLE_HEALTH_READ_TYPES] })');
     expect(ios).toContain('ensureCurrentAppleHealthReads');
@@ -173,19 +173,14 @@ describe('what Charioteer can see', () => {
       'Missing: Heart rate recovery, Body fat, Lean mass, Sleep',
     );
     expect(named.find((row) => row.title === 'Heart rate recovery')?.line).toBe(
-      'Heart rate recovery: No data found. Needs a recent Apple Watch workout.',
-    );
-    expect(named.find((row) => row.title === 'Body fat')?.line).toBe(
-      'Body fat: No data found. Needs a smart scale or manual entry in Health.',
-    );
-    expect(named.find((row) => row.title === 'Lean mass')?.line).toBe(
-      'Lean mass: No data found. Needs a smart scale or manual entry in Health. Ask Apple Health.',
+      'No heart rate recovery was found in Apple Health. It may be switched off for IronFire, or none was recorded.',
     );
     expect(named.find((row) => row.title === 'Sleep')?.line).toBe(
-      'Sleep: No data found. No recent night recorded.',
+      'No sleep was found in Apple Health. It may be switched off for IronFire, or none was recorded.',
     );
     expect(named.every((row) => row.finding === 'no_data')).toBe(true);
-    expect(named.map((row) => row.line).join('\n')).not.toMatch(/not permitted|switched off|access is off/i);
+    // HealthKit cannot tell a refused read from an empty one, so the line covers both and never says "not permitted".
+    expect(named.map((row) => row.line).join('\n')).not.toMatch(/not permitted|access is off/i);
     expect(healthMissingDetail({
       type: 'HKQuantityTypeIdentifierHeartRateRecoveryOneMinute',
       title: 'Heart rate recovery',
@@ -198,7 +193,7 @@ describe('what Charioteer can see', () => {
       title: 'Body fat',
       asked: 'no',
       days: 2,
-    })).toBe('Body fat: Not asked yet. Ask Apple Health. Needs a smart scale or manual entry in Health.');
+    })).toBe('Body fat: Not asked yet. Tap Ask Apple Health.');
     expect(healthMissingDetail({
       type: 'HKQuantityTypeIdentifierBodyFatPercentage',
       title: 'Body fat',

@@ -81,6 +81,37 @@ describe('Stoic quote catalogue', () => {
     expect(quoteForUkDay('2026-10-11').id).toBe(quoteForUkDay('2026-10-11').id);
   });
 
+  it('stays stable within a UK day, changes the next day, and wraps around the catalogue', () => {
+    const morning = quoteOfTheDay(new Date('2026-01-15T08:00:00.000Z'));
+    const evening = quoteOfTheDay(new Date('2026-01-15T21:00:00.000Z'));
+    expect(morning.id).toBe(evening.id);
+    expect(morning.id).toBe(quoteForUkDay('2026-01-15').id);
+    const next = quoteOfTheDay(new Date('2026-01-16T08:00:00.000Z'));
+    expect(next.id).not.toBe(morning.id);
+    expect(next.id).toBe(quoteForUkDay('2026-01-16').id);
+    const start = '2020-01-01';
+    expect(quoteForUkDay(shiftDay(start, STOIC_QUOTES.length)).id).toBe(quoteForUkDay(start).id);
+    expect(quoteForUkDay(shiftDay(start, STOIC_QUOTES.length * 2)).id).toBe(quoteForUkDay(start).id);
+    expect(quoteForUkDay(shiftDay(start, -1)).id).toBe(quoteForUkDay(shiftDay(start, STOIC_QUOTES.length - 1)).id);
+  });
+
+  it('shows the daily line under the SOS button on Today, not only after More on today', () => {
+    const home = readFileSync('src/app/(main)/home.tsx', 'utf8');
+    const firstSos = home.indexOf('label="SOS"');
+    const more = home.indexOf("moreOpen ? 'Hide the rest of today' : 'More on today'");
+    const landing = home.indexOf('{dailyQuoteCard}');
+    expect(firstSos).toBeGreaterThan(-1);
+    expect(landing).toBeGreaterThan(firstSos);
+    expect(landing).toBeLessThan(more);
+    const lowerSos = home.indexOf('label="SOS"', firstSos + 1);
+    expect(lowerSos).toBeGreaterThan(more);
+    expect(home).not.toContain('{sober ? dailyQuoteCard : null}');
+    expect(home).not.toContain('{!sober ? dailyQuoteCard : null}');
+    expect(home.split('const dailyQuoteCard').length - 1).toBe(1);
+    expect(home.split('Quote of the day').length - 1).toBe(1);
+    expect(home.split('{dailyQuoteCard}').length - 1).toBe(1);
+  });
+
   it('searches by author and theme', () => {
     const marcus = searchQuotes({ author: 'Marcus Aurelius' });
     expect(marcus.length).toBeGreaterThan(0);
@@ -119,7 +150,7 @@ describe('Stoic quote catalogue', () => {
     expect(seen.size).toBe(STOIC_QUOTES.length);
     const mark = readFileSync('src/ui/InPlainWords.tsx', 'utf8');
     expect(mark).toContain("export const IN_PLAIN_WORDS = 'In plain words'");
-    expect(mark).toContain("export const PLAIN_WORDS_MARK = 'Charioteer’s own words, not the author’s.'");
+    expect(mark).toContain("export const PLAIN_WORDS_MARK = 'IronFire’s own words, not the author’s.'");
     expect(mark).toContain('font.bodyItalic');
     expect(mark).toContain('font.bodyStrong');
     expect(mark).toContain('fontSize: 15 * size');

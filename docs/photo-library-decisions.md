@@ -2,7 +2,7 @@
 
 This is a design sheet. It is not built. It does not change a permission, a purpose sentence, `Info.plist`, or `app.json`. It does not apply a database change. Build 73 still has the public gallery: no storage cap, six photos on the profile front, and **See all photos**.
 
-Ben asked for an overall photo library where a person can add, delete, and organise photos into folders, and for those folders to show on the iPhone as albums. **Charioteer: Gratitude** was an example of a name, not the list of folders.
+Ben asked for an overall photo library where a person can add, delete, and organise photos into folders, and for those folders to show on the iPhone as albums. **IronFire: Gratitude** was an example of a name, not the list of folders.
 
 ## Folders do not change who can see a photo
 
@@ -46,7 +46,7 @@ Edit profile still manages the public gallery (caption, order, remove). The libr
 
 ## Phone albums
 
-The album name is `Charioteer: <Folder name>`. Gratitude would be `Charioteer: Gratitude`. A custom folder “Coast” would be `Charioteer: Coast`.
+The album name is `IronFire: <Folder name>`. Gratitude would be `IronFire: Gratitude`. A custom folder “Coast” would be `IronFire: Coast`.
 
 This is not built. The question for Ben is below: create those albums for every folder, or only for a folder the person opts in to.
 
@@ -65,15 +65,15 @@ So a named album needs the full photo-library permission, not the permission Sav
 - A photo that is already in Photos, and that this app did not save, can be added only when the app is allowed to read it. That is the same full permission. The person picks it. The app should not scan the library.
 - Deleting the phone’s copy uses the Photos delete call. iOS then shows its own confirmation. The app cannot remove the phone copy quietly. Removing it from the album only, and leaving it in Recents, is a different call, and that call needs the full permission too.
 
-Recommendation, until Ben says otherwise: delete in Charioteer removes the Charioteer file and the shares. The phone album is left as it is. A separate control, off by default, can ask iOS to delete the phone copy, and iOS asks the person to confirm.
+Recommendation, until Ben says otherwise: delete in IronFire removes the IronFire file and the shares. The phone album is left as it is. A separate control, off by default, can ask iOS to delete the phone copy, and iOS asks the person to confirm.
 
 ## Purpose sentences — Ben’s OK before any build
 
 Nothing in `app.json` or the plist changes for this sheet.
 
-The current read sentence says the library is used to add a private progress photo or to choose a photo to send to buddies, and that a sent photo is not shown to the Community. The current add sentence says a named Charioteer album is not created.
+The current read sentence says the library is used to add a private progress photo or to choose a photo to send to buddies, and that a sent photo is not shown to the Community. The current add sentence says a named IronFire album is not created.
 
-Both become wrong if the app creates `Charioteer: <Folder name>` albums, or if it reads photos that are already on the phone in order to file them. New sentences would have to say that, in plain words, including that an album is created only if the person asks, if that is the choice. They are not written here. They need Ben’s OK before they are put in the app.
+Both become wrong if the app creates `IronFire: <Folder name>` albums, or if it reads photos that are already on the phone in order to file them. New sentences would have to say that, in plain words, including that an album is created only if the person asks, if that is the choice. They are not written here. They need Ben’s OK before they are put in the app.
 
 ## Storage and signed links
 
@@ -118,7 +118,7 @@ Do not apply this migration from this sheet.
 ## Questions for Ben
 
 1. Should a phone album be created only when the person opts in for that folder, or for every folder as soon as it exists? This sheet recommends opt-in, off to start, because an album needs the full photo-library permission.
-2. When they delete a photo in Charioteer, should the copy in the phone album stay, or should the app also ask iOS to delete it? This sheet recommends leaving the phone copy, with a separate confirm that iOS will ask about again.
+2. When they delete a photo in IronFire, should the copy in the phone album stay, or should the app also ask iOS to delete it? This sheet recommends leaving the phone copy, with a separate confirm that iOS will ask about again.
 3. May one photo sit in several folders? This sheet says yes. The file is stored once. Sharing is still per photo.
 4. Are Gratitude, Buddies, Public profile, Meals, Vision board, and Progress the right folders to start with, and may the person rename them?
 5. Will you approve new purpose sentences before any build that creates albums? The current sentences say a named album is not created, and they do not mention folders.

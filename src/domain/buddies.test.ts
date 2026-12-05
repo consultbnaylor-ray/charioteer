@@ -163,7 +163,7 @@ describe('buddy links', () => {
     const message = buddyShareMessage({ code, url: buddyLinkUrl('0123456789abcdef0123456789abcdef'), expiresAt: '2026-10-22T00:00:00.000Z' });
     expect(message).toContain('charioteer://buddy?token=');
     expect(message).toContain(code);
-    expect(message).toContain('uk.co.quanticalabs.charioteer');
+    expect(message).not.toContain('quanticalabs.charioteer');
     expect(message).toContain('apps.apple.com');
     expect(message).toContain('22 Oct 2026');
   });
@@ -196,7 +196,7 @@ describe('buddy invite push', () => {
   it('sends a generic alert without community, and stays quiet when notifications are off', () => {
     expect(buddyInviteAlert(input)).toEqual({
       ok: true,
-      title: 'Charioteer',
+      title: 'IronFire',
       body: GENERIC_BUDDY_ALERT,
       data: { buddyInviteId: input.inviteId },
     });

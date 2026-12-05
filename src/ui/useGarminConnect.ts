@@ -123,6 +123,7 @@ export function useGarminConnect() {
 
   return {
     connected,
+    readings,
     needsPermissions: readings.needsPermissions,
     missingPermissions: readings.missingPermissions,
     pending,
@@ -130,5 +131,7 @@ export function useGarminConnect() {
     connect,
     fixPermissions,
     disconnect,
+    /** Re-reads the Garmin link and readings, after Refresh Garmin. */
+    reload: load,
   };
 }

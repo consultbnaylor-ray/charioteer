@@ -69,12 +69,12 @@ describe('subscription paywall', () => {
       }> }>;
     };
     const group = storekit.subscriptionGroups[0];
-    expect(group.name).toBe('Charioteer');
+    expect(group.name).toBe('IronFire');
     expect(group.id).toBe('22532571');
     const yearly = group.subscriptions.find((item) => item.productID === 'Sta');
     const monthly = group.subscriptions.find((item) => item.productID === 'charioteer.monthly');
     expect(yearly?.referenceName).toBe('Standard');
-    expect(yearly?.localizations[0]?.displayName).toBe('Charioteer Standard');
+    expect(yearly?.localizations[0]?.displayName).toBe('IronFire Standard');
     expect(yearly?.internalID).toBe('6829273648');
     expect(yearly?.recurringSubscriptionPeriod).toBe('P1Y');
     expect(yearly?.displayPrice).toBe('39.99');
@@ -90,7 +90,7 @@ describe('subscription paywall', () => {
     expect(pro?.introductoryOffer.paymentMode).toBe('free');
     expect(maxPlan?.groupNumber).toBe(1);
     expect(maxPlan?.referenceName).toBe('Max');
-    expect(maxPlan?.localizations[0]?.displayName).toBe('Charioteer Max');
+    expect(maxPlan?.localizations[0]?.displayName).toBe('IronFire Max');
     expect(maxPlan?.introductoryOffer.subscriptionPeriod).toBe('P1W');
     expect(subscriptionStatusLabel(subscription({ productId: 'charioteer.unlimited.monthly' }), NOW)).toBe('Max · Active');
     expect(readFileSync('src/app/paywall.tsx', 'utf8')).not.toMatch(/Unlimited|unlimited/);
@@ -98,7 +98,7 @@ describe('subscription paywall', () => {
     expect(yearly?.groupNumber).toBe(3);
     expect(storekit.settings._applicationInternalID).toBe(String(APPLE_APP_ID));
     expect(readFileSync('src/app/paywall.tsx', 'utf8')).not.toMatch(/3\.99|39\.99|£/);
-    expect(readFileSync('src/ui/SubscriptionRow.tsx', 'utf8')).not.toMatch(/3\.99|£/);
+    expect(readFileSync('src/app/(main)/subscription.tsx', 'utf8')).not.toMatch(/3\.99|£/);
     expect(orderedPlanIds(['charioteer.monthly', 'Sta', 'other'])).toEqual(['Sta', 'charioteer.monthly']);
     expect(defaultPlanId(['charioteer.monthly'])).toBe('charioteer.monthly');
     expect(defaultPlanId(['Sta', 'charioteer.monthly'])).toBe('Sta');
@@ -114,9 +114,11 @@ describe('subscription paywall', () => {
     expect(paywallEnabled({ EXPO_PUBLIC_PAYWALL_ENABLED: 'true' })).toBe(true);
     const open = { enabled: false, authed: true, onboarded: true, consentDue: false, entitled: false };
     expect(paywallRequired(open)).toBe(false);
-    expect(readFileSync('src/app/_layout.tsx', 'utf8')).toContain('paywallRequired');
+    expect(readFileSync('src/app/_layout.tsx', 'utf8')).toContain('paywallRedirectTarget');
     expect(readFileSync('src/app/_layout.tsx', 'utf8')).not.toContain('expo-iap');
-    expect(readFileSync('src/ui/useEntitlement.ts', 'utf8')).toContain('if (!enabled || !snap.ready) return');
+    // The row is read for the AI credits line even with the flag off, but it only gates when the flag is on.
+    expect(readFileSync('src/ui/useEntitlement.ts', 'utf8')).toContain('const row = enabled ? planRow : null');
+    expect(readFileSync('src/ui/useEntitlement.ts', 'utf8')).toContain('entitled: enabled ?');
     expect(readFileSync('src/app/paywall.tsx', 'utf8')).not.toMatch(/^import .*expo-iap/m);
     expect(readFileSync('src/app/paywall.tsx', 'utf8')).toContain("import('expo-iap')");
     expect(readFileSync('src/domain/subscription.ts', 'utf8')).not.toMatch(/bypass|allowlist@|reviewer@/i);
@@ -148,17 +150,19 @@ describe('subscription paywall', () => {
     expect(paywall).toContain('Best value');
     expect(paywall).toContain('SUBSCRIPTION_BENEFITS.map');
     expect(paywall).toContain('SUBSCRIPTION_PRODUCT_IDS');
-    expect(TERMS_URL).toBe('https://quanticalabs.co.uk/charioteer/terms');
-    expect(PRIVACY_POLICY_URL).toBe('https://quanticalabs.co.uk/charioteer/privacy');
+    expect(TERMS_URL).toBe('https://quanticalabs.co.uk/ironfire/terms');
+    expect(PRIVACY_POLICY_URL).toBe('https://quanticalabs.co.uk/ironfire/privacy');
     expect(SUBSCRIPTION_BENEFITS).toEqual(['Thumos coach', 'Check-ins', 'Health insights', 'Community']);
-    expect(readFileSync('src/app/(main)/profile.tsx', 'utf8')).toContain('<SubscriptionRow />');
-    expect(readFileSync('src/ui/SubscriptionRow.tsx', 'utf8')).toContain('showManageSubscriptionsIOS');
-    expect(readFileSync('src/ui/SubscriptionRow.tsx', 'utf8')).toContain('Manage subscription');
-    const subscriptionRow = readFileSync('src/ui/SubscriptionRow.tsx', 'utf8');
-    expect(subscriptionRow).toContain('Change plan');
-    expect(subscriptionRow).toContain("router.push('/paywall'");
-    expect(subscriptionRow.indexOf('Change plan')).toBeLessThan(subscriptionRow.indexOf('Manage subscription'));
-    expect(readFileSync('src/app/_layout.tsx', 'utf8')).not.toContain("pathname === '/paywall'");
+    const profile = readFileSync('src/app/(main)/profile.tsx', 'utf8');
+    expect(profile).not.toContain('SubscriptionRow');
+    expect(profile).toContain("router.push('/subscription'");
+    const subscriptionScreen = readFileSync('src/app/(main)/subscription.tsx', 'utf8');
+    expect(subscriptionScreen).toContain('showManageSubscriptionsIOS');
+    expect(subscriptionScreen).toContain('Manage subscription');
+    expect(subscriptionScreen).toContain('Restore Purchases');
+    expect(subscriptionScreen).toContain('PAYWALL_CHANGE_HREF');
+    expect(subscriptionScreen).not.toMatch(/^import .*expo-iap/m);
+    expect(readFileSync('src/app/_layout.tsx', 'utf8')).toContain('paywallChangeRequested');
     expect(readFileSync('src/app/(main)/_layout.tsx', 'utf8')).toContain('subscriptionLocked');
   });
 
@@ -317,7 +321,11 @@ describe('subscription paywall', () => {
     };
     expect(app.expo.plugins).toContain('expo-iap');
     expect(app.expo.plugins.some((entry) => Array.isArray(entry) && entry[0] === 'expo-iap')).toBe(false);
-    expect(Object.keys(app.expo.ios.entitlements).sort()).toEqual(['aps-environment', 'com.apple.developer.healthkit']);
+    expect(Object.keys(app.expo.ios.entitlements).sort()).toEqual([
+      'aps-environment',
+      'com.apple.developer.healthkit',
+      'com.apple.developer.healthkit.background-delivery',
+    ]);
     expect(app.expo.ios.entitlements['com.apple.developer.in-app-payments']).toBeUndefined();
     expect(Object.keys(app.expo.ios.infoPlist).sort()).toEqual([
       'CFBundleDisplayName',

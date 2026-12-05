@@ -1,5 +1,5 @@
 /** Lock-screen line for a buddy photo. No name, no caption, no preview. */
-export const GENERIC_PHOTO_ALERT = 'New photo on Charioteer';
+export const GENERIC_PHOTO_ALERT = 'New photo on IronFire';
 
 /** Shown next to the existing message-notification switch. There is no separate photo switch. */
 export const PHOTO_ALERT_NOTE = `A buddy photo says ${GENERIC_PHOTO_ALERT}, with no name and no picture.`;
@@ -51,7 +51,7 @@ export function buddyPhotoAlert(input: BuddyPhotoPushInput): BuddyPhotoPush {
   if (!input.notificationsOn) return { ok: false, reason: 'notifications' };
   return {
     ok: true,
-    title: 'Charioteer',
+    title: 'IronFire',
     body: GENERIC_PHOTO_ALERT,
     data: { sharedPhotos: true },
   };

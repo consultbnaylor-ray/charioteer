@@ -3,12 +3,12 @@ import { garminExerciseMinutes } from '@/domain/dailyActivity';
 import { classifiedWorkoutSamples, isReplacedWorkoutKind, parseWorkoutActivityType, preferredActivityType } from '@/domain/fitnessSnapshot';
 import type { GarminActivity, GarminDaily, GarminReadings, GarminSleep, GarminUserMetric } from '@/domain/garminConnect';
 import { londonDay } from '@/domain/healthInsights';
-import type { DeviceWorkout } from '@/domain/workoutRoute';
+import { routeExpected, type DeviceWorkout } from '@/domain/workoutRoute';
 
-/** Shown on the workout detail screen only. */
-export const WORKOUT_SOURCE_GARMIN = 'From Garmin';
+/** Text attribution when a surface cannot show the tag. The tag is the on-screen form. */
+export const WORKOUT_SOURCE_GARMIN = 'Garmin';
 
-/** Shown on the workout detail screen only. */
+/** Shown on the workout detail screen. */
 export const WORKOUT_SOURCE_APPLE = 'From Apple Health';
 
 const TWO_MINUTES_MS = 2 * 60 * 1000;
@@ -159,11 +159,19 @@ function garminWorkout(activity: GarminActivity): Span[] {
     energyKcal: null,
     averageHeartRate: activity.averageHeartRateBpm,
     effortScore: null,
-    routeExpected: false,
+    routeExpected: garminRouteExpected(activity),
     origin: 'garmin',
     trainingEffect: activity.trainingEffect,
     anaerobicEffect: activity.anaerobicEffect,
+    garminSummaryId: activity.summaryId,
+    deviceName: activity.deviceName ?? null,
   }];
+}
+
+/** An outdoor walk, run, hike, or cycle Garmin recorded. Its track may hold a path. */
+export function garminRouteExpected(activity: Pick<GarminActivity, 'activityType' | 'activityName'>): boolean {
+  const indoor = /indoor|treadmill|virtual|trainer|pool/i.test(`${activity.activityType} ${activity.activityName}`);
+  return routeExpected(parseWorkoutActivityType(activity.activityType, activity.activityName), indoor);
 }
 
 function collapseGarmin(rows: Span[]): Span[] {
@@ -187,6 +195,7 @@ function richerGarmin(left: Span, right: Span): Span {
     averageHeartRate: primary.averageHeartRate ?? other.averageHeartRate,
     trainingEffect: primary.trainingEffect ?? other.trainingEffect,
     anaerobicEffect: primary.anaerobicEffect ?? other.anaerobicEffect,
+    deviceName: primary.deviceName || other.deviceName || null,
   };
 }
 
@@ -205,10 +214,11 @@ function combine(garmin: Span, apple: Span): DeviceWorkout {
     energyKcal: garmin.energyKcal ?? apple.energyKcal,
     averageHeartRate: garmin.averageHeartRate ?? apple.averageHeartRate,
     effortScore: apple.effortScore ?? garmin.effortScore,
-    routeExpected: apple.routeExpected,
+    routeExpected: apple.routeExpected || garmin.routeExpected,
     origin: 'garmin',
     trainingEffect: garmin.trainingEffect,
     anaerobicEffect: garmin.anaerobicEffect,
+    garminSummaryId: garmin.garminSummaryId,
   });
 }
 
@@ -227,6 +237,8 @@ function strip(row: Span): DeviceWorkout {
     origin: row.origin,
     trainingEffect: row.trainingEffect,
     anaerobicEffect: row.anaerobicEffect,
+    ...(row.garminSummaryId ? { garminSummaryId: row.garminSummaryId } : {}),
+    ...(row.deviceName ? { deviceName: row.deviceName } : {}),
   };
 }
 
@@ -341,7 +353,7 @@ function garminHeartSamples(
 function garminHeartByDay(dailies: readonly GarminDaily[]): Map<string, number> {
   const days = new Map<string, number>();
   for (const daily of dailies) {
-    const value = daily.restingHeartRateBpm ?? daily.averageHeartRateBpm;
+    const value = daily.restingHeartRateBpm;
     if (value == null) continue;
     days.set(daily.calendarDate, Math.round(value));
   }

@@ -41,7 +41,7 @@ import { assertRouteFindingAllowed } from '@/data/routeConsentStore';
 import { filterStarterPlaces, mockRoute, type RoutePlace, type RoutePlan, type RoutePlanInput } from '@/domain/findRoute';
 import { outdoorRouteFromDraft, routeTitleOf, type OutdoorRouteDraft } from '@/domain/outdoorRoute';
 import { ROUTE_NEEDS_NAME } from '@/domain/savedRoute';
-import { emptyGarminReadings, type GarminReadings } from '../../supabase/functions/_shared/garmin';
+import { emptyGarminReadings, withGarminExportCredit, type GarminReadings } from '../../supabase/functions/_shared/garmin';
 import { shareInflight } from '@/domain/writes';
 import { isoDay } from '@/domain/dates';
 import { isGratitudeCategory, localGratitudeReflect, planGratitudeEntry, sortGratitude, type GratitudeEntry, type GratitudeReflect } from '@/domain/gratitude';
@@ -98,7 +98,8 @@ import { nutritionAimChanged } from '@/domain/targetWeight';
 import { GOAL_PROGRESS_MAX_BYTES, goalProgressStoragePath } from '@/domain/goalProgress';
 import { analysisSectionsFromText, localStatsVerdict, sanitizeStatsAnalysis } from '@/domain/statsAnalysis';
 import { isPlannedSessionType, plannedEffortFrom, withPlannedMinutes, type PlannedSession, type PlannedSessionDraft } from '@/domain/plannedSession';
-import { PEOPLE, createDemoDb, type DemoAccount, type DemoDb } from '@/data/demo-seed';
+import { sampleGarminTrack } from '@/domain/workoutTrace';
+import { DEMO_GARMIN_RUN_ID, PEOPLE, createDemoDb, demoGarminReadings, type DemoAccount, type DemoDb } from '@/data/demo-seed';
 import { activityTypeFromKind } from '@/domain/fitnessSnapshot';
 import type {
   AppSnapshot,
@@ -120,6 +121,7 @@ import type {
   Repository,
   VoiceMint,
   VoiceTurnInput,
+  GarminActivityTrack,
 } from '@/data/types';
 
 const STORAGE_KEY = 'charioteer.demo.v1';
@@ -1321,6 +1323,12 @@ export class DemoRepository implements Repository {
     return false;
   }
 
+  async logAuthRefresh(_line: string): Promise<boolean> {
+    return false;
+  }
+
+  async flushAuthRefreshLog(): Promise<void> {}
+
   async saveTrainingSchedule(schedule: TrainingSchedule | null): Promise<void> {
     const account = this.me();
     const next = schedule ? normaliseTrainingSchedule(schedule) : null;
@@ -1904,16 +1912,17 @@ export class DemoRepository implements Repository {
     this.commit(db);
   }
 
-  async addGratitudePhoto(entryId: string, bytes: Uint8Array): Promise<void> {
+  async addGratitudePhoto(entryId: string, bytes: Uint8Array, photoId?: string): Promise<void> {
     if (bytes.byteLength > GRATITUDE_MAX_BYTES) throw new UserFacingError('That photo is still too large.', 'generic');
     const account = this.me();
     const db = clone(this.db);
     const entry = (db.accounts[account.profile.id].gratitude ?? []).find((item) => item.id === entryId);
     if (!entry) throw new UserFacingError('Could not add that photo.', 'generic');
     const photos = entry.photos ?? [];
+    if (photoId && photos.some((photo) => photo.id === photoId)) return;
     const limit = gratitudePhotoLimitMessage(photos.length);
     if (limit) throw new UserFacingError(limit, 'generic');
-    const id = uid();
+    const id = photoId || uid();
     photos.push({
       id,
       entryId,
@@ -1936,6 +1945,43 @@ export class DemoRepository implements Repository {
       entryDate: isoDay(new Date()),
     });
     await this.addGratitudePhoto(entryId, input.bytes);
+  }
+
+  async linkLibraryPhotoToGratitude(input: { libraryPhotoId: string; caption: string; previewUri?: string | null }): Promise<void> {
+    const account = this.me();
+    const userId = account.profile.id;
+    const path = `${userId}/${input.libraryPhotoId}.jpg`;
+    const db = clone(this.db);
+    const next = db.accounts[userId];
+    const list = next?.gratitude ?? [];
+    if (list.some((entry) => (entry.photos ?? []).some((photo) => photo.storagePath === path || photo.libraryPhotoId === input.libraryPhotoId))) {
+      return;
+    }
+    const plan = planGratitudeEntry(gratitudeLineFromSharedCaption(input.caption), isoDay(new Date()), isoDay(new Date()));
+    if (!plan.ok) throw new UserFacingError(plan.message, 'generic');
+    const stamp = new Date().toISOString();
+    const entryId = uid();
+    const photoId = uid();
+    const entry: GratitudeEntry = {
+      id: entryId,
+      body: plan.body,
+      category: null,
+      isFavourite: false,
+      entryDate: plan.entryDate,
+      createdAt: stamp,
+      updatedAt: stamp,
+      photos: [{
+        id: photoId,
+        entryId,
+        storagePath: path,
+        createdAt: stamp,
+        previewUrl: input.previewUri ?? null,
+        caption: '',
+        libraryPhotoId: input.libraryPhotoId,
+      }],
+    };
+    if (next) next.gratitude = [entry, ...list];
+    this.commit(db);
   }
 
   async updateGratitudePhoto(id: string, input: { caption: string }): Promise<void> {
@@ -2100,7 +2146,7 @@ export class DemoRepository implements Repository {
   async exportData(): Promise<Record<string, unknown>> {
     const account = this.me();
     const id = account.profile.id;
-    return {
+    return withGarminExportCredit({
       exportedAt: new Date().toISOString(),
       mode: 'demo',
       profile: account.profile,
@@ -2168,14 +2214,21 @@ export class DemoRepository implements Repository {
         signed_url: item.previewUrl,
       })),
       garmin_connection: null,
-      garmin_dailies: [],
-      garmin_activities: [],
+      garmin_dailies: [{ calendar_date: '2026-12-01', steps: 4200 }],
+      garmin_activities: [{
+        summary_id: DEMO_GARMIN_RUN_ID,
+        activity_type: 'RUNNING',
+        activity_name: 'Morning run',
+        device_name: 'Forerunner 265',
+        started_at: '2026-12-02T07:40:00.000Z',
+        duration_seconds: 1880,
+      }],
       garmin_sleep: [],
-    };
+    });
   }
 
   async loadGarmin(): Promise<GarminReadings> {
-    return emptyGarminReadings();
+    return this.snapshot.session ? demoGarminReadings() : emptyGarminReadings();
   }
 
   async startGarminConnect(): Promise<string> {
@@ -2184,6 +2237,10 @@ export class DemoRepository implements Repository {
 
   async disconnectGarmin(): Promise<void> {
     return;
+  }
+
+  async garminActivityTrack(summaryId: string): Promise<GarminActivityTrack | null> {
+    return summaryId === DEMO_GARMIN_RUN_ID ? sampleGarminTrack() : null;
   }
 
   async refreshGarmin(): Promise<{ ok: true; garmin: 'off' | 'asked' | 'recent'; code?: 'history' } | { ok: false; message: string; code?: 'permission' | 'rate' }> {
@@ -2247,7 +2304,7 @@ export class DemoRepository implements Repository {
     return this.demoSharedPhotos().slice();
   }
 
-  async sendSharedPhoto(input: { caption: string; bytes: Uint8Array; previewUri: string; buddyIds: string[]; allowSave: boolean }): Promise<void> {
+  async sendSharedPhoto(input: { caption: string; bytes: Uint8Array; previewUri: string; buddyIds: string[]; allowSave: boolean; photoId?: string }): Promise<void> {
     const me = this.me();
     const accepted = this.db.connections.filter((row) => row.status === 'accepted' && (row.requesterId === me.profile.id || row.addresseeId === me.profile.id));
     const names: string[] = [];
@@ -2258,26 +2315,61 @@ export class DemoRepository implements Repository {
       ids.push(buddyId);
       names.push(this.db.accounts[buddyId]?.profile.displayName ?? 'Buddy');
     }
-    if (!ids.length) throw new UserFacingError('Choose a buddy who is still connected.', 'generic');
+    if (input.buddyIds.length > 0 && !ids.length) throw new UserFacingError('Choose a buddy who is still connected.', 'generic');
     const rows = this.demoSharedPhotos();
-    rows.unshift({
-      id: randomId(),
-      mine: true,
+    const photoId = input.photoId ?? randomId();
+    const existing = rows.findIndex((row) => row.id === photoId);
+    const entry = {
+      id: photoId,
+      mine: true as const,
       caption: buddyPhotoCaption(input.caption),
-      createdAt: new Date().toISOString(),
+      createdAt: existing >= 0 ? rows[existing]!.createdAt : new Date().toISOString(),
       allowSave: input.allowSave,
       buddyNames: names,
       buddyIds: ids,
       imageUrl: input.previewUri,
-    });
+    };
+    if (existing >= 0) rows[existing] = entry;
+    else rows.unshift(entry);
+  }
+
+  async setBuddyPhotoShares(photoId: string, buddyIds: string[], allowSave: boolean): Promise<void> {
+    const me = this.me();
+    const rows = this.demoSharedPhotos();
+    const photo = rows.find((row) => row.id === photoId && row.mine);
+    if (!photo) throw new UserFacingError('Choose a photo first.', 'generic');
+    const accepted = this.db.connections.filter((row) => row.status === 'accepted' && (row.requesterId === me.profile.id || row.addresseeId === me.profile.id));
+    const ids: string[] = [];
+    const names: string[] = [];
+    for (const buddyId of buddyIds) {
+      const linked = accepted.some((row) => row.requesterId === buddyId || row.addresseeId === buddyId);
+      if (!linked || buddyId === me.profile.id) continue;
+      if (ids.includes(buddyId)) continue;
+      ids.push(buddyId);
+      names.push(this.db.accounts[buddyId]?.profile.displayName ?? 'Buddy');
+    }
+    if (buddyIds.length > 0 && ids.length === 0) throw new UserFacingError('Choose a buddy who is still connected.', 'generic');
+    photo.buddyIds = ids;
+    photo.buddyNames = names;
+    photo.allowSave = allowSave;
   }
 
   async deleteSharedPhoto(id: string): Promise<void> {
-    this.me();
+    const account = this.me();
     const rows = this.demoSharedPhotos();
     const index = rows.findIndex((row) => row.id === id && row.mine);
     if (index < 0) throw new UserFacingError('Choose a photo first.', 'generic');
     rows.splice(index, 1);
+    const path = `${account.profile.id}/${id}.jpg`;
+    const db = clone(this.db);
+    const next = db.accounts[account.profile.id];
+    if (next?.gratitude) {
+      next.gratitude = next.gratitude.map((entry) => ({
+        ...entry,
+        photos: (entry.photos ?? []).filter((photo) => photo.storagePath !== path && photo.libraryPhotoId !== id),
+      }));
+      this.commit(db);
+    }
   }
 
   async hideSharedPhoto(id: string): Promise<void> {

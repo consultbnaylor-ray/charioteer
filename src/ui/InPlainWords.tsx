@@ -2,11 +2,11 @@ import { Text, View } from 'react-native';
 
 import { useAppTheme } from '@/ui/theme';
 
-/** Label shown above Charioteer’s paraphrase. The ancient line stays the translation. */
+/** Label shown above IronFire’s paraphrase. The ancient line stays the translation. */
 export const IN_PLAIN_WORDS = 'In plain words';
 
 /** Makes clear the modern line is not the author’s wording. */
-export const PLAIN_WORDS_MARK = 'Charioteer’s own words, not the author’s.';
+export const PLAIN_WORDS_MARK = 'IronFire’s own words, not the author’s.';
 
 /** The old translation. Italic and quieter, so the plain-words line is the one you read. */
 export function QuoteWords({ children }: { children: string }) {

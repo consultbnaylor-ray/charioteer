@@ -5,9 +5,9 @@ import type { MenuIcon } from '@/domain/sections';
 const stroke = { strokeWidth: 1.6, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 
 /** Line icons for the menu. The row label is the accessible name. */
-export function MenuGlyph({ name, color }: { name: MenuIcon; color: string }) {
+export function MenuGlyph({ name, color, size = 18 }: { name: MenuIcon; color: string; size?: number }) {
   return (
-    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" accessibilityElementsHidden>
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessibilityElementsHidden>
       {name === 'sun' ? (
         <>
           <Circle cx={12} cy={12} r={3.2} stroke={color} strokeWidth={1.6} />
@@ -105,6 +105,12 @@ export function MenuGlyph({ name, color }: { name: MenuIcon; color: string }) {
         <>
           <Path d="M8 11V8.6a4 4 0 0 1 8 0V11" stroke={color} {...stroke} />
           <Path d="M7 11h10v8H7v-8z" stroke={color} {...stroke} />
+        </>
+      ) : null}
+      {name === 'card' ? (
+        <>
+          <Path d="M4 7h16v10H4V7z" stroke={color} {...stroke} />
+          <Path d="M4 10.5h16M7 14.2h3.5" stroke={color} {...stroke} />
         </>
       ) : null}
       {name === 'help' ? (

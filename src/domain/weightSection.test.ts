@@ -62,7 +62,7 @@ describe('Health Stats weight section', () => {
 
   it('hides the section on Health Stats and Today, and leaves Profile, the body page, and Apple Health reads', () => {
     const health = readFileSync('src/app/(main)/health.tsx', 'utf8');
-    expect(health).toContain('omitTiles={healthStatsOmittedTiles()}');
+    expect(health).toContain('...healthStatsOmittedTiles()');
     expect(health).toContain('gaps={healthMissingReadings(visibility)}');
     expect(health).toContain('report={visibility}');
     expect(health).not.toContain('hideWeightHealthRows');
@@ -79,7 +79,8 @@ describe('Health Stats weight section', () => {
 
     const board = readFileSync('src/ui/HealthBoard.tsx', 'utf8');
     expect(board).toContain('buildHealthInsights({ today, samples, soberOn, stage })');
-    expect(board).toContain('report.headlines.some((line) => textMentionsWeight(line)) ? <UpdateWeightLink />');
+    expect(board).toContain('textMentionsWeight(line)');
+    expect(board).toContain('mentionsWeight ? <UpdateWeightLink />');
     expect(board).not.toContain('SHOW_WEIGHT_SECTION');
 
     const tiles = readFileSync('src/ui/HealthStatBoard.tsx', 'utf8');
@@ -117,7 +118,7 @@ describe('Health Stats weight section', () => {
     const app = readFileSync('app.json', 'utf8');
     expect(app).toContain('plus weight, height, body fat, lean body mass, active energy, and exercise minutes.');
     expect(app).toContain('It does not write steps, sleep, heart rate, workouts, or weight.');
-    expect(app).toContain('Charioteer does not record audio. Voice is switched off in this version. Apple requires this note because an audio component is included in the app.');
-    expect(app).toContain('Charioteer does not use Face ID. Apple requires this note because a component in the app can reference it.');
+    expect(app).toContain('IronFire does not record audio. Voice is switched off in this version. Apple requires this note because an audio component is included in the app.');
+    expect(app).toContain('IronFire does not use Face ID. Apple requires this note because a component in the app can reference it.');
   });
 });

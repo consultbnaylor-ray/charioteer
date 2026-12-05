@@ -13,7 +13,7 @@ import { interestChipRemovable, interestChipVisible } from '@/domain/interests';
 import { planCustomInterest } from '@/domain/privacy';
 import { PRIVACY_POLICY_URL } from '@/domain/privacyPolicy';
 import { AiCreditLine } from '@/ui/AiCreditLine';
-import { SubscriptionRow } from '@/ui/SubscriptionRow';
+import { paywallEnabled } from '@/domain/subscription';
 import { toggleShareId } from '@/domain/profileSharing';
 import { quoteById, quoteCredit } from '@/domain/stoicQuotes';
 import { planReasons, reasonOverLimit } from '@/domain/reasons';
@@ -26,7 +26,9 @@ import { ScrollTarget } from '@/ui/ScrollTarget';
 import { WeightWaistPanel } from '@/ui/WeightWaistPanel';
 import { TrainingScheduleCard } from '@/ui/TrainingSchedule';
 import { WagonFlag } from '@/ui/NutritionShare';
+import { MY_PHOTOS_LINK } from '@/domain/myPhotos';
 import { YouSectionShare } from '@/ui/SectionShare';
+import { withGarminExportCredit } from '@/domain/garminConnect';
 import { GarminConnectRow } from '@/ui/GarminConnectRow';
 import { ShareOnProfile } from '@/ui/ShareOnProfile';
 import { ConsentChoices } from '@/ui/ConsentChoices';
@@ -36,6 +38,7 @@ import { UnitsGuide } from '@/ui/UnitsGuide';
 import { DateField } from '@/ui/DateField';
 import { InPlainWords, QuoteWords } from '@/ui/InPlainWords';
 import { usePendingPress } from '@/ui/pendingAction';
+import { Explain } from '@/ui/MoreInfo';
 import { Button, Card, Choice, ErrorNote, Field, playSavedHaptic, Screen, T } from '@/ui/ui';
 import { useAppTheme } from '@/ui/theme';
 import { offerMessageNotifications } from '@/notifications/register';
@@ -241,14 +244,14 @@ export default function Profile() {
   async function download() {
     setError(null);
     try {
-      const data = await repo.exportData();
+      const data = withGarminExportCredit(await repo.exportData());
       const text = JSON.stringify(data, null, 2);
       if (Platform.OS === 'web' && typeof document !== 'undefined') {
         const blob = new Blob([text], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
         anchor.href = url;
-        anchor.download = 'charioteer-export.json';
+        anchor.download = 'ironfire-export.json';
         anchor.click();
         URL.revokeObjectURL(url);
         setMessage('Download started.');
@@ -273,7 +276,12 @@ export default function Profile() {
       )}
     >
       <YouSectionShare />
-      <SubscriptionRow />
+      {paywallEnabled() ? (
+        <Card accessibilityLabel="Open Subscription: your plan, upgrades and Apple billing" onPress={() => router.push('/subscription' as never)}>
+          <T style={{ fontFamily: theme.font.bodyStrong }}>Subscription: your plan and upgrades</T>
+          <T variant="muted">Also in the menu under Account.</T>
+        </Card>
+      ) : null}
       <AiCreditLine />
       <Card
         accessibilityLabel="View my public profile"
@@ -283,6 +291,12 @@ export default function Profile() {
           <MemberAvatar name={profile.displayName} url={avatar?.previewUrl} size={36} />
           <T style={{ fontFamily: theme.font.bodyStrong, flex: 1 }}>View my public profile</T>
         </View>
+      </Card>
+      <Card
+        accessibilityLabel="My photos and sharing"
+        onPress={() => router.push('/my-photos' as never)}
+      >
+        <T style={{ fontFamily: theme.font.bodyStrong }}>{MY_PHOTOS_LINK}</T>
       </Card>
       <Card accessibilityLabel="Open Health Stats" onPress={() => router.push('/health' as never)}>
         <T style={{ fontFamily: theme.font.bodyStrong }}>Health Stats</T>
@@ -327,37 +341,41 @@ export default function Profile() {
       <GoalChoices />
       <WagonFlag />
       <T variant="label">Your details</T>
-      <T>Name, where you are, the sober date, your usual week, reasons, interests, town, and consents. A new sober date is a correction, not a relapse.</T>
+      <Explain title="About your details" about="your details" text="A new sober date is a correction, not a relapse. Name, where you are, the sober date, your usual week, reasons, interests, town, and consents." />
       <Card>
         <Field label="Name" value={name} onChangeText={setName} placeholder="What should we call you?" />
-        <T variant="label">Where you are</T>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {STAGES.map((item) => (
-            <Choice key={item} label={STAGE_LABELS[item]} selected={stage === item} onPress={() => setStage(item)} />
-          ))}
-        </View>
-        <ShareOnProfile
-          label="Share stage"
-          item="Stage"
-          on={snap.sharing.stage}
-          sensitive
-          apply={(sharing, selected) => ({ ...sharing, stage: selected })}
-        />
-        {stage === 'stopped' ? <DateField label="Sober since" value={soberDate} onChange={setSoberDate} maximumDate={new Date()} hint="Today or an earlier day. Saving this does not record a relapse." /> : null}
-        {stage === 'trying_to_stop' ? (
+        <ScrollTarget id="stage">
           <View style={{ gap: 8 }}>
-            <T>{SUDDEN_STOP_WARNING}</T>
-            <Choice label="Not sure yet" selected={quitUnsure} onPress={() => setQuitUnsure(true)} />
-            <Choice label="Pick a date" selected={!quitUnsure} onPress={() => setQuitUnsure(false)} />
-            {quitUnsure ? null : <DateField label="Planned quit date" value={plannedQuit} onChange={setPlannedQuit} earliestDate={new Date()} />}
+            <T variant="label">Where you are</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {STAGES.map((item) => (
+                <Choice key={item} label={STAGE_LABELS[item]} wrapLabel selected={stage === item} onPress={() => setStage(item)} />
+              ))}
+            </View>
+            <ShareOnProfile
+              label="Share stage"
+              item="Stage"
+              on={snap.sharing.stage}
+              sensitive
+              apply={(sharing, selected) => ({ ...sharing, stage: selected })}
+            />
+            {stage === 'stopped' ? <DateField label="Sober since" value={soberDate} onChange={setSoberDate} maximumDate={new Date()} hint="Today or an earlier day. Saving this does not record a relapse." /> : null}
+            {stage === 'trying_to_stop' ? (
+              <View style={{ gap: 8 }}>
+                <T>{SUDDEN_STOP_WARNING}</T>
+                <Choice label="Not sure yet" selected={quitUnsure} onPress={() => setQuitUnsure(true)} />
+                <Choice label="Pick a date" selected={!quitUnsure} onPress={() => setQuitUnsure(false)} />
+                {quitUnsure ? null : <DateField label="Planned quit date" value={plannedQuit} onChange={setPlannedQuit} earliestDate={new Date()} />}
+              </View>
+            ) : null}
+            {stage === 'cutting_down' ? (
+              <View style={{ gap: 8 }}>
+                <Field label="Weekly units goal" value={unitsGoal} onChangeText={setUnitsGoal} keyboardType="decimal-pad" placeholder="Optional" />
+                <Field label="Drink-free days a week" value={drinkFreeGoal} onChangeText={setDrinkFreeGoal} keyboardType="number-pad" placeholder="0 to 7, optional" />
+              </View>
+            ) : null}
           </View>
-        ) : null}
-        {stage === 'cutting_down' ? (
-          <View style={{ gap: 8 }}>
-            <Field label="Weekly units goal" value={unitsGoal} onChangeText={setUnitsGoal} keyboardType="decimal-pad" placeholder="Optional" />
-            <Field label="Drink-free days a week" value={drinkFreeGoal} onChangeText={setDrinkFreeGoal} keyboardType="number-pad" placeholder="0 to 7, optional" />
-          </View>
-        ) : null}
+        </ScrollTarget>
         <T variant="muted">{USUAL_WEEK_HELPER}</T>
         <Field label="Typical spend per week (£)" value={spend} onChangeText={setSpend} keyboardType="decimal-pad" />
         <Field label="Typical units per week" value={units} onChangeText={setUnits} keyboardType="decimal-pad" />
@@ -478,7 +496,7 @@ export default function Profile() {
             thumbColor={theme.colors.surface}
           />
         </View>
-        <T variant="muted">A private message can alert this phone. The alert does not include what they wrote. {PHOTO_ALERT_NOTE}</T>
+        <Explain title="About message alerts" about="message alerts" text={`A private message can alert this phone. The alert does not include what they wrote. ${PHOTO_ALERT_NOTE}`} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
           <T style={{ flex: 1 }}>Show the sender's name</T>
           <Switch
@@ -491,7 +509,7 @@ export default function Profile() {
             thumbColor={theme.colors.surface}
           />
         </View>
-        <T variant="muted">Off, the alert says {GENERIC_MESSAGE_ALERT}. {PHOTO_NAME_NOTE}</T>
+        <Explain title="About the sender's name" about="the sender's name" text={`Off, the alert says ${GENERIC_MESSAGE_ALERT}. ${PHOTO_NAME_NOTE}`} />
         <IosNotificationOffRow />
       </Card>
       {profile.isModerator ? (
@@ -517,7 +535,7 @@ export default function Profile() {
       )}
       <Card>
         <T variant="label">Download</T>
-        <T>The file is the stored record. Dates on this screen stay in UK form.</T>
+        <Explain title="About the download" about="the download" text="The file is the stored record. Dates on this screen stay in UK form." />
         {showsSoberRecord(profile.stage) && profile.sobrietyStartedAt ? <T variant="muted">Sober since {formatUkDate(profile.sobrietyStartedAt)}.</T> : null}
         <Button label="Download my data" tone="quiet" onPress={() => void download()} />
       </Card>
@@ -549,7 +567,7 @@ export default function Profile() {
       <Button label="Sign out" tone="quiet" onPress={() => void repo.signOut().catch((err: unknown) => setError(shownError(err, 'Could not sign out.')))} />
       {message ? <T variant="muted">{message}</T> : null}
       <ErrorNote>{error}</ErrorNote>
-      <T variant="muted">{APP_FULL_NAME} is operated by Quantica Labs Ltd in the UK. Ben Naylor is the owner. Deleting the account removes the profile and the data tied to it.</T>
+      <Explain title="About this account" about="this account" text={`${APP_FULL_NAME} is operated by Quantica Labs Ltd in the UK. Ben Naylor is the owner. Deleting the account removes the profile and the data tied to it.`} />
     </Screen>
   );
 }

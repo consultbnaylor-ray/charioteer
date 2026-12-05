@@ -4,11 +4,14 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSnapshot } from '@/data';
+import { subscriptionShellLocked } from '@/domain/paywallGate';
 import { useEntitlement } from '@/ui/useEntitlement';
 import { incomingRequestCount, peopleTabAccessibilityLabel, peopleTabBadgeCount, requestBadgeText } from '@/domain/connections';
 import { messageUnreadTotal } from '@/domain/liveChat';
 import { useChatRead } from '@/ui/chatRead';
 import { TAB_SECTIONS, type AppSection } from '@/domain/sections';
+import { useReduceMotion } from '@/ui/gridChrome';
+import { MenuGlyph } from '@/ui/menuIcons';
 import { tabLabelFontSize, tabSideInset } from '@/ui/tabBar';
 import { useAppTheme } from '@/ui/theme';
 import { topSafeInset } from '@/ui/safeArea';
@@ -25,7 +28,9 @@ function selected(pathname: string, href: string) {
 
 export default function MainLayout() {
   const theme = useAppTheme();
+  const reduceMotion = useReduceMotion();
   const { width } = useWindowDimensions();
+  const activeInk = theme.scheme === 'dark' ? theme.grid.edge : theme.grid.sobriety;
   const wide = width >= 980;
   const pathname = usePathname();
   const router = useRouter();
@@ -35,7 +40,11 @@ export default function MainLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const snap = useSnapshot();
   const entitlement = useEntitlement();
-  const subscriptionLocked = entitlement.enabled && !entitlement.loading && !entitlement.entitled;
+  const subscriptionLocked = subscriptionShellLocked({
+    enabled: entitlement.enabled,
+    loading: entitlement.loading,
+    entitled: entitlement.entitled,
+  });
   const meId = snap.profile?.id;
   const { marks: readMarks, ready: readsReady } = useChatRead(meId);
   const requestCount = meId ? incomingRequestCount(snap.connections, meId) : 0;
@@ -53,7 +62,7 @@ export default function MainLayout() {
   const tabName = (tab: AppSection) => (tab.href === '/people' ? peopleTabAccessibilityLabel(requestCount, messageUnread) : tab.tabLabel ?? tab.label);
 
   const brand = (shrink: boolean) => (
-    <Pressable accessibilityRole="button" accessibilityLabel="Charioteer home" onPress={() => go('/home')} style={[styles.brand, shrink ? styles.brandShrink : null]}>
+    <Pressable accessibilityRole="button" accessibilityLabel="IronFire home" onPress={() => go('/home')} style={[styles.brand, shrink ? styles.brandShrink : null]}>
       <Mark size={58} />
       <Wordmark size={18} />
     </Pressable>
@@ -91,7 +100,7 @@ export default function MainLayout() {
           {menuButton}
           <HeaderShareButton />
           {brand(false)}
-          <T variant="muted" style={{ marginTop: 4, marginBottom: 18 }}>Hold the reins.</T>
+          <T variant="muted" style={{ marginTop: 4, marginBottom: 18 }}>Embrace the flames.</T>
           {TAB_SECTIONS.map((tab) => (
             <NavItem
               key={tab.href}
@@ -154,8 +163,9 @@ export default function MainLayout() {
               accessibilityLabel={tabName(tab)}
               accessibilityState={{ selected: selected(pathname, tab.href) }}
               onPress={() => go(tab.href)}
-              style={[styles.tab, { borderTopColor: selected(pathname, tab.href) ? theme.colors.ink : 'transparent' }]}
+              style={[styles.tab, { borderTopColor: 'transparent' }]}
             >
+              <MenuGlyph name={tab.icon} color={selected(pathname, tab.href) ? activeInk : theme.colors.muted} size={22} />
               <Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
@@ -165,7 +175,7 @@ export default function MainLayout() {
                   width: '100%',
                   alignSelf: 'stretch',
                   textAlign: 'center',
-                  color: selected(pathname, tab.href) ? theme.colors.ink : theme.colors.muted,
+                  color: selected(pathname, tab.href) ? activeInk : theme.colors.muted,
                   fontFamily: theme.font.bodyStrong,
                   fontSize: labelSize,
                   lineHeight: Math.round(labelSize * 1.25),
@@ -173,6 +183,18 @@ export default function MainLayout() {
               >
                 {tab.tabLabel ?? tab.label}
               </Text>
+              <View
+                style={{
+                  width: selected(pathname, tab.href) ? 18 : 0,
+                  height: 2.5,
+                  borderRadius: 2,
+                  marginTop: 2,
+                  backgroundColor: theme.grid.sobriety,
+                  ...(selected(pathname, tab.href) && !reduceMotion
+                    ? { shadowColor: theme.grid.sobriety, shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } }
+                    : null),
+                }}
+              />
               {tab.href === '/people' && peopleBadge ? <RequestBadge label={peopleBadge} /> : null}
             </Pressable>
           ))}

@@ -69,12 +69,12 @@ export const GROK_VOICE = {
   chatModel: 'grok-4.3',
   /** About 100 ms, the chunk size the speech-to-speech guide recommends. */
   frameMs: 100,
-  keyterms: ['Thumos', 'Charioteer', 'NHS', 'Samaritans', 'Drinkline'] as const,
+  keyterms: ['Thumos', 'IronFire', 'NHS', 'Samaritans', 'Drinkline'] as const,
 } as const;
 
 export const VOICE_COPY = {
   permission:
-    'Charioteer needs the microphone to talk with Thumos. You can allow it in Settings, or keep using text.',
+    'IronFire needs the microphone to talk with Thumos. You can allow it in Settings, or keep using text.',
   network: 'The voice connection dropped. Text chat is still here.',
   token: 'Voice is unavailable just now. Text chat is still here.',
   unavailable: 'Voice needs the installed app on this phone. Text chat is still here.',
@@ -167,7 +167,7 @@ export function adaptPromptForSpeech(prompt: string): string {
   const base = prompt.trim();
   if (base.includes(SPEECH_MARKER)) return base;
   const eventSpeech = base.includes('EVENT PREPARATION')
-    ? 'When they mention an upcoming event, speak the short preparation plan in a few sentences, including exercise or an alternative and a drink plan, then one question. Do not turn it into a written list.'
+    ? 'When they mention an upcoming event, first name the specific worry, then give two or three reasons they can get through it from their own context (sober time, a past win, their plan), then one practical step. Speak it in a few sentences. Do not turn it into a written list.'
     : '';
   const quoteSpeech = base.includes('Pinned Stoic quote') || base.includes('Pinned Platonic quote')
     ? 'If a pinned Stoic quote or a pinned Platonic quote is in the context, you may say it once for motivation, in the words given. Do not invent a quotation. If the line is Platonic, do not call the author a Stoic.'
@@ -316,6 +316,7 @@ export function buildVoiceBriefing(input: {
     reasonsAlreadyUsed: cues.reasonsAlreadyUsed,
     healthAlreadySaid: history.some((row) => row.role === 'assistant' && mentionsCheckInOrHealth(row.content)),
     stage,
+    recentAssistant: history.filter((row) => row.role === 'assistant').map((row) => row.content),
   }));
   const crisisSafety: SafetyHit = {
     selfHarm: true,

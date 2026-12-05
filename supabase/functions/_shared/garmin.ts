@@ -1,10 +1,12 @@
 /**
  * Garmin Connect, push only. Tokens and health values are never written to logs.
- * A path or position is never copied onto a stored row or a coach line.
+ * A shortened activity track is stored for the route map. Do not log a position.
+ * A path is not copied onto a coach line.
  * The OAuth URLs match Garmin's OAuth 2.0 PKCE guide. Webhook field names follow
  * the Health API push shape; the portal still hides the full field list.
  */
 
+import { currentRestingHeartRate } from './currentResting.ts';
 import { exerciseReadingLines } from './exerciseAnalysis.ts';
 import {
   parseGarminExtras,
@@ -53,9 +55,43 @@ export const PKCE_TTL_MS = 10 * 60 * 1000;
 export const PKCE_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
 
 export const GARMIN_PRIVACY =
-  'Garmin readings stay on your account, the same way Apple Health readings do. They are not sold, not shared for ads, and not used to train AI. Thumos sees them only when health data and the coach are on, and personal data is allowed. A path is not stored.';
+  'Garmin readings stay on your account, the same way Apple Health readings do. They are not sold, not shared for ads, and not used to train AI. Thumos sees them only when health data and the coach are on, and personal data is allowed. A shortened Garmin route is saved for the map. It is not sent to Thumos.';
 
-/** Every stored Garmin summary. Disconnect, account deletion, and a lost export all use this list. */
+/** OFFICIAL. Garmin Developer API Brand Guidelines V 6.30.2025. */
+export const GARMIN_CHART_SENTENCE = 'This chart was created using data provided by Garmin devices.';
+
+/** OFFICIAL. Garmin Developer API Brand Guidelines V 6.30.2025. */
+export const GARMIN_INSIGHTS_SENTENCE = 'Insights derived in part from Garmin device-sourced data.';
+
+/** Shown beside a Thumos reply that was built with Garmin readings. */
+export const THUMOS_GARMIN_NOTE = GARMIN_INSIGHTS_SENTENCE;
+
+/**
+ * File-level attribution when a download contains Garmin sections.
+ * The model, when the Activity API sent one, is on each activity record.
+ * This line does not mention training.
+ */
+export const GARMIN_EXPORT_CREDIT = 'Garmin';
+
+/**
+ * "Garmin" or "Garmin [device model]".
+ * A model that already starts with Garmin is not written twice.
+ * A blank model is "Garmin".
+ */
+export function garminAttributionLabel(model: string | null | undefined): string {
+  const trimmed = (model ?? '').replace(/\s+/g, ' ').trim();
+  if (!trimmed) return 'Garmin';
+  const rest = trimmed.replace(/^garmin\b[:\s-]*/i, '').trim();
+  if (!rest) return 'Garmin';
+  return `Garmin ${rest}`;
+}
+
+/** Export data_source. Same words as the on-screen attribution. */
+export function garminDataSource(model: string | null | undefined): string {
+  return garminAttributionLabel(model);
+}
+
+/** Every stored Garmin summary. Account deletion removes these. Disconnect leaves them. */
 export const GARMIN_SUMMARY_TABLES = [
   'garmin_dailies',
   'garmin_activities',
@@ -73,12 +109,18 @@ export const GARMIN_SUMMARY_TABLES = [
   'garmin_move_iq',
   'garmin_activity_detail',
   'garmin_activity_file',
+  'garmin_activity_samples',
+] as const;
+
+/** Tokens, the sign-in state, and the Garmin user id. Disconnect removes only these. */
+export const GARMIN_CREDENTIAL_TABLES = [
+  'garmin_oauth_states',
+  'garmin_connections',
 ] as const;
 
 export const GARMIN_DATA_TABLES = [
   ...GARMIN_SUMMARY_TABLES,
-  'garmin_oauth_states',
-  'garmin_connections',
+  ...GARMIN_CREDENTIAL_TABLES,
 ] as const;
 
 /**
@@ -169,6 +211,11 @@ export type GarminActivity = {
   averageHeartRateBpm: number | null;
   trainingEffect: number | null;
   anaerobicEffect: number | null;
+  /**
+   * Activity API deviceName. Null when that activity omitted it.
+   * Dailies, sleep, HRV, stress, and user metrics do not carry a model.
+   */
+  deviceName?: string | null;
 };
 
 export type GarminSleep = {
@@ -211,7 +258,7 @@ export type GarminReadings = {
   moveIq?: GarminMoveIq[];
   activityDetails?: GarminActivityDetail[];
   activityFiles?: GarminActivityFile[];
-  /** True when this person is connected and Garmin is not sending the summaries Charioteer asked for. */
+  /** True when this person is connected and Garmin is not sending the summaries IronFire asked for. */
   needsPermissions: boolean;
   /** The export names that are missing. Never a token. */
   missingPermissions: GarminExportPermission[];
@@ -259,11 +306,33 @@ export type GarminPushPlan = {
   moveIq: GarminExtras['moveIq'];
   activityDetails: GarminExtras['activityDetails'];
   activityFiles: GarminExtras['activityFiles'];
+  activityTracks: GarminExtras['activityTracks'];
   /** Women's health and unrecognised push keys. Names only. */
   droppedTypes: string[];
   deregistered: string[];
   permissionChanges: { garminUserId: string; permissions: string }[];
 };
+
+function decodeBase64Url(value: string): string {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/');
+  const pad = padded.length % 4 === 0 ? '' : '='.repeat(4 - (padded.length % 4));
+  return atob(padded + pad);
+}
+
+/** True when Authorization carries a user access token, not the anon or publishable key. */
+export function hasUserJwt(authorization: string | null | undefined): boolean {
+  if (!authorization) return false;
+  const token = authorization.replace(/^Bearer\s+/i, '').trim();
+  if (!token || token.startsWith('sb_')) return false;
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts.some((part) => !part)) return false;
+  try {
+    const payload = JSON.parse(decodeBase64Url(parts[1])) as { role?: unknown };
+    return payload.role === 'authenticated';
+  } catch {
+    return false;
+  }
+}
 
 export function emptyGarminReadings(): GarminReadings {
   return {
@@ -532,6 +601,7 @@ export function mapGarminPush(body: unknown): GarminPushPlan {
     moveIq: extras.moveIq,
     activityDetails: extras.activityDetails,
     activityFiles: extras.activityFiles,
+    activityTracks: extras.activityTracks,
     droppedTypes: extras.droppedTypes,
     deregistered: unique(deregisteredIds(root)),
     permissionChanges: permissionChanges(root),
@@ -555,6 +625,41 @@ export function dedupeBy<T>(rows: readonly T[], keyFn: (row: T) => string, prefe
 /** The row that arrived later. */
 export function preferLast<T>(_current: T, incoming: T): T {
   return incoming;
+}
+
+function filledFields(row: Record<string, unknown>): number {
+  let count = 0;
+  for (const value of Object.values(row)) {
+    if (value == null || value === '') continue;
+    count += 1;
+  }
+  return count;
+}
+
+/**
+ * The row with more filled fields. A tie keeps the row that arrived later.
+ * Null and an empty string do not count. Zero does.
+ */
+export function preferLastComplete<T extends Record<string, unknown>>(current: T, incoming: T): T {
+  const left = filledFields(current);
+  const right = filledFields(incoming);
+  if (right > left) return incoming;
+  if (left > right) return current;
+  return incoming;
+}
+
+/**
+ * One row per conflict key inside a single upsert batch.
+ * Postgres 21000 rejects ON CONFLICT DO UPDATE when the same key appears twice.
+ * The kept row is the later one, unless an earlier row has more filled fields.
+ */
+export function dedupeUpsertRows<T extends Record<string, unknown>>(rows: readonly T[], onConflict: string): T[] {
+  const columns = onConflict.split(',').map((column) => column.trim()).filter(Boolean);
+  return dedupeBy(
+    rows,
+    (row) => columns.map((column) => String(row[column] ?? '')).join('\u0000'),
+    preferLastComplete,
+  );
 }
 
 /**
@@ -609,14 +714,41 @@ export type GarminStore = {
   states: { userId: string; state: string }[];
 };
 
-export function withoutGarminUser(store: GarminStore, userId: string): GarminStore {
+/** Drops tokens and the Garmin user id. Summaries keyed by the IronFire user stay. */
+export function releaseGarminConnection(store: GarminStore, userId: string): GarminStore {
   return {
+    ...store,
     connections: store.connections.filter((row) => row.userId !== userId),
+    states: store.states.filter((row) => row.userId !== userId),
+  };
+}
+
+/**
+ * Puts the connection back for the same IronFire user.
+ * A new Garmin user id replaces the old mapping and does not copy or drop summaries.
+ */
+export function reconnectGarminUser(
+  store: GarminStore,
+  connection: { userId: string; garminUserId: string; accessToken: string },
+): GarminStore {
+  return {
+    ...store,
+    connections: [
+      ...store.connections.filter((row) => row.userId !== connection.userId && row.garminUserId !== connection.garminUserId),
+      connection,
+    ],
+  };
+}
+
+/** Account deletion. Removes the connection and every summary for that IronFire user. */
+export function withoutGarminUser(store: GarminStore, userId: string): GarminStore {
+  const released = releaseGarminConnection(store, userId);
+  return {
+    ...released,
     dailies: store.dailies.filter((row) => row.userId !== userId),
     activities: store.activities.filter((row) => row.userId !== userId),
     sleep: store.sleep.filter((row) => row.userId !== userId),
     userMetrics: store.userMetrics.filter((row) => row.userId !== userId),
-    states: store.states.filter((row) => row.userId !== userId),
   };
 }
 
@@ -668,7 +800,7 @@ export function applyGarminPush(
   );
   for (const garminUserId of plan.deregistered) {
     const userId = owned(garminUserId);
-    if (userId) next = withoutGarminUser(next, userId);
+    if (userId) next = releaseGarminConnection(next, userId);
   }
   return next;
 }
@@ -706,11 +838,21 @@ export function dailyRowsFor(plan: GarminPushPlan, userIdByGarmin: ReadonlyMap<s
   });
 }
 
+/**
+ * Activity API deviceName only. Trimmed, cut to 80 characters, null when missing or blank.
+ * A number or any other field is not a device name.
+ */
+export function activityDeviceName(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 80);
+  return trimmed || null;
+}
+
 export function activityRowsFor(plan: GarminPushPlan, userIdByGarmin: ReadonlyMap<string, string>): Record<string, unknown>[] {
   return plan.activities.flatMap((row) => {
     const userId = userIdByGarmin.get(row.garminUserId);
     if (!userId) return [];
-    return [{
+    const stored: Record<string, unknown> = {
       user_id: userId,
       summary_id: row.summaryId,
       activity_type: row.activityType,
@@ -720,8 +862,46 @@ export function activityRowsFor(plan: GarminPushPlan, userIdByGarmin: ReadonlyMa
       average_heart_rate_bpm: row.averageHeartRateBpm,
       training_effect: row.trainingEffect,
       anaerobic_effect: row.anaerobicEffect,
-    }];
+    };
+    const deviceName = activityDeviceName(row.deviceName);
+    if (deviceName) stored.device_name = deviceName;
+    return [stored];
   });
+}
+
+/**
+ * Same activity (same conflict key) keeps a device name if either copy of that summary has one.
+ * A name is never taken from a different summary.
+ */
+export function preferActivityWrite(current: Record<string, unknown>, incoming: Record<string, unknown>): Record<string, unknown> {
+  const winner = preferLastComplete(current, incoming);
+  const name = activityDeviceName(winner.device_name)
+    ?? activityDeviceName(current.device_name)
+    ?? activityDeviceName(incoming.device_name);
+  const next = { ...winner };
+  if (name) next.device_name = name;
+  else delete next.device_name;
+  return next;
+}
+
+/**
+ * PostgREST treats a missing key in a mixed batch as null and would clear device_name.
+ * Rows with a name are one upsert. Rows without a name omit the column, so a conflict leaves the stored name.
+ */
+export function activityUpsertBatches(rows: readonly Record<string, unknown>[]): Record<string, unknown>[][] {
+  const named: Record<string, unknown>[] = [];
+  const unnamed: Record<string, unknown>[] = [];
+  for (const row of rows) {
+    const name = activityDeviceName(row.device_name);
+    if (name) {
+      named.push({ ...row, device_name: name });
+      continue;
+    }
+    const next = { ...row };
+    delete next.device_name;
+    unnamed.push(next);
+  }
+  return [named, unnamed].filter((batch) => batch.length > 0);
 }
 
 export function sleepRowsFor(plan: GarminPushPlan, userIdByGarmin: ReadonlyMap<string, string>): Record<string, unknown>[] {
@@ -956,9 +1136,17 @@ export function garminHistoryCooling(refusedAt: string | null, nowMs: number): b
   return nowMs - at < GARMIN_HISTORY_WINDOW_MS;
 }
 
-/** Every requested summary came back 412. An empty list is not a refusal. */
-export function garminAllHistoricalRefusal(statuses: readonly number[]): boolean {
-  return statuses.length > 0 && statuses.every((status) => status === 412);
+/**
+ * Garmin refused past data with 412. True when every summary came back 412, or when
+ * activities or activity details came back 412 and nothing was accepted (other types
+ * may be 404 or 429). An empty list is not a refusal. Live refresh v18 runs the same rule.
+ */
+export function garminAllHistoricalRefusal(statuses: readonly number[], types?: readonly string[] | null): boolean {
+  if (statuses.length === 0) return false;
+  if (statuses.some((status) => status === 202 || status === 204 || status === 409)) return false;
+  if (statuses.every((status) => status === 412)) return true;
+  if (!types) return false;
+  return statuses.some((status, index) => status === 412 && (types[index] === 'activities' || types[index] === 'activityDetails'));
 }
 
 /**
@@ -998,14 +1186,12 @@ export function garminFigures(readings: GarminReadings): {
   const dailies = [...readings.dailies].sort((left, right) => left.calendarDate.localeCompare(right.calendarDate));
   const sleepNights = sleepByNight(readings.sleep);
   const activities = [...readings.activities].sort((left, right) => left.startedAt.localeCompare(right.startedAt));
-  const latestDay = dailies.length ? dailies[dailies.length - 1] : null;
-  const heartRate = latestDay
-    ? figure(
-      latestDay.restingHeartRateBpm != null ? 'Resting heart rate' : 'Average heart rate',
-      latestDay.restingHeartRateBpm ?? latestDay.averageHeartRateBpm,
-      'bpm',
-      `on ${ukDay(latestDay.calendarDate)}`,
-    )
+  const restingReading = currentRestingHeartRate({
+    today: dailies.length ? dailies[dailies.length - 1].calendarDate : '1970-01-01',
+    garmin: dailies.map((day) => ({ day: day.calendarDate, value: day.restingHeartRateBpm })),
+  });
+  const heartRate = restingReading
+    ? figure('Resting heart rate', restingReading.value, 'bpm', `latest on ${ukDay(restingReading.day)}`)
     : null;
   const latestNight = sleepNights.length ? sleepNights[sleepNights.length - 1] : null;
   const sleep = latestNight
@@ -1040,12 +1226,105 @@ export function garminFigures(readings: GarminReadings): {
     anaerobic,
     workouts,
     heartChart: dailies
-      .map((day) => day.restingHeartRateBpm ?? day.averageHeartRateBpm)
+      .map((day) => day.restingHeartRateBpm)
       .filter((value): value is number => value != null)
       .slice(-14),
     sleepChart: sleepNights.map((night) => Math.round((night.seconds / 3600) * 10) / 10).slice(-14),
     effortChart: effortSeries(dailies, activities).slice(-14),
   };
+}
+
+/** True when a stored Garmin summary has a figure the coach or a chart can show. */
+export function garminContextHasReadings(readings: GarminReadings): boolean {
+  const shown = garminFigures(readings);
+  if (shown.heartRate || shown.sleep || shown.sleepStages.length || shown.effort || shown.anaerobic || shown.workouts.length) return true;
+  const lists = [
+    readings.dailies,
+    readings.activities,
+    readings.sleep,
+    readings.userMetrics,
+    readings.respiration,
+    readings.pulseOx,
+    readings.hrv,
+    readings.bloodPressure,
+    readings.bodyComp,
+    readings.skinTemp,
+    readings.stress,
+    readings.epochs,
+    readings.healthSnapshot,
+    readings.moveIq,
+    readings.activityDetails,
+  ];
+  return lists.some((rows) => (rows?.length ?? 0) > 0);
+}
+
+function garminExportKey(key: string): boolean {
+  return key.startsWith('garmin_') && key !== 'garmin_credit';
+}
+
+function garminSectionHasRows(value: unknown): boolean {
+  if (value == null) return false;
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === 'object') {
+    const row = value as Record<string, unknown>;
+    if (Array.isArray(row.records)) return row.records.length > 0;
+    return Object.keys(row).length > 0;
+  }
+  return true;
+}
+
+function recordModel(row: Record<string, unknown>): string | null {
+  const name = row.device_name ?? row.deviceName;
+  return typeof name === 'string' && name.trim() ? name : null;
+}
+
+function tagGarminRecord(key: string, row: unknown): unknown {
+  if (!row || typeof row !== 'object' || Array.isArray(row)) {
+    return { data_source: 'Garmin', value: row };
+  }
+  const record = row as Record<string, unknown>;
+  if (typeof record.data_source === 'string' && !('device_name' in record) && !('deviceName' in record)) {
+    return record;
+  }
+  const model = key === 'garmin_activities' ? recordModel(record) : null;
+  return { ...record, data_source: garminDataSource(model) };
+}
+
+function tagGarminExportValue(key: string, value: unknown): unknown {
+  if (Array.isArray(value)) {
+    const records = value.map((row) => tagGarminRecord(key, row));
+    const labels = new Set(records.map((row) => (
+      row && typeof row === 'object' && !Array.isArray(row) && typeof (row as Record<string, unknown>).data_source === 'string'
+        ? String((row as Record<string, unknown>).data_source)
+        : 'Garmin'
+    )));
+    const dataSource = labels.size === 1 ? [...labels][0] : 'Garmin';
+    return { data_source: dataSource, records };
+  }
+  if (value && typeof value === 'object') {
+    const row = value as Record<string, unknown>;
+    if (typeof row.data_source === 'string' && Array.isArray(row.records)) return value;
+    return tagGarminRecord(key, value);
+  }
+  return { data_source: 'Garmin', value };
+}
+
+/**
+ * Puts the Garmin credit first when any garmin_* section has rows.
+ * Each of those sections, and each record inside it, carries data_source.
+ * An empty list stays out. The credit line does not mention training.
+ */
+export function withGarminExportCredit<T extends Record<string, unknown>>(record: T): T & { garmin_credit?: string } {
+  const keys = Object.keys(record).filter(garminExportKey);
+  if (!keys.some((key) => garminSectionHasRows(record[key]))) return record as T & { garmin_credit?: string };
+  const next: Record<string, unknown> = { ...record };
+  for (const key of keys) {
+    const value = record[key];
+    if (value == null) continue;
+    if (!Array.isArray(value) && typeof value !== 'object') continue;
+    next[key] = tagGarminExportValue(key, value);
+  }
+  return { garmin_credit: GARMIN_EXPORT_CREDIT, ...next } as T & { garmin_credit: string };
 }
 
 export function garminCoachLines(input: {
@@ -1159,6 +1438,7 @@ export function readingsFromRows(input: {
         averageHeartRateBpm: bounded(row.average_heart_rate_bpm, 20, 250),
         trainingEffect: bounded(row.training_effect, 0, 5),
         anaerobicEffect: bounded(row.anaerobic_effect, 0, 5),
+        deviceName: text(row.device_name, 80) || null,
       }];
     }),
     sleep: asList(input.sleep).flatMap((row) => {
@@ -1450,14 +1730,24 @@ async function storedAccessToken(db: GarminDb, userId: string, tokenKey: string,
   }, tokenKey, garminTokenAad(userId, 'access', version));
 }
 
-/** Removes one person's summary rows. The connection row stays. */
+/** Removes one person's summary rows. The connection row stays. Account deletion uses this. */
 export async function deleteGarminSummaries(db: GarminDb, userId: string): Promise<void> {
-  await deleteGarminTables(db, userId, GARMIN_SUMMARY_TABLES, 'garmin-webhook: delete');
+  await deleteGarminTables(db, userId, GARMIN_SUMMARY_TABLES, 'garmin-disconnect: delete');
 }
 
-/** Removes tokens and summaries for one account. Does not call Garmin. */
+/** Removes tokens, the Garmin user id, and every summary. Does not call Garmin. */
 export async function deleteGarminRows(db: GarminDb, userId: string): Promise<void> {
-  await deleteGarminTables(db, userId, GARMIN_DATA_TABLES, 'garmin-webhook: delete');
+  await deleteGarminSummaries(db, userId);
+  await clearGarminCredentials(db, userId);
+}
+
+/** Removes tokens and the connection. Stored summaries stay, still keyed by the IronFire user. */
+export async function clearGarminCredentials(
+  db: GarminDb,
+  userId: string,
+  errorCode = 'garmin-disconnect: delete',
+): Promise<void> {
+  await deleteGarminTables(db, userId, GARMIN_CREDENTIAL_TABLES, errorCode);
 }
 
 async function deleteGarminTables(
@@ -1472,12 +1762,36 @@ async function deleteGarminTables(
   }
 }
 
+/**
+ * Asks Garmin to drop the registration, then removes tokens and the connection.
+ * Daily summaries, sleep, activities, and the other stored readings stay.
+ */
+export async function disconnectGarminAccount(
+  db: GarminDb,
+  userId: string,
+  credentials: { clientId: string; clientSecret: string; tokenKey: string; now: number },
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  await revokeStoredGarminRegistration(db, userId, credentials, fetchImpl);
+  await clearGarminCredentials(db, userId);
+}
+
 /** Calls Garmin, then removes this person's tokens and summaries. A missing table is ignored. */
 export async function forgetGarminAccount(
   db: GarminDb,
   userId: string,
   credentials: { clientId: string; clientSecret: string; tokenKey: string; now: number },
   fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  await revokeStoredGarminRegistration(db, userId, credentials, fetchImpl);
+  await deleteGarminRows(db, userId);
+}
+
+async function revokeStoredGarminRegistration(
+  db: GarminDb,
+  userId: string,
+  credentials: { clientId: string; clientSecret: string; tokenKey: string; now: number },
+  fetchImpl: typeof fetch,
 ): Promise<void> {
   const selected = await db
     .from('garmin_connections')
@@ -1533,7 +1847,6 @@ export async function forgetGarminAccount(
     const remote = await deregisterRemote(bearer, fetchImpl);
     if (remote === 'failed') console.error('garmin-disconnect: remote');
   }
-  await deleteGarminTables(db, userId, GARMIN_DATA_TABLES, 'garmin-disconnect: delete');
 }
 
 function sealedText(value: unknown): string {
@@ -1653,6 +1966,10 @@ function ukDay(iso: string): string {
   return `${weekday} ${dayPart} ${month} ${year}`.replace(/,/g, '');
 }
 
+/**
+ * Health API daily, sleep, HRV, stress, and user-metric summaries do not include deviceName.
+ * Only activity summaries do (Activity API). A model is never copied from another record.
+ */
 function mapDaily(row: Record<string, unknown>): GarminPushPlan['dailies'][number] | null {
   const garminUserId = ident(row.userId);
   const calendarDate = day(row.calendarDate);
@@ -1819,6 +2136,7 @@ function mapActivity(row: Record<string, unknown>): GarminPushPlan['activities']
     averageHeartRateBpm: bounded(row.averageHeartRateInBeatsPerMinute, 20, 250),
     trainingEffect: bounded(row.aerobicTrainingEffect ?? row.trainingEffect, 0, 5),
     anaerobicEffect: bounded(row.anaerobicTrainingEffect, 0, 5),
+    deviceName: activityDeviceName(row.deviceName),
   };
 }
 

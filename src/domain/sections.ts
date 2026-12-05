@@ -26,6 +26,7 @@ export type MenuIcon =
   | 'person'
   | 'bell'
   | 'lock'
+  | 'card'
   | 'help'
   | 'leave';
 
@@ -40,11 +41,16 @@ export type AppSection = {
   tab?: boolean;
   sos?: boolean;
   signOut?: boolean;
+  /** Only listed when the App Store paywall is switched on in this build. */
+  paywall?: boolean;
   /** Drawn beside the label in the menu. The row label is the accessible name. */
   icon: MenuIcon;
   /** Menu cluster. Help and Sign out sit after the named groups. */
   group?: MenuGroup;
 };
+
+/** The Breathe screen's full name. The bottom tab keeps the short 'Breathe' so all six tabs stay one size. */
+export const BREATHE_SECTION_TITLE = 'Breath Work and Meditation';
 
 export const MENU_GROUPS: readonly { id: MenuGroup; label: string }[] = [
   { id: 'main', label: 'Main' },
@@ -55,7 +61,7 @@ export const MENU_GROUPS: readonly { id: MenuGroup; label: string }[] = [
 export const APP_SECTIONS: readonly AppSection[] = [
   { id: 'today', label: 'Today', href: '/home', tab: true, icon: 'sun', group: 'main' },
   { id: 'check-in', label: 'Check-in', href: '/check-in', tab: true, icon: 'check', group: 'main' },
-  { id: 'breathe', label: 'Breathe', href: '/breathe', tab: true, icon: 'breath', group: 'main' },
+  { id: 'breathe', label: BREATHE_SECTION_TITLE, href: '/breathe', tab: true, tabLabel: 'Breathe', icon: 'breath', group: 'main' },
   { id: 'thumos', label: 'Thumos', href: '/thumos', tab: true, icon: 'chat', group: 'main' },
   { id: 'people', label: 'People', href: '/people', tab: true, icon: 'people', group: 'main' },
   { id: 'gratitude', label: 'Gratitude Diary', href: '/gratitude', tab: true, tabLabel: 'Gratitude', icon: 'star', group: 'main' },
@@ -72,11 +78,17 @@ export const APP_SECTIONS: readonly AppSection[] = [
   { id: 'quotes', label: 'Stoic & Classical Wisdom', href: '/quotes', icon: 'quote', group: 'tools' },
   { id: 'library', label: 'Library', href: '/library', icon: 'book', group: 'tools' },
   { id: 'you', label: 'You', href: '/profile', icon: 'person', group: 'account' },
+  { id: 'subscription', label: 'Subscription', href: '/subscription', icon: 'card', group: 'account', paywall: true },
   { id: 'notifications', label: 'Notifications', href: '/notifications', icon: 'bell', group: 'account' },
   { id: 'privacy', label: 'Privacy & consent', href: '/privacy', icon: 'lock', group: 'account' },
   { id: 'help', label: 'Help & crisis lines', href: '/help', sos: true, icon: 'help' },
   { id: 'sign-out', label: 'Sign out', href: '', signOut: true, icon: 'leave' },
 ];
+
+/** The menu rows for this build. Subscription hides while the paywall flag is off. */
+export function menuSections(paywallOn: boolean, sections: readonly AppSection[] = APP_SECTIONS): AppSection[] {
+  return sections.filter((section) => paywallOn || !section.paywall);
+}
 
 export const TAB_SECTIONS = APP_SECTIONS.filter((section) => section.tab);
 

@@ -4,7 +4,8 @@ import { Animated, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useRepository } from '@/data';
-import { APP_SECTIONS, MENU_GROUPS, menuSectionActive, type AppSection } from '@/domain/sections';
+import { MENU_GROUPS, menuSectionActive, menuSections, type AppSection } from '@/domain/sections';
+import { paywallEnabled } from '@/domain/subscription';
 import { CloseMark, MenuGlyph } from '@/ui/menuIcons';
 import { useAppTheme } from '@/ui/theme';
 import { T } from '@/ui/ui';
@@ -81,7 +82,8 @@ export function SectionDrawer({ open, onClose }: { open: boolean; onClose: () =>
     );
   }
 
-  const tail = APP_SECTIONS.filter((section) => !section.group);
+  const sections = menuSections(paywallEnabled());
+  const tail = sections.filter((section) => !section.group);
 
   return (
     <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
@@ -115,7 +117,7 @@ export function SectionDrawer({ open, onClose }: { open: boolean; onClose: () =>
                   <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.line, marginHorizontal: 12, marginTop: 10, marginBottom: 8 }} />
                 )}
                 <T variant="label" style={{ paddingHorizontal: 12, marginBottom: 4 }}>{group.label}</T>
-                {APP_SECTIONS.filter((section) => section.group === group.id).map(row)}
+                {sections.filter((section) => section.group === group.id).map(row)}
               </View>
             ))}
             <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.line, marginHorizontal: 12, marginTop: 10, marginBottom: 8 }} />

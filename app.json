@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Charioteer",
+    "name": "IronFire",
     "slug": "charioteer",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -18,15 +18,16 @@
       },
       "entitlements": {
         "com.apple.developer.healthkit": true,
+        "com.apple.developer.healthkit.background-delivery": true,
         "aps-environment": "production"
       },
       "infoPlist": {
-        "CFBundleDisplayName": "Charioteer",
-        "NSCameraUsageDescription": "Charioteer uses the camera for a progress photo, a gratitude photo, a vision board photo, a profile or gallery photo, a photo you send to buddies, or a meal photo. A meal photo may be analysed by the AI coach when you ask for a photo estimate.",
-        "NSPhotoLibraryUsageDescription": "Charioteer uses your photo library so you can choose a progress photo, a gratitude photo, a vision board photo, a profile or gallery photo, a photo to send to buddies, or a meal photo. A meal photo may be analysed by the AI coach when you ask for a photo estimate.",
-        "NSPhotoLibraryAddUsageDescription": "Charioteer adds a photo to your photo library when you tap Save. It cannot create a separate Charioteer album without reading your other photos, so it does not. It never reads your other photos.",
-        "NSHealthShareUsageDescription": "Charioteer reads steps, sleep, heart rate, resting heart rate, heart rate variability, cardio fitness, walking heart rate, heart rate recovery, workouts, walking, cycling and swimming distance, plus weight, height, body fat, lean body mass, active energy, and exercise minutes. Daily totals are saved to your Charioteer account. During a walk, run, or cycle you start, the latest heart rate from Apple Health can be shown on that screen. A workout route is read only when you open it, and that path is not saved to your account. Summaries are used by the AI coach only if you turn on health data for Thumos. It is not used for ads.",
-        "NSHealthUpdateUsageDescription": "Charioteer writes the food and water you log to Apple Health: dietary energy, protein, carbohydrate, sugar, fibre, fat, sodium and water. It does not write steps, sleep, heart rate, workouts, or weight.",
+        "CFBundleDisplayName": "IronFire",
+        "NSCameraUsageDescription": "IronFire uses the camera for a progress photo, a gratitude photo, a vision board photo, a profile or gallery photo, a photo you send to buddies, or a meal photo. A meal photo may be analysed by the AI coach when you ask for a photo estimate.",
+        "NSPhotoLibraryUsageDescription": "IronFire uses your photo library so you can choose a progress photo, a gratitude photo, a vision board photo, a profile or gallery photo, a photo to send to buddies, or a meal photo. A meal photo may be analysed by the AI coach when you ask for a photo estimate.",
+        "NSPhotoLibraryAddUsageDescription": "IronFire adds a photo to your photo library when you tap Save. It cannot create a separate IronFire album without reading your other photos, so it does not. It never reads your other photos.",
+        "NSHealthShareUsageDescription": "IronFire reads steps, sleep, heart rate, resting heart rate, heart rate variability, cardio fitness, walking heart rate, heart rate recovery, workouts, walking, cycling and swimming distance, plus weight, height, body fat, lean body mass, active energy, and exercise minutes. Daily totals are saved to your IronFire account. During a walk, run, or cycle you start, the latest heart rate from Apple Health can be shown on that screen. A workout route is read only when you open it, and that path is not saved to your account. Summaries are used by the AI coach only if you turn on health data for Thumos. It is not used for ads.",
+        "NSHealthUpdateUsageDescription": "IronFire writes the food and water you log to Apple Health: dietary energy, protein, carbohydrate, sugar, fibre, fat, sodium and water. It does not write steps, sleep, heart rate, workouts, or weight.",
         "UIBackgroundModes": ["location", "audio"],
         "LSApplicationQueriesSchemes": [
           "x-apple-health",
@@ -64,16 +65,16 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Charioteer uses your photo library so you can choose a progress photo, a gratitude photo, a vision board photo, a profile or gallery photo, a photo to send to buddies, or a meal photo. A meal photo may be analysed by the AI coach when you ask for a photo estimate.",
-          "cameraPermission": "Charioteer uses the camera for a progress photo, a gratitude photo, a vision board photo, a profile or gallery photo, a photo you send to buddies, or a meal photo. A meal photo may be analysed by the AI coach when you ask for a photo estimate."
+          "photosPermission": "IronFire uses your photo library so you can choose a progress photo, a gratitude photo, a vision board photo, a profile or gallery photo, a photo to send to buddies, or a meal photo. A meal photo may be analysed by the AI coach when you ask for a photo estimate.",
+          "cameraPermission": "IronFire uses the camera for a progress photo, a gratitude photo, a vision board photo, a profile or gallery photo, a photo you send to buddies, or a meal photo. A meal photo may be analysed by the AI coach when you ask for a photo estimate."
         }
       ],
       "./plugins/withAddOnlyPhotoSave.js",
       [
         "expo-media-library",
         {
-          "photosPermission": "Charioteer uses your photo library so you can choose a progress photo, a gratitude photo, a vision board photo, a profile or gallery photo, a photo to send to buddies, or a meal photo. A meal photo may be analysed by the AI coach when you ask for a photo estimate.",
-          "savePhotosPermission": "Charioteer adds a photo to your photo library when you tap Save. It cannot create a separate Charioteer album without reading your other photos, so it does not. It never reads your other photos.",
+          "photosPermission": "IronFire uses your photo library so you can choose a progress photo, a gratitude photo, a vision board photo, a profile or gallery photo, a photo to send to buddies, or a meal photo. A meal photo may be analysed by the AI coach when you ask for a photo estimate.",
+          "savePhotosPermission": "IronFire adds a photo to your photo library when you tap Save. It cannot create a separate IronFire album without reading your other photos, so it does not. It never reads your other photos.",
           "isAccessMediaLocationEnabled": false,
           "granularPermissions": []
         }
@@ -81,23 +82,23 @@
       [
         "expo-secure-store",
         {
-          "faceIDPermission": "Charioteer does not use Face ID. Apple requires this note because a component in the app can reference it."
+          "faceIDPermission": "IronFire does not use Face ID. Apple requires this note because a component in the app can reference it."
         }
       ],
       "expo-notifications",
       [
         "expo-calendar",
         {
-          "calendarPermission": "Charioteer only opens Apple's add-event sheet when you tap Add to Calendar. It never reads your calendar.",
+          "calendarPermission": "IronFire only opens Apple's add-event sheet when you tap Add to Calendar. It never reads your calendar.",
           "remindersPermission": false
         }
       ],
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0C0C0C",
+          "backgroundColor": "#0E0E10",
           "image": "./assets/brand/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 200
         }
       ],
       [
@@ -106,15 +107,15 @@
           "iosBackgroundMode": false,
           "androidForegroundService": false,
           "androidPermissions": [],
-          "iosMicrophonePermission": "Charioteer does not record audio. Voice is switched off in this version. Apple requires this note because an audio component is included in the app."
+          "iosMicrophonePermission": "IronFire does not record audio. Voice is switched off in this version. Apple requires this note because an audio component is included in the app."
         }
       ],
       [
         "@kingstinct/react-native-healthkit",
         {
-          "NSHealthShareUsageDescription": "Charioteer reads steps, sleep, heart rate, resting heart rate, heart rate variability, cardio fitness, walking heart rate, heart rate recovery, workouts, walking, cycling and swimming distance, plus weight, height, body fat, lean body mass, active energy, and exercise minutes. Daily totals are saved to your Charioteer account. During a walk, run, or cycle you start, the latest heart rate from Apple Health can be shown on that screen. A workout route is read only when you open it, and that path is not saved to your account. Summaries are used by the AI coach only if you turn on health data for Thumos. It is not used for ads.",
-          "NSHealthUpdateUsageDescription": "Charioteer writes the food and water you log to Apple Health: dietary energy, protein, carbohydrate, sugar, fibre, fat, sodium and water. It does not write steps, sleep, heart rate, workouts, or weight.",
-          "background": false
+          "NSHealthShareUsageDescription": "IronFire reads steps, sleep, heart rate, resting heart rate, heart rate variability, cardio fitness, walking heart rate, heart rate recovery, workouts, walking, cycling and swimming distance, plus weight, height, body fat, lean body mass, active energy, and exercise minutes. Daily totals are saved to your IronFire account. During a walk, run, or cycle you start, the latest heart rate from Apple Health can be shown on that screen. A workout route is read only when you open it, and that path is not saved to your account. Summaries are used by the AI coach only if you turn on health data for Thumos. It is not used for ads.",
+          "NSHealthUpdateUsageDescription": "IronFire writes the food and water you log to Apple Health: dietary energy, protein, carbohydrate, sugar, fibre, fat, sodium and water. It does not write steps, sleep, heart rate, workouts, or weight.",
+          "background": true
         }
       ],
       "react-native-maps",
@@ -122,10 +123,10 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Charioteer uses your location while you are on a walk, run or cycle to track distance and give you spoken updates, including when the screen is locked or you are using other apps. Your route stays on your phone and is not sent anywhere. The same permission shows where you are while the map is open. A route is sent to the route service only if you turn route finding on. That request is the start, the destination, and any points you add on the map. It is not the outing path.",
+          "locationWhenInUsePermission": "IronFire uses your location while you are on a walk, run or cycle to track distance and give you spoken updates, including when the screen is locked or you are using other apps. Your route stays on your phone and is not sent anywhere. The same permission shows where you are while the map is open. A route is sent to the route service only if you turn route finding on. That request is the start, the destination, and any points you add on the map. It is not the outing path.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
-          "motionUsagePermission": "Charioteer does not use your motion or fitness data. The map component in the app can reference motion sensors, so Apple requires this note.",
+          "motionUsagePermission": "IronFire does not use your motion or fitness data. The map component in the app can reference motion sensors, so Apple requires this note.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": false,

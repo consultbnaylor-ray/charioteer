@@ -1,6 +1,6 @@
 import { pushSenderName } from './messagePush.ts';
 
-export const GENERIC_BUDDY_ALERT = 'New buddy request on Charioteer';
+export const GENERIC_BUDDY_ALERT = 'New buddy request on IronFire';
 
 export type BuddyPushSkip = 'self' | 'closed' | 'blocked' | 'age' | 'notifications';
 
@@ -35,7 +35,7 @@ export function buddyInviteAlert(input: BuddyPushInput): BuddyPush {
   const body = input.showSenderName && name ? `Buddy request from ${name}` : GENERIC_BUDDY_ALERT;
   return {
     ok: true,
-    title: 'Charioteer',
+    title: 'IronFire',
     body,
     data: { buddyInviteId: input.inviteId },
   };
@@ -47,4 +47,42 @@ export function buddyInviteIdFrom(data: unknown): string | null {
   if (!data || typeof data !== 'object') return null;
   const value = (data as { buddyInviteId?: unknown }).buddyInviteId;
   return typeof value === 'string' && INVITE_ID.test(value) ? value : null;
+}
+
+export type ConnectionRequestPushInput = {
+  requesterId: string;
+  addresseeId: string;
+  /** Kept on the input so a test can prove the alert never opens the chat. */
+  connectionId: string;
+  pending: boolean;
+  blocked: boolean;
+  requesterAdult: boolean;
+  addresseeAdult: boolean;
+  notificationsOn: boolean;
+  showSenderName: boolean;
+  senderName: string;
+};
+
+export type ConnectionRequestPush =
+  | { ok: false; reason: BuddyPushSkip }
+  | { ok: true; title: string; body: string; data: { kind: 'connectionRequest' } };
+
+/**
+ * The alert for one new community connection request.
+ * The request id is never copied into the data, so a tap does not open a chat.
+ */
+export function connectionRequestAlert(input: ConnectionRequestPushInput): ConnectionRequestPush {
+  if (input.requesterId === input.addresseeId) return { ok: false, reason: 'self' };
+  if (!input.pending) return { ok: false, reason: 'closed' };
+  if (input.blocked) return { ok: false, reason: 'blocked' };
+  if (!input.requesterAdult || !input.addresseeAdult) return { ok: false, reason: 'age' };
+  if (!input.notificationsOn) return { ok: false, reason: 'notifications' };
+  const name = pushSenderName(input.senderName);
+  const body = input.showSenderName && name ? `Buddy request from ${name}` : GENERIC_BUDDY_ALERT;
+  return {
+    ok: true,
+    title: 'IronFire',
+    body,
+    data: { kind: 'connectionRequest' },
+  };
 }

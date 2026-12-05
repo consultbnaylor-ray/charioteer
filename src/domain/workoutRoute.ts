@@ -5,9 +5,12 @@ import { workoutTypeLabel } from '@/domain/fitnessSnapshot';
 export const OUTDOOR_ACTIVITY_TYPES = [13, 24, 37, 52] as const;
 
 export const ROUTE_PURPOSE =
-  'Charioteer reads this workout route from Apple Health so you can see the path and the splits. The path stays on this iPhone. It is not uploaded, shared, or sent to Thumos.';
+  'IronFire reads this workout route from Apple Health so you can see the path and the splits. The path stays on this iPhone. It is not uploaded, shared, or sent to Thumos.';
 
 export const ROUTE_READ_TYPE = 'HKWorkoutRouteTypeIdentifier';
+
+/** The link on every outdoor walk, run, hike, or cycle in Workouts, from Apple Health or Garmin. */
+export const VIEW_ROUTE_MAP = 'View route map';
 
 /**
  * Shown when the path cannot be drawn. The workout summary above it stays.
@@ -95,6 +98,14 @@ export type DeviceWorkout = {
   trainingEffect?: number | null;
   /** Garmin anaerobic training effect, 0 to 5. */
   anaerobicEffect?: number | null;
+  /**
+   * The Garmin activity summary id when Garmin recorded this session, including
+   * when it was merged with an Apple Health copy. The route screen reads the
+   * Garmin track with it when Apple Health has no path.
+   */
+  garminSummaryId?: string | null;
+  /** Activity API device name. Missing means the attribution is Garmin. */
+  deviceName?: string | null;
 };
 
 export type RoutePoint = {

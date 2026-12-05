@@ -5,6 +5,7 @@ import {
   MODERATE_EMPTY,
   VIGOROUS_EMPTY,
 } from '@/domain/activityMinutes';
+import { GARMIN_CHART_SENTENCE, GARMIN_MIXED_CHART_SENTENCE, garminAttributionLabel } from '@/domain/garminBrand';
 import type { GarminDaily } from '@/domain/garminConnect';
 import { weekdayShort } from '@/domain/healthInsights';
 import { EARLY_DAY_HOUR, londonHour } from '@/domain/statWindow';
@@ -23,18 +24,18 @@ export const DAILY_ACTIVITY_TAP_HINT = "Tap a bar to see that day's activity.";
 export const DAILY_ACTIVITY_CONSENT =
   'Health data is off. Turn it on in Privacy & consent to see this.';
 
-/** Appended when that day's exercise minutes came from Garmin. */
-export const GARMIN_EXERCISE_SOURCE = '(Garmin, vigorous counted twice)';
+/** Text attribution on a single Garmin day. The tag is the visible credit. */
+export const GARMIN_EXERCISE_SOURCE = 'Garmin';
 
-/** Appended when that day's active calories came from Garmin. */
-export const GARMIN_CALORIE_SOURCE = '(Garmin)';
+/** Text attribution on a single Garmin day. The tag is the visible credit. */
+export const GARMIN_CALORIE_SOURCE = 'Garmin';
 
 export const APPLE_SOURCE = '(Apple Health)';
 
-export const GARMIN_SOURCE = '(Garmin)';
+export const GARMIN_SOURCE = 'Garmin';
 
-/** Whole-chart caption when the days on screen use both sources. */
-export const APPLE_AND_GARMIN_SOURCE = '(Apple Health and Garmin)';
+/** Whole-chart sentence when the days on screen use both sources. PENDING BEN APPROVAL. */
+export const APPLE_AND_GARMIN_SOURCE = GARMIN_MIXED_CHART_SENTENCE;
 
 export const EXERCISE_PERMISSION_HINT = 'Exercise minutes need permission in Apple Health.';
 
@@ -92,6 +93,7 @@ export function garminActiveKcal(value: number | null | undefined): number | nul
 /**
  * One value per day, oldest first.
  * `apple` uses Apple Health when that day is above zero, and Garmin only when Apple is missing.
+ * `garmin` uses Garmin when that day has a reading, and Apple Health only when Garmin is missing.
  * `higher` uses the larger daily total. The two sources are never added.
  */
 export function dailyActivitySeries(
@@ -100,7 +102,7 @@ export function dailyActivitySeries(
   apple: readonly AppleDayValue[],
   garmin: ReadonlyMap<string, number>,
   labelFor: (day: string, value: number, source: ActivitySource | null) => string,
-  pick: 'apple' | 'higher' = 'apple',
+  pick: 'apple' | 'higher' | 'garmin' = 'apple',
 ): DailyActivityPoint[] {
   const appleByDay = new Map<string, number>();
   for (const row of apple) {
@@ -112,7 +114,7 @@ export function dailyActivitySeries(
     const garminRaw = garmin.get(day);
     const appleValue = appleRaw != null && appleRaw > 0 ? Math.round(appleRaw) : null;
     const garminValue = garminRaw != null && garminRaw > 0 ? Math.round(garminRaw) : null;
-    const useGarmin = garminValue != null && (appleValue == null || (pick === 'higher' && garminValue > appleValue));
+    const useGarmin = garminValue != null && (appleValue == null || pick === 'garmin' || (pick === 'higher' && garminValue > appleValue));
     if (useGarmin && garminValue != null) {
       return { day, value: garminValue, source: 'garmin' as const, label: labelFor(day, garminValue, 'garmin') };
     }
@@ -134,7 +136,7 @@ export function exerciseMinutesLabel(
   if (source === 'apple') return `Exercise minutes, ${name}: ${minutes} min. Apple Health. Not doubled.`;
   const moderate = parts?.moderate ?? 0;
   const vigorous = parts?.vigorous ?? 0;
-  return `Exercise minutes, ${name}: ${minutes} min. Garmin. ${moderate} moderate and ${vigorous} vigorous, vigorous counted twice.`;
+  return `Exercise minutes, ${name}: ${minutes} min. ${moderate} moderate and ${vigorous} vigorous, vigorous counted twice. ${garminAttributionLabel(null)}.`;
 }
 
 /** The line under Exercise minutes. It names only the sources that have a bar. */
@@ -156,9 +158,30 @@ export function exerciseChartCaption(
 
 export function activeCaloriesLabel(day: string, kcal: number, source: ActivitySource | null): string {
   const line = `Active calories, ${activityDayName(day)}: ${kcal} kcal`;
-  if (source === 'garmin') return `${line} ${GARMIN_CALORIE_SOURCE}`;
+  if (source === 'garmin') return `${line}. ${garminAttributionLabel(null)}`;
   if (source === 'apple') return `${line} ${APPLE_SOURCE}`;
   return line;
+}
+
+const ATTRIBUTION_NOTES = new Set<string>([
+  GARMIN_CHART_SENTENCE,
+  GARMIN_MIXED_CHART_SENTENCE,
+  GARMIN_SOURCE,
+  GARMIN_CALORIE_SOURCE,
+  GARMIN_EXERCISE_SOURCE,
+  '(Garmin)',
+  '(Garmin, vigorous counted twice)',
+  '(Apple Health and Garmin)',
+  '(Apple Health and Garmin, vigorous counted twice)',
+  'Garmin overnight HRV',
+  'Overnight HRV',
+]);
+
+/** Drops a source caption so it is not repeated in a collapsed footnote. */
+export function footnoteWithoutAttribution(note: string | null): string | null {
+  if (!note) return null;
+  const lines = note.split('\n').map((line) => line.trim()).filter((line) => line.length > 0 && !ATTRIBUTION_NOTES.has(line));
+  return lines.length ? lines.join('\n') : null;
 }
 
 /**
@@ -177,10 +200,8 @@ export function chartSourceCaption(
     if (point.source === 'apple') apple = true;
     if (point.source === 'garmin') garmin = true;
   }
-  if (apple && garmin) {
-    return options?.vigorous ? '(Apple Health and Garmin, vigorous counted twice)' : APPLE_AND_GARMIN_SOURCE;
-  }
-  if (garmin) return options?.vigorous ? GARMIN_EXERCISE_SOURCE : GARMIN_SOURCE;
+  if (apple && garmin) return GARMIN_MIXED_CHART_SENTENCE;
+  if (garmin) return GARMIN_CHART_SENTENCE;
   if (apple) return APPLE_SOURCE;
   return null;
 }
@@ -339,6 +360,16 @@ export function appleDayValues(
   });
 }
 
+/** Walking plus running, and cycling, in metres. The distance chart adds them per day. */
+export function appleDistanceDays(
+  samples: readonly { kind: string; value: number; recordedOn: string }[],
+): AppleDayValue[] {
+  return [
+    ...appleDayValues(samples, 'distance_walk_run_m'),
+    ...appleDayValues(samples, 'distance_cycle_m'),
+  ];
+}
+
 function sourced(name: string, day: string, value: string, unit: string, source: ActivitySource | null): string {
   return withSource(`${name}, ${activityDayName(day)}: ${value} ${unit}`, source);
 }
@@ -389,6 +420,47 @@ export function distanceText(metres: number): string {
   return `${Math.round(metres)} m`;
 }
 
+export type WeekDistanceSummary = {
+  totalMetres: number;
+  total: string;
+  /** Null when every day in view is still an open part-day. */
+  average: string | null;
+  /** One line. "Today so far" appears only for an open today, never for a past day. */
+  line: string;
+};
+
+/**
+ * Week total uses every day that has a distance.
+ * The daily average uses full days only: a today that is still before 5pm London stays out.
+ */
+export function weekDistanceSummary(
+  points: readonly { day: string; value: number; empty?: boolean }[],
+  today: string,
+  now: Date = new Date(),
+): WeekDistanceSummary | null {
+  const valued = points.filter((point) => point.value > 0 && point.empty !== true);
+  if (!valued.length) return null;
+  const totalMetres = valued.reduce((sum, point) => sum + point.value, 0);
+  const full = valued.filter((point) => viewedDayHeading(point.day, today, now) !== 'Today so far');
+  const average = full.length
+    ? distanceText(full.reduce((sum, point) => sum + point.value, 0) / full.length)
+    : null;
+  const best = valued.reduce((top, point) => (point.value > top.value ? point : top));
+  const todayPoint = valued.find((point) => point.day === today) ?? null;
+  let line = `Best day ${distanceText(best.value)} on ${activityDayName(best.day)}.`;
+  if (todayPoint && todayPoint.day !== best.day) {
+    const heading = viewedDayHeading(todayPoint.day, today, now);
+    if (heading === 'Today so far') line += ` Today ${distanceText(todayPoint.value)} so far.`;
+    else if (heading === 'Today') line += ` Today ${distanceText(todayPoint.value)}.`;
+  }
+  return {
+    totalMetres,
+    total: distanceText(totalMetres),
+    average: average ? `${average}/day avg` : null,
+    line,
+  };
+}
+
 export function distanceSeries(
   endDay: string,
   span: number,
@@ -419,7 +491,7 @@ export function restingSeries(
 ): DailyActivityPoint[] {
   return dailyActivitySeries(endDay, span, apple, garminNumber(dailies, (daily) => daily.restingHeartRateBpm), (day, value, source) => (
     sourced('Resting heart rate', day, String(value), 'bpm', source)
-  ));
+  ), 'garmin');
 }
 
 export function seriesHasValue(points: readonly { value: number }[]): boolean {
@@ -494,6 +566,82 @@ export function activityAxisPlan(days: readonly string[]): ActivityAxisMark[] {
   return marks.map((mark) => (visible.has(mark.index) ? mark : { ...mark, label: '' }));
 }
 
+export type ActivityBarAxis = {
+  /** One slot per day. Blank when that day is thinned off a long axis. */
+  labels: string[];
+  /** Monday on a month chart, or the 1st on a longer chart. */
+  dividers: number[];
+};
+
+/**
+ * Labels under one bar per day.
+ * A week uses weekday initials. Longer ranges use the thinned dates from `activityAxisPlan`.
+ */
+export function activityBarAxis(days: readonly string[]): ActivityBarAxis {
+  if (days.length <= 7) {
+    return { labels: days.map((day) => weekdayShort(day).slice(0, 1)), dividers: [] };
+  }
+  const plan = activityAxisPlan(days);
+  const labels = days.map(() => '');
+  const dividers: number[] = [];
+  for (const mark of plan) {
+    if (mark.index < 0 || mark.index >= days.length) continue;
+    if (mark.label) labels[mark.index] = mark.label;
+    if (mark.divider) dividers.push(mark.index);
+  }
+  return { labels, dividers };
+}
+
+export type ActivityFullDayStats = {
+  /** Total of the finished days that count. Null when none do. */
+  sum: number | null;
+  /** Mean of those days. A stored zero counts. Today does not. */
+  average: number | null;
+  days: number;
+};
+
+function activityReadingStarted(point: { value: number; empty?: boolean; source?: ActivitySource | null }): boolean {
+  if (point.empty) return false;
+  if (point.value > 0) return true;
+  return point.source != null;
+}
+
+/**
+ * Finished days for a range average.
+ * Today is still open, so it stays out.
+ * Days before the first stored reading stay out too: a 90-day chart must not treat
+ * unloaded history as a run of zeros. After that first reading, a quiet day counts as zero
+ * for a daily total (steps, minutes, distance). A rate such as resting heart rate skips
+ * those quiet days: a missing bpm is not zero.
+ */
+export function activityFullDayStats(
+  points: readonly { day: string; value: number; empty?: boolean; source?: ActivitySource | null }[],
+  today: string,
+  quietDays: 'zero' | 'skip' = 'zero',
+): ActivityFullDayStats {
+  let earliest = '';
+  for (const point of points) {
+    if (!activityReadingStarted(point)) continue;
+    if (!earliest || point.day < earliest) earliest = point.day;
+  }
+  if (!earliest) return { sum: null, average: null, days: 0 };
+  const finished = points.filter((point) => {
+    if (!(point.day < today) || point.day < earliest || !Number.isFinite(point.value)) return false;
+    if (quietDays === 'skip') return activityReadingStarted(point) && point.value > 0;
+    return true;
+  });
+  if (finished.length === 0) return { sum: null, average: null, days: 0 };
+  const sum = finished.reduce((total, point) => total + (point.empty || !(point.value > 0) ? 0 : point.value), 0);
+  return { sum, average: sum / finished.length, days: finished.length };
+}
+
+/** "Average 8 min a day over 6 full days." Today is not named. */
+export function activityAverageLine(average: number | null, days: number, amount: string): string {
+  if (average == null || days <= 0) return 'Not enough finished days for an average yet.';
+  const noun = days === 1 ? 'day' : 'days';
+  return `Average ${amount} a day over ${days} full ${noun}.`;
+}
+
 function axisDayParts(day: string): { month: number; date: number; weekday: number } | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
   if (!match) return null;
@@ -537,6 +685,13 @@ function axisLabelBox(mark: ActivityAxisMark, count: number): { left: number; ri
 }
 
 /** One source. The peak line's own "(Apple Health)" is dropped when the chart caption already names a source. */
+/** Fewer readings than a third of the days, over more than two weeks, with the line chart drawn. */
+export function sparseLineOnly(points: readonly DailyActivityPoint[], span: number, showLine: boolean): boolean {
+  if (!showLine || span <= 14) return false;
+  const filled = points.filter((point) => point.source != null && point.empty !== true).length;
+  return filled * 3 < points.length;
+}
+
 export function activityScaleLine(scale: string | null, note: string | null): string | null {
   const left = scale?.trim() ?? '';
   const right = note?.trim() ?? '';

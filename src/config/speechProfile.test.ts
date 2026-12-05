@@ -15,10 +15,10 @@ function runShipCheck(profile: string | undefined) {
 }
 
 describe('store speech gate', () => {
-  it('exits 1 for a store profile while the ducking gate is false', () => {
+  it('passes a store profile without speech while the ducking gate is false', () => {
     const result = runShipCheck('store');
-    expect(result.status, result.stderr).toBe(1);
-    expect(`${result.stderr}`).toContain('Store profile target');
+    expect(result.status, `${result.stderr}\n${result.stdout}`).toBe(0);
+    expect(`${result.stdout}`).toContain('Store profile target: speech is off');
   });
 
   it('exits 1 when the build profile is missing', () => {

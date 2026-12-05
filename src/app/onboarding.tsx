@@ -11,13 +11,14 @@ import { parseDrinkFreeGoal, parseUnitsGoal, STAGE_LABELS, STAGES, SUDDEN_STOP_W
 import { APP_FULL_NAME } from '@/domain/appName';
 import { CONSENT_INTRO, TERMS_REQUIRED } from '@/domain/consents';
 import { clearOnboardingGarminStep, onboardingResumesOnGarmin } from '@/domain/garminConnect';
-import { GARMIN_CONNECT_BUTTON, GARMIN_CONNECTED_LABEL, GARMIN_ONBOARDING_CARD, GARMIN_SKIP } from '@/domain/garminTip';
+import { GARMIN_CONNECT_BUTTON, GARMIN_CONNECTED_LABEL, GARMIN_DISCONNECT_NOTE, GARMIN_ONBOARDING_CARD, GARMIN_SKIP } from '@/domain/garminTip';
 import { offerMessageNotifications } from '@/notifications/register';
 import { ConsentChoices } from '@/ui/ConsentChoices';
 import { DateField } from '@/ui/DateField';
 import { PlanTick } from '@/ui/PlanTick';
 import { UnitsGuide } from '@/ui/UnitsGuide';
 import { useGarminConnect } from '@/ui/useGarminConnect';
+import { GarminConnectMark } from '@/ui/GarminAttribution';
 import { Button, Card, Choice, ErrorNote, Field, Screen, T } from '@/ui/ui';
 import { useAppTheme } from '@/ui/theme';
 
@@ -187,7 +188,7 @@ export default function Onboarding() {
       {step === 2 ? (
         <View style={{ gap: 10 }}>
           {STAGES.map((item) => (
-            <Choice key={item} label={STAGE_LABELS[item]} selected={stage === item} onPress={() => setStage(item)} />
+            <Choice key={item} label={STAGE_LABELS[item]} wrapLabel selected={stage === item} onPress={() => setStage(item)} />
           ))}
           {stage === 'stopped' ? (
             <View style={{ gap: 10 }}>
@@ -296,7 +297,7 @@ export default function Onboarding() {
         {step > 0 ? <View style={{ flex: 1 }}><Button label="Back" tone="quiet" onPress={() => { setError(null); setStep((value) => value - 1); }} /></View> : null}
         <View style={{ flex: 1 }}>
           <Button
-            label={step === STEPS - 1 ? 'Enter Charioteer' : 'Continue'}
+            label={step === STEPS - 1 ? 'Enter IronFire' : 'Continue'}
             pending={pending}
             disabled={step === 1 && adult !== true}
             onPress={() => {
@@ -335,6 +336,7 @@ function GarminOnboardingCard() {
   const { connected, pending, error, connect, disconnect } = useGarminConnect();
   return (
     <Card>
+      <GarminConnectMark />
       <T>{GARMIN_ONBOARDING_CARD}</T>
       {connected ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -350,13 +352,16 @@ function GarminOnboardingCard() {
         />
       )}
       {connected ? (
-        <Button
-          label="Disconnect"
-          tone="quiet"
-          pending={pending === 'disconnect'}
-          disabled={pending != null}
-          onPress={() => void disconnect()}
-        />
+        <>
+          <T variant="muted">{GARMIN_DISCONNECT_NOTE}</T>
+          <Button
+            label="Disconnect"
+            tone="quiet"
+            pending={pending === 'disconnect'}
+            disabled={pending != null}
+            onPress={() => void disconnect()}
+          />
+        </>
       ) : null}
       <ErrorNote>{error}</ErrorNote>
     </Card>

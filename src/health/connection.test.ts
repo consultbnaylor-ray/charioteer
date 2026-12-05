@@ -23,7 +23,7 @@ describe('Apple Health card', () => {
   it('asks for consent before it offers a connection', () => {
     expect(healthCardState({ consent: false, ios: true, access: 'prompt', syncedAt: null })).toEqual({ kind: 'consent' });
     expect(healthCardState({ consent: false, ios: false, access: 'web', syncedAt: null })).toEqual({ kind: 'consent' });
-    expect(APPLE_HEALTH_CONSENT).toContain('Privacy & consent');
+    expect(APPLE_HEALTH_CONSENT).toBe("Health data is off, so IronFire isn't keeping your readings.");
   });
 
   it('tells a web visitor to use the iPhone app', () => {
@@ -44,8 +44,7 @@ describe('Apple Health card', () => {
     });
     expect(connectedAppleHealthLine(null)).toBe('Connected to Apple Health');
     expect(healthCardState({ consent: true, ios: true, access: 'denied', syncedAt: null }).kind).toBe('denied');
-    expect(APPLE_HEALTH_DENIED).toContain('profile picture (top right) > Privacy > Apps > Charioteer');
-    expect(APPLE_HEALTH_DENIED).toContain('Settings > Health > Data Access & Devices > Charioteer');
+    expect(APPLE_HEALTH_DENIED).toBe("Apple Health didn't finish the permission request.");
     expect(APPLE_HEALTH_DENIED).not.toMatch(/access is off|switched off/i);
     expect(isHealthAccessDenied('Apple Health access was not granted.')).toBe(true);
     expect(isHealthAccessDenied('Apple Health is not available on this device.')).toBe(false);
@@ -105,13 +104,14 @@ describe('Apple Health screen and entitlement', () => {
     expect(screen).not.toContain('Sync from Apple Health');
     const cardAt = screen.indexOf('<AppleHealthCard');
     const seeAt = screen.indexOf('<HealthVisibility\n');
-    const periodAt = screen.indexOf('<StatPeriodToggle');
+    const chartsAt = screen.indexOf('<MovementCharts');
     expect(readFileSync('src/ui/StatPeriodToggle.tsx', 'utf8')).toContain('accessibilityLabel="Period"');
+    expect(readFileSync('src/ui/DailyActivity.tsx', 'utf8')).toContain('<StatPeriodToggle />');
     const boardAt = screen.indexOf('<HealthStatBoard');
     expect(cardAt).toBeGreaterThan(-1);
-    expect(cardAt).toBeLessThan(seeAt);
-    expect(seeAt).toBeLessThan(periodAt);
-    expect(periodAt).toBeLessThan(boardAt);
+    expect(cardAt).toBeLessThan(chartsAt);
+    expect(chartsAt).toBeLessThan(seeAt);
+    expect(seeAt).toBeLessThan(boardAt);
     expect(screen).not.toContain('refreshNow');
     expect(screen).toContain('request={seeRequest}');
     expect(screen).toContain('healthMissingReadings');
@@ -160,7 +160,8 @@ describe('Apple Health screen and entitlement', () => {
     expect(app).toContain('"com.apple.developer.healthkit": true');
     expect(app).toContain('NSHealthShareUsageDescription');
     expect(app).toContain('x-apple-health');
-    expect(app).toContain('"background": false');
+    expect(app).toContain('"com.apple.developer.healthkit.background-delivery": true');
+    expect(app).toContain('"background": true');
     expect(plugin).toContain("configPlist.modResults['com.apple.developer.healthkit'] = true");
     expect(plugin).toContain('NSHealthShareUsageDescription');
   });

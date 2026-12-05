@@ -117,10 +117,10 @@ export function chartVo2Readings(input: {
   const sourceLabel = sources.size === 0
     ? null
     : sources.size === 2
-      ? 'Garmin and Apple Health. A day with a Garmin running VO2 max uses that. Apple Health is kept on days Garmin has none. Cycling VO2 max is not used.'
+      ? 'This chart was created in part using data provided by Garmin devices.'
       : sources.has('garmin')
-        ? 'Garmin running VO2 max. Cycling VO2 max is not used.'
-        : 'Apple Health VO2 max.';
+        ? 'This chart was created using data provided by Garmin devices.'
+        : 'Apple Health.';
   return { points, sourceLabel };
 }
 

@@ -1,6 +1,7 @@
 import { formatUkDate, isoDay, parseIsoDay } from './dates';
 import { PROFILE_PHOTO_WORDING } from './profilePhotos';
-import { averageValue, formatHealthValue, HEALTH_KINDS, HEALTH_METRICS, seriesForWindow } from './healthInsights';
+import { WORKOUT_SOURCE_GARMIN } from './healthSources';
+import { averageValue, formatHealthValue, HEALTH_KINDS, HEALTH_METRICS, seriesForWindow, shiftDay } from './healthInsights';
 import { MILESTONES, milestoneReached } from './milestones';
 import { savingsFromTypicalWeek } from './savings';
 import { soberElapsed } from './sober';
@@ -9,7 +10,7 @@ import { parseSharedHealthPlan, presentSharedHealthPlan, type HealthPlan, type S
 import { presentSharedNutrition, type FoodLog, type NutritionSettings, type SharedGoal, type SharedMealPhoto, type SharedQuality } from './nutrition';
 import { sharedGratitudePreviewUrl, sharedGratitudeStoragePath } from './gratitudePhotos';
 import { omitSharedLocation } from './sharedPayload';
-import { STAGE_LABELS, isStage } from './stage';
+import { STAGE_LABELS, displayStage, isStage } from './stage';
 
 /** Helper under a Share on profile switch while Community is on. */
 export const SHARE_HINT = 'Profile is visible to other community members';
@@ -85,6 +86,11 @@ export type ProfileSharing = {
   gratitudeIds: string[];
   gratitudePhotoIds: string[];
   visionIds: string[];
+  /**
+   * Profile picture and gallery photos left off the public profile.
+   * Missing or empty means every profile photo stays shared, which is how they started.
+   */
+  hiddenProfilePhotoIds: string[];
   /** The pinned line, Stoic or Platonic. Public-domain text, not special category data. */
   pinnedQuote: boolean;
   /**
@@ -121,6 +127,7 @@ export function defaultProfileSharing(): ProfileSharing {
     gratitudeIds: [],
     gratitudePhotoIds: [],
     visionIds: [],
+    hiddenProfilePhotoIds: [],
     pinnedQuote: false,
     shareNewGratitude: false,
     healthPlan: false,
@@ -174,6 +181,7 @@ export function normalizeProfileSharing(value: unknown): ProfileSharing {
     gratitudeIds: stringList(raw.gratitudeIds),
     gratitudePhotoIds: stringList(raw.gratitudePhotoIds),
     visionIds: stringList(raw.visionIds),
+    hiddenProfilePhotoIds: stringList(raw.hiddenProfilePhotoIds),
     pinnedQuote: flag(raw.pinnedQuote),
     shareNewGratitude: flag(raw.shareNewGratitude),
     healthPlan: flag(raw.healthPlan),
@@ -247,12 +255,12 @@ export type ShareSource = {
   interestLabels: string[];
   reasons: { body: string; sortOrder: number }[];
   checkIns: { createdAt: string }[];
-  health: { kind: string; value: number; recordedOn: string }[];
+  health: { kind: string; value: number; recordedOn: string; source?: string }[];
   gratitude: { id: string; body: string; entryDate: string; photos: { id: string; caption: string; storagePath?: string; previewUrl?: string | null }[] }[];
   vision: { id: string; caption: string; area: string | null }[];
   /** `note` is private. `caption` is the only line copied onto a shared photo. */
   progressPhotos: { id: string; note: string; caption: string; takenOn: string; monthIndex: number; visibility: 'private' | 'community' }[];
-  /** Profile picture and gallery. Shown whenever Community is on. No storage path. */
+  /** Profile picture and gallery. Shown while Community is on, unless that photo is hidden. No storage path. */
   profilePhotos?: { id: string; role: 'avatar' | 'gallery'; caption: string; position: number }[];
   pinnedQuoteId: string | null;
   /** Today's nutrition shares. Absent means nothing from the food log is shared. */
@@ -354,12 +362,19 @@ function sharedHealthTrends(source: ShareSource, kinds: string[]): SharedHealthT
 }
 
 function healthHeadlines(source: ShareSource, kinds: string[]): string[] {
+  const start = shiftDay(source.today, -6);
   return kinds.flatMap((kind) => {
     const points = seriesForWindow(source.health, kind, source.today, 7);
     const average = averageValue(points);
     if (average == null) return [];
     const label = HEALTH_METRICS.find((metric) => metric.kind === kind)?.label ?? kind;
-    return [`${label} average ${formatHealthValue(kind, average)}`];
+    const fromGarmin = source.health.some((sample) => {
+      if (sample.kind !== kind || sample.source !== 'garmin') return false;
+      const day = sample.recordedOn.slice(0, 10);
+      return day >= start && day <= source.today;
+    });
+    const line = `${label} average ${formatHealthValue(kind, average)}`;
+    return [fromGarmin ? `${line} · ${WORKOUT_SOURCE_GARMIN}` : line];
   });
 }
 
@@ -423,9 +438,11 @@ export function projectPublicProfile(source: ShareSource, sharing: ProfileSharin
   const progressPhotos = source.progressPhotos
     .filter((photo) => photo.visibility === 'community')
     .map((photo) => ({ id: photo.id, caption: typeof photo.caption === 'string' ? photo.caption : '', takenOn: photo.takenOn, monthIndex: photo.monthIndex }));
+  const hiddenProfilePhotos = new Set(settings.hiddenProfilePhotoIds);
   const profilePhotos = [...(source.profilePhotos ?? [])]
     .flatMap((photo) => {
       if (!photo || (photo.role !== 'avatar' && photo.role !== 'gallery') || typeof photo.id !== 'string') return [];
+      if (hiddenProfilePhotos.has(photo.id)) return [];
       return [{
         id: photo.id,
         role: photo.role,
@@ -591,7 +608,7 @@ export function parsePublicProfile(value: unknown): PublicProfileView | null {
     bio: typeof raw.bio === 'string' && raw.bio.trim() ? raw.bio.trim() : null,
     interests: textList(raw.interests),
     town: typeof raw.town === 'string' && raw.town.trim() ? raw.town : null,
-    stage: typeof raw.stage === 'string' && raw.stage.trim() ? raw.stage : null,
+    stage: typeof raw.stage === 'string' && raw.stage.trim() ? displayStage(raw.stage) : null,
     sober: soberRaw && typeof soberRaw.days === 'number'
       ? { days: soberRaw.days, since: typeof soberRaw.since === 'string' ? soberRaw.since : '' }
       : null,

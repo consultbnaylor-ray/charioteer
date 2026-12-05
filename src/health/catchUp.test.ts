@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { catchUpAppleHealthReads, healthCatchUpGate, healthCatchUpImports } from './catchUp';
+import { catchUpAppleHealthReads, clearHealthUploadFailure, HEALTH_UPLOAD_BACKOFF_MS, healthCatchUpGate, healthCatchUpImports, heldHealthUploadFailure, holdHealthUploadFailure } from './catchUp';
 
 describe('Apple Health catch-up', () => {
   it('imports when the read set is already current, and skips a device with no Health store', () => {
@@ -66,7 +66,7 @@ describe('Apple Health catch-up', () => {
     profile = { consentHealth: false };
     listeners[0]?.();
     const skipped = await waiting;
-    expect(skipped).toEqual({ status: 'waiting', imported: false, syncedAt: null, error: null });
+    expect(skipped).toEqual({ status: 'waiting', imported: false, syncedAt: null, error: null, reason: null });
     expect(refreshes).toBe(0);
     expect(logs).toEqual([]);
 
@@ -87,7 +87,8 @@ describe('Apple Health catch-up', () => {
   it('returns a visible error and does not authorise again on the automatic import', () => {
     const source = readFileSync('src/health/catchUp.ts', 'utf8');
     expect(source).toContain('healthCatchUpImports(status)');
-    expect(source).toContain('{ authorize: false }');
+    expect(source).toContain('authorize: false');
+    expect(source).toContain("permissionChanged: status === 'requested'");
     expect(source).toContain('shownError');
     expect(source).toContain('APPLE_HEALTH_READ_ERROR');
     expect(source).toContain("logClientError('health-refresh'");
@@ -128,5 +129,22 @@ describe('Apple Health catch-up', () => {
     expect(card).toContain('label="Sign in"');
     expect(card).toContain('refreshError === SIGN_IN_FIRST');
     expect(card).toContain('appleHealthUpdatedLine(updatedAt)');
+  });
+
+  it('waits a few minutes before the next automatic upload after a failure', () => {
+    clearHealthUploadFailure();
+    expect(heldHealthUploadFailure()).toBeNull();
+    holdHealthUploadFailure('Could not refresh Apple Health.', '23514 health_samples_kind_check distance_walk_run_m', 1_000);
+    expect(heldHealthUploadFailure(1_000 + HEALTH_UPLOAD_BACKOFF_MS - 1)).toEqual({
+      message: 'Could not refresh Apple Health.',
+      reason: '23514 health_samples_kind_check distance_walk_run_m',
+    });
+    expect(heldHealthUploadFailure(1_000 + HEALTH_UPLOAD_BACKOFF_MS)).toBeNull();
+    expect(HEALTH_UPLOAD_BACKOFF_MS).toBe(3 * 60 * 1000);
+    const source = readFileSync('src/health/catchUp.ts', 'utf8');
+    const run = source.slice(source.indexOf('async function runCatchUp'));
+    expect(run.indexOf('heldHealthUploadFailure()')).toBeLessThan(run.indexOf('deps.refresh('));
+    expect(run).toContain("status === 'current'");
+    clearHealthUploadFailure();
   });
 });

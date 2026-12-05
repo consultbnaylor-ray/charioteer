@@ -1,5 +1,5 @@
 import { moodOnTen } from '../../supabase/functions/_shared/mood';
-import { isoDay } from './dates';
+import { formatUkCompact, isoDay } from './dates';
 import { isTransientNetworkError, shownError, UserFacingError } from './errors';
 import { londonDay } from './healthInsights';
 
@@ -8,7 +8,46 @@ export { moodOnTen };
 export const MOOD_SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 /** Shown when Save check-in never reaches the server. The form is still on screen. */
-export const CHECK_IN_NOT_SAVED = 'Not saved yet. Your note is still here, tap Save check-in to try again.';
+export const CHECK_IN_NOT_SAVED = 'Not saved yet. Your note is still here. Tap Try again.';
+
+export const CHECK_IN_SAVED_BANNER = 'Check-in saved for today';
+export const CHECK_IN_SAVED_FLASH = 'Saved ✓';
+export const CHECK_IN_SAVED_SPOKEN = 'Check-in saved';
+export const CHECK_IN_SAVED_TODAY = 'Saved today';
+export const CHECK_IN_SAVE = 'Save check-in';
+export const CHECK_IN_SAVE_CHANGES = 'Save changes';
+export const CHECK_IN_RETRY = 'Try again';
+
+export type CheckInSaveView = {
+  label: string;
+  /** Green confirmation. The words say it is saved, so the control is not greyed out. */
+  success: boolean;
+  /** Nothing new to send. The press does not start another save. */
+  hold: boolean;
+  spoken?: string;
+};
+
+/** The sticky save control. A saved day stays readable. An edit brings the save label back. */
+export function checkInSaveView(input: {
+  dirty: boolean;
+  pending: boolean;
+  failed: boolean;
+  savedToday: boolean;
+  flashed: boolean;
+}): CheckInSaveView {
+  if (input.failed && !input.pending) return { label: CHECK_IN_RETRY, success: false, hold: false };
+  if (input.flashed && !input.dirty) {
+    return { label: CHECK_IN_SAVED_FLASH, success: true, hold: true, spoken: CHECK_IN_SAVED_SPOKEN };
+  }
+  if (input.savedToday && !input.dirty) return { label: CHECK_IN_SAVED_TODAY, success: true, hold: true };
+  if (input.savedToday && input.dirty) return { label: CHECK_IN_SAVE_CHANGES, success: false, hold: false };
+  return { label: CHECK_IN_SAVE, success: false, hold: false };
+}
+
+/** True when one of these check-ins falls on the local day. */
+export function checkInCoversDay(checkIns: readonly { createdAt: string }[], day: string): boolean {
+  return checkIns.some((item) => isoDay(new Date(item.createdAt)) === day);
+}
 
 /** A dropped connection names the unsaved note. Any other failure keeps its own sentence. */
 export function checkInSaveError(error: unknown): string {
@@ -156,4 +195,39 @@ export function planCheckInGratitudeSync(
       fresh: true,
     },
   };
+}
+
+/** How many check-ins the Recent list shows before See more. */
+export const RECENT_CHECK_IN_COUNT = 5;
+
+export type CheckInWeekGroup<T> = { weekStart: string; heading: string; items: T[] };
+
+/** Monday of the local week that holds this instant, as an ISO day. */
+export function checkInWeekStart(value: string): string {
+  const date = new Date(value);
+  const local = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const offset = (local.getDay() + 6) % 7;
+  local.setDate(local.getDate() - offset);
+  return isoDay(local);
+}
+
+/**
+ * The latest few check-ins, then the older ones grouped by week.
+ * Newest first everywhere: newest week first, newest entry first within each week.
+ * Display only. Nothing is changed or dropped.
+ */
+export function splitRecentCheckIns<T extends { createdAt: string }>(
+  checkIns: readonly T[],
+  shown = RECENT_CHECK_IN_COUNT,
+): { recent: T[]; older: CheckInWeekGroup<T>[] } {
+  const sorted = [...checkIns].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const recent = sorted.slice(0, shown);
+  const older: CheckInWeekGroup<T>[] = [];
+  for (const item of sorted.slice(shown)) {
+    const weekStart = checkInWeekStart(item.createdAt);
+    const last = older[older.length - 1];
+    if (last && last.weekStart === weekStart) last.items.push(item);
+    else older.push({ weekStart, heading: `Week of ${formatUkCompact(weekStart)}`, items: [item] });
+  }
+  return { recent, older };
 }

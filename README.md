@@ -1,6 +1,6 @@
-# Charioteer
+# IronFire
 
-Charioteer is a sobriety and wellbeing app for the web and iOS. The name comes from Plato’s charioteer of the soul. Thumos is the spirited horse: the coach that helps someone stay sober and get healthier.
+IronFire is a sobriety and wellbeing app for the web and iOS. The name comes from Plato’s charioteer of the soul. Thumos is the spirited horse: the coach that helps someone stay sober and get healthier.
 
 It is for people who are alcohol-dependent and for people who simply want a quieter, more sober life. The owner is Ben Naylor (UK, Quantica Labs Ltd). The interface uses UK English.
 
@@ -192,7 +192,7 @@ npx expo run:ios
 
 Or use EAS: `eas build --profile development --platform ios`.
 
-The bundle id is `uk.co.quanticalabs.charioteer`. `app.json` sets Sign in with Apple, the microphone string, the `react-native-audio-api` plugin, and the HealthKit plugin. The share string covers steps, sleep, resting heart rate, HRV, workouts, and weight. The update string says the app does not write to Apple Health; the capability still asks for it. `ios.entitlements` sets `com.apple.developer.healthkit`, and the plugin writes the same entitlement plus `NSHealthShareUsageDescription` at prebuild. Background delivery is off, because Charioteer only reads when someone asks it to. The Apple team is Quantica Labs Ltd, `5FMDXKAX7V`. `ios.config.usesNonExemptEncryption` is `false`. `expo.ios.buildNumber` is `"10"` for the next upload. Build 7 is the TestFlight build Ben reviewed. Echo control is the audio session: `playAndRecord` with mode `voiceChat`. Voice processing is not turned on in native code. A small patch, re-applied by `patch-package --error-on-fail` on `npm install`, wraps `AVAudioEngine` `prepare` and `startAndReturnError:` in `@try`/`@catch` and returns false, so a route change cannot kill the app. The same install applies the HealthKit route patch. If a patch does not apply, the install fails. On a Mac, remove a previously patched copy before installing, or the old `AudioEngine.mm` is reused and the new patch will not apply:
+The bundle id is `uk.co.quanticalabs.charioteer`. `app.json` sets Sign in with Apple, the microphone string, the `react-native-audio-api` plugin, and the HealthKit plugin. The share string covers steps, sleep, resting heart rate, HRV, workouts, and weight. The update string says the app does not write to Apple Health; the capability still asks for it. `ios.entitlements` sets `com.apple.developer.healthkit`, and the plugin writes the same entitlement plus `NSHealthShareUsageDescription` at prebuild. Background delivery is off, because IronFire only reads when someone asks it to. The Apple team is Quantica Labs Ltd, `5FMDXKAX7V`. `ios.config.usesNonExemptEncryption` is `false`. `expo.ios.buildNumber` is `"10"` for the next upload. Build 7 is the TestFlight build Ben reviewed. Echo control is the audio session: `playAndRecord` with mode `voiceChat`. Voice processing is not turned on in native code. A small patch, re-applied by `patch-package --error-on-fail` on `npm install`, wraps `AVAudioEngine` `prepare` and `startAndReturnError:` in `@try`/`@catch` and returns false, so a route change cannot kill the app. The same install applies the HealthKit route patch. If a patch does not apply, the install fails. On a Mac, remove a previously patched copy before installing, or the old `AudioEngine.mm` is reused and the new patch will not apply:
 
 ```bash
 rm -rf node_modules/react-native-audio-api
@@ -201,7 +201,7 @@ npm install
 
 TestFlight shows a voice debug line (the step reached, the microphone sample rate, and the last error) while `extra.voiceDiagnostics` is true. A voice failure stays on “The voice connection failed. Text chat is still available.”
 
-The home-screen name is `Charioteer` (`expo.name` and `CFBundleDisplayName`). The App Store Connect listing name is `Charioteer Sober/Health Coach` (app id `6821371422`). The bundle id stays `uk.co.quanticalabs.charioteer`.
+The home-screen name is `IronFire` (`expo.name` and `CFBundleDisplayName`). The App Store Connect listing name is `IronFire Sober/Health Coach` (app id `6821371422`). The bundle id stays `uk.co.quanticalabs.charioteer`.
 
 On a Mac with Xcode, enable the HealthKit and Sign in with Apple capabilities if prebuild has not already. Add the same bundle id in the Apple Developer portal, then turn on the Apple provider in Supabase.
 

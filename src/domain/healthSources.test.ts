@@ -124,6 +124,16 @@ describe('merged daily metrics', () => {
     const sleep = merged.filter((row) => row.kind === 'sleep_hours');
     expect(resting.find((row) => row.recordedOn === '2026-10-21')?.value).toBe(58);
     expect(resting.find((row) => row.recordedOn === '2026-10-20')?.value).toBe(62);
+    const averageOnly = mergeHealthSamples(
+      [sample({ kind: 'resting_heart_rate', value: 70, recordedOn: '2026-10-22' })],
+      readings({
+        dailies: [
+          { calendarDate: '2026-10-22', restingHeartRateBpm: null, averageHeartRateBpm: 72, moderateMinutes: null, vigorousMinutes: null },
+        ],
+      }),
+      [],
+    );
+    expect(averageOnly.find((row) => row.kind === 'resting_heart_rate')?.value).toBe(70);
     expect(resting.reduce((sum, row) => sum + row.value, 0)).toBe(120);
     expect(sleep.find((row) => row.recordedOn === '2026-10-21')?.value).toBe(7.5);
     expect(sleep.find((row) => row.recordedOn === '2026-10-20')?.value).toBe(8);
@@ -351,16 +361,17 @@ describe('strength from Garmin and Apple Health', () => {
 });
 
 describe('source line', () => {
-  it('names the feed on the workout detail screen and nowhere in the list or the charts', () => {
+  it('names Garmin on the workout detail screen and on Garmin rows in the list', () => {
     const detail = readFileSync('src/app/(main)/workout/[id].tsx', 'utf8');
     const list = readFileSync('src/ui/WorkoutList.tsx', 'utf8');
     const health = readFileSync('src/app/(main)/health.tsx', 'utf8');
     const profile = readFileSync('src/app/(main)/profile.tsx', 'utf8');
     expect(detail).toContain('workoutSourceLine');
+    expect(detail).toContain('GarminAttribution');
     expect(detail).not.toContain('From Garmin');
-    expect(list).not.toContain('From Garmin');
+    expect(list).toContain('garminListCredit');
+    expect(list).toContain('GarminAttribution');
     expect(list).not.toContain('From Apple Health');
-    expect(list).not.toContain('workoutSourceLine');
     expect(health).not.toContain('GarminReadings');
     expect(health).not.toContain('From Garmin');
     expect(health).toContain('useHealthSources');

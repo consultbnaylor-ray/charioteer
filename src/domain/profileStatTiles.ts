@@ -20,7 +20,17 @@ export type ProfileStatTile = {
   caption: string;
   chart: ProfileStatChart | null;
   rating?: MetricReading;
+  /** The average includes a Garmin day. The tile shows the tag, not the words From Garmin. */
+  garmin?: boolean;
 };
+
+function headlineCreditsGarmin(line: string): boolean {
+  return line.endsWith(' · Garmin') || line.includes(' · From Garmin');
+}
+
+function withoutGarminCredit(line: string): string {
+  return line.replace(/ · From Garmin$/, '').replace(/ · Garmin$/, '');
+}
 
 export type ProfileStatBoard = {
   tiles: ProfileStatTile[];
@@ -53,7 +63,7 @@ const HEADLINE_KIND: { kind: string; pattern: RegExp }[] = [
  */
 export function profileStatBoard(
   view: PublicProfileView,
-  options: { audience: 'owner' | 'member'; sharing?: ProfileSharing },
+  options: { audience: 'owner' | 'member'; sharing?: ProfileSharing; heightCm?: number | null },
 ): ProfileStatBoard {
   const owner = options.audience === 'owner' && options.sharing != null;
   const sharing = owner ? options.sharing ?? null : null;
@@ -84,12 +94,19 @@ export function profileStatBoard(
   pushFlag(tiles, notShared, owner, sharing?.healthPlan === true, 'Health plan', () => planTile(view), 'No plan yet');
 
   return {
-    tiles: tiles.map((tile) => withProfileRating(tile)),
+    tiles: tiles.map((tile) => withProfileRating(tile, {
+      audience: options.audience,
+      heightCm: owner ? options.heightCm ?? null : null,
+    })),
     notShared: owner ? notShared : [],
   };
 }
 
-function withProfileRating(tile: ProfileStatTile): ProfileStatTile {
+function withProfileRating(
+  tile: ProfileStatTile,
+  input: { audience: 'owner' | 'member'; heightCm: number | null },
+): ProfileStatTile {
+  const owner = input.audience === 'owner';
   const scale: MetricScale | null = tile.id === 'mood' || tile.id === 'mood-streak'
     ? 'streak'
     : tile.id === 'calories' || tile.id === 'quality' || tile.id === 'goal' || tile.id === 'body-figures'
@@ -103,6 +120,8 @@ function withProfileRating(tile: ProfileStatTile): ProfileStatTile {
       goal: null,
       ownUsual: null,
       scale,
+      heightCm: owner ? input.heightCm : null,
+      omitBmiPlacement: !owner,
     }),
   };
 }
@@ -231,6 +250,7 @@ function healthTile(
       label,
       value: average == null ? 'No readings in the last 7 days' : formatHealthValue(kind, average),
       caption: 'Last 7 days',
+      garmin: view.health.some((line) => HEADLINE_KIND.some((item) => item.kind === kind && item.pattern.test(line) && headlineCreditsGarmin(line))),
       chart: chartFor(shape, values),
     };
   }
@@ -240,8 +260,9 @@ function healthTile(
   return {
     id: kind,
     label,
-    value: headline,
+    value: withoutGarminCredit(headline),
     caption: '',
+    garmin: headlineCreditsGarmin(headline),
     chart: amount != null && amount > 0 ? { kind: 'bars', values: [amount] } : null,
   };
 }

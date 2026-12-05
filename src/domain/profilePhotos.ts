@@ -14,7 +14,7 @@ export const PROFILE_LIBRARY_TITLE = 'Public photos';
 export const PROFILE_GALLERY_HINT =
   'Add as many as you like. Your public profile shows the first photos, in this order. See all photos opens the rest.';
 export const PROFILE_LIBRARY_INTRO =
-  'These photos are on your public profile, in the order you set. Any Charioteer community member can see them while Community is on.';
+  'These photos are on your public profile, in the order you set. Any IronFire community member can see them while Community is on.';
 export const PROFILE_LIBRARY_CLOSED =
   'Community is off, so other people cannot see these yet.';
 /** Owner links. Other people still receive the short shared lifetime below. */
@@ -24,7 +24,7 @@ export const PROFILE_SHARED_URL_SECONDS = 60;
 
 /** Shown in Edit profile and in the community consent. */
 export const PROFILE_PHOTO_WORDING =
-  'A profile picture and profile gallery are shown to signed-in community members while Community is on. They can report a photo.';
+  'A profile picture and profile gallery are shown to signed-in community members while Community is on, unless you untick Shared on profile. They can report a photo.';
 
 export type ProfilePhotoRole = 'avatar' | 'gallery';
 

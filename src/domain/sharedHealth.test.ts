@@ -114,12 +114,13 @@ describe('shared health counts each day once', () => {
       healthKinds: ['resting_heart_rate', 'sleep_hours', 'workout_minutes', 'steps'],
     });
     expect(view.health).toEqual(expect.arrayContaining([
-      'Resting heart rate average 60 bpm',
-      'Sleep average 7h 30m',
-      'Workouts average 38 min',
+      'Resting heart rate average 60 bpm · Garmin',
+      'Sleep average 7h 30m · Garmin',
+      'Workouts average 38 min · Garmin',
       'Steps average 8,000 steps',
     ]));
-    expect(view.health.join(' ')).not.toMatch(/Garmin|summary_id|token/i);
+    expect(view.health.find((line) => line.startsWith('Steps'))).toBe('Steps average 8,000 steps');
+    expect(view.health.join(' ')).not.toMatch(/summary_id|token/i);
     const quiet = projectPublicProfile(source, { ...defaultProfileSharing(), healthKinds: ['steps'] });
     expect(quiet.health).toEqual(['Steps average 8,000 steps']);
   });
