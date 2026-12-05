@@ -132,7 +132,9 @@ describe('routine player', () => {
     expect(screen).toContain('expo-speech');
     expect(screen).toContain('Skip rest');
     expect(screen).toContain('More info');
-    expect(screen).toContain('Form loop not on this build.');
+    expect(screen).not.toContain('Form loop not on this build.');
+    expect(screen).toContain('DrawnMove');
+    expect(screen).not.toContain('FormFigure');
     expect(screen).toContain('WARM_UP_TITLE');
     expect(screen).toContain('COOL_DOWN_TITLE');
   });

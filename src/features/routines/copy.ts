@@ -15,6 +15,9 @@ export type RoutineCopyId = keyof typeof ROUTINE_SOURCE;
 
 export const MOVE_UP_LINE = 'Hit the top of the rep range on all sets, then go to the next level.';
 
+/** Pending approval. Shown with Dumbbell squats. */
+export const DUMBBELL_SQUAT_SAFETY = 'Choose a weight you can control for every rep.';
+
 export function routineSource(programmeId: string): string | null {
   if (programmeId in ROUTINE_SOURCE) return ROUTINE_SOURCE[programmeId as RoutineCopyId];
   return null;

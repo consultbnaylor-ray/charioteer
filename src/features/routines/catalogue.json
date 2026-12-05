@@ -43,6 +43,16 @@
       "defaultReps": 10
     },
     {
+      "id": "dumbbell-squat",
+      "name": "Dumbbell squats",
+      "cues": [
+        "A dumbbell in each hand, by your sides.",
+        "Hips back, knees over your toes, chest up.",
+        "Choose a weight you can control for every rep."
+      ],
+      "defaultReps": 8
+    },
+    {
       "id": "reverse-lunge",
       "name": "Reverse lunges",
       "cues": ["Step one foot back.", "Front knee stays over the ankle.", "Swap sides as you go."],
@@ -294,7 +304,7 @@
     {
       "id": "legs",
       "name": "Legs",
-      "blurb": "Bodyweight legs. No kit.",
+      "blurb": "Squats and lunges. Advanced uses dumbbells.",
       "sessionType": "strength",
       "levels": [
         {
@@ -326,6 +336,72 @@
                 { "exerciseId": "squat", "sets": 2, "reps": 10, "repsMax": 12 },
                 { "exerciseId": "glute-bridge", "sets": 2, "reps": 10, "repsMax": 12 },
                 { "exerciseId": "reverse-lunge", "sets": 2, "reps": 8, "repsMax": 12, "perSide": true }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "intermediate",
+          "name": "Intermediate",
+          "restSeconds": 45,
+          "schedule": "2–3 days a week, not back to back.",
+          "rounds": 1,
+          "days": [
+            {
+              "day": 1,
+              "moves": [
+                { "exerciseId": "squat", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "glute-bridge", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "calf-raise", "sets": 3, "reps": 8, "repsMax": 12 }
+              ]
+            },
+            {
+              "day": 2,
+              "moves": [
+                { "exerciseId": "squat", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "reverse-lunge", "sets": 3, "reps": 8, "repsMax": 12, "perSide": true },
+                { "exerciseId": "wall-sit", "seconds": 30 }
+              ]
+            },
+            {
+              "day": 3,
+              "moves": [
+                { "exerciseId": "squat", "sets": 3, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "glute-bridge", "sets": 3, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "reverse-lunge", "sets": 3, "reps": 8, "repsMax": 12, "perSide": true }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "advanced",
+          "name": "Advanced",
+          "restSeconds": 30,
+          "schedule": "2–3 days a week, not back to back.",
+          "rounds": 1,
+          "days": [
+            {
+              "day": 1,
+              "moves": [
+                { "exerciseId": "dumbbell-squat", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "glute-bridge", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "calf-raise", "sets": 3, "reps": 8, "repsMax": 12 }
+              ]
+            },
+            {
+              "day": 2,
+              "moves": [
+                { "exerciseId": "dumbbell-squat", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "reverse-lunge", "sets": 3, "reps": 8, "repsMax": 12, "perSide": true },
+                { "exerciseId": "wall-sit", "seconds": 30 }
+              ]
+            },
+            {
+              "day": 3,
+              "moves": [
+                { "exerciseId": "dumbbell-squat", "sets": 3, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "glute-bridge", "sets": 3, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "reverse-lunge", "sets": 3, "reps": 8, "repsMax": 12, "perSide": true }
               ]
             }
           ]

@@ -28,7 +28,8 @@ import {
   WARM_UP_TITLE,
 } from '@/features/routines/copy';
 import { applyClipCommand, clipLoopCommand, type ClipSnapshot } from '@/features/routines/clipLoop';
-import { FormFigure } from '@/features/routines/FormFigure';
+import { DrawnMove } from '@/features/routines/DrawnMove';
+import { isDrawnMove } from '@/features/routines/drawnMoves';
 import { formLoopSource } from '@/features/routines/formLoops';
 import { RestFigure } from '@/features/routines/RestFigure';
 import { ProgrammeMore } from '@/features/routines/RoutineBrowse';
@@ -224,11 +225,10 @@ function FormLoop({ animationKey, name, pose }: { animationKey: string; name: st
       <FormFrame>
         {source != null ? (
           <LoopingClip key={animationKey} source={source} label={`${name} form`} />
-        ) : (
-          <FormFigure />
-        )}
+        ) : isDrawnMove(animationKey) ? (
+          <DrawnMove key={animationKey} pose={animationKey} label={`${name} form`} />
+        ) : null}
       </FormFrame>
-      {source == null ? <T variant="muted">Form loop not on this build.</T> : null}
     </View>
   );
 }

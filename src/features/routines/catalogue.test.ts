@@ -44,7 +44,7 @@ describe('routine catalogue', () => {
     const legs = programme('legs');
     const hiit = programme('home-gym-hiit');
     expect(arms.levels.map((level) => level.id)).toEqual(['beginner', 'intermediate', 'advanced']);
-    expect(legs.levels.map((level) => level.id)).toEqual(['beginner']);
+    expect(legs.levels.map((level) => level.id)).toEqual(['beginner', 'intermediate', 'advanced']);
     expect(hiit.levels.map((level) => level.id)).toEqual(['beginner']);
     expect(programme('build-arm-muscle').levels.map((level) => level.id)).toEqual(['beginner', 'intermediate', 'advanced']);
     expect(programme('core').levels.map((level) => level.id)).toEqual(['beginner', 'intermediate', 'advanced']);
@@ -114,7 +114,14 @@ describe('routine catalogue', () => {
     expect(playableSteps(pyramid!).filter((step) => step.exerciseId === 'mcgill-curl-up').map((step) => step.reps)).toEqual([6, 4, 2, 6, 4, 2]);
     expect(stepDose({ reps: 8, repsMax: 12, seconds: null, perSide: false })).toBe('8–12');
     expect(spokenCue({ name: 'Bicep curls', reps: 10, repsMax: 12, seconds: null, holdSeconds: null, perSide: false, setIndex: 0, setCount: 2 })).toBe('Bicep curls. Set 1 of 2. 10 to 12 reps.');
-    expect(findRoutineSession(ROUTINE_CATALOGUE, 'legs', 'advanced', 1)).toBeNull();
+    const beginnerSquat = findRoutineSession(ROUTINE_CATALOGUE, 'legs', 'beginner', 1);
+    const intermediateSquat = findRoutineSession(ROUTINE_CATALOGUE, 'legs', 'intermediate', 1);
+    const advancedSquat = findRoutineSession(ROUTINE_CATALOGUE, 'legs', 'advanced', 1);
+    expect(beginnerSquat?.moves[0]?.exerciseId).toBe('squat');
+    expect(intermediateSquat?.moves[0]?.exerciseId).toBe('squat');
+    expect(advancedSquat?.moves[0]?.exerciseId).toBe('dumbbell-squat');
+    expect(advancedSquat?.moves[0]?.name).toBe('Dumbbell squats');
+    expect(findRoutineSession(ROUTINE_CATALOGUE, 'home-gym-hiit', 'beginner', 1)?.moves.map((move) => move.exerciseId)).toContain('squat');
   });
 
   it('rejects a broken catalogue', () => {
