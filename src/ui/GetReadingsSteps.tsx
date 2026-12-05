@@ -4,11 +4,12 @@ import { Linking, Pressable, View } from 'react-native';
 import { GET_READINGS_HEADING, OPEN_GARMIN_CONNECT } from '@/domain/garminGetReadings';
 import { garminConnectOpenUrl } from '@/domain/healthRefresh';
 import { GarminConnectMark } from '@/ui/GarminAttribution';
+import { MoreInfo } from '@/ui/MoreInfo';
 import { useAppTheme } from '@/ui/theme';
 import { T } from '@/ui/ui';
 
 /**
- * Numbered steps under an empty chart, so the card says what to do rather than only "No readings yet".
+ * Numbered steps under an empty chart, closed behind the existing heading.
  * The Garmin Connect link shows only when that app's scheme opens on this phone.
  */
 export function GetReadingsSteps({ steps, garmin = false }: { steps: readonly string[]; garmin?: boolean }) {
@@ -34,8 +35,7 @@ export function GetReadingsSteps({ steps, garmin = false }: { steps: readonly st
 
   if (steps.length === 0) return null;
   return (
-    <View style={{ gap: 4 }} accessibilityLabel={`${GET_READINGS_HEADING}. ${steps.join(' ')}`}>
-      <T variant="label">{GET_READINGS_HEADING}</T>
+    <MoreInfo title={GET_READINGS_HEADING} about={GET_READINGS_HEADING}>
       {steps.map((step, index) => (
         <View key={step} style={{ flexDirection: 'row', gap: 6 }}>
           <T variant="muted" style={{ minWidth: 14 }}>{`${index + 1}.`}</T>
@@ -58,6 +58,6 @@ export function GetReadingsSteps({ steps, garmin = false }: { steps: readonly st
         </Pressable>
         </>
       ) : null}
-    </View>
+    </MoreInfo>
   );
 }

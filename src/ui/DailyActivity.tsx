@@ -83,7 +83,7 @@ import { workoutHistoryPeriod, WORKOUT_HISTORY_PERIODS } from '@/domain/workoutH
 import { openAppSettings } from '@/health/link';
 import { MetricRatingLines, RatingChip } from '@/ui/MetricRating';
 import { ExpandableRow } from '@/ui/ExpandableRow';
-import { DataMeaning } from '@/ui/MoreInfo';
+import { DataMeaning, MoreInfo } from '@/ui/MoreInfo';
 import { HrvExplainer } from '@/ui/HrvExplainer';
 import { goodZoneBand, statsToneColors } from '@/ui/statsPalette';
 import { ChartMeaningCopy, ReadingChart } from '@/ui/ReadingChart';
@@ -659,6 +659,7 @@ export const MovementCharts = memo(function MovementCharts({
         caption={chart.caption}
         figure={chart.latest ? vo2FigureText(chart.latest.value) : null}
         note={note}
+        aboutTitle="About VO2 max"
         format={(point) => `${Math.round(point.value * 10) / 10}`}
         garminNote={chart.latest ? null : chart.sourceLine}
         meaningLines={chart.latest ? vo2MeaningLines({ chart, age, sex }) : null}
@@ -1069,6 +1070,7 @@ function ActivityBars({
   meaningLines = null,
   figure = null,
   note = null,
+  aboutTitle = null,
   onSelect,
 }: {
   title: string;
@@ -1098,8 +1100,13 @@ function ActivityBars({
   caption?: string | null;
   /** The current figure, shown above the chart. */
   figure?: string | null;
-  /** One sentence under the figure. */
+  /** One sentence under the figure. Folded into `aboutTitle` when that control is set. */
   note?: string | null;
+  /**
+   * Folds `note` and `caption` behind this control.
+   * The title, source tags, figure, chart, and summary line stay on the card.
+   */
+  aboutTitle?: string | null;
   /** Thin line above the title, for a chart that is not in its own card. */
   divider?: boolean;
   /** Plain lines that lead "What this data means". They carry their own caveat, so the generic one is left off. */
@@ -1166,8 +1173,8 @@ function ActivityBars({
     <>
       <ChartSectionHeading icon={icon} divider={divider} source={cardSource}>{title}</ChartSectionHeading>
       {figure ? <T variant="display">{figure}</T> : null}
-      {note ? <T>{note}</T> : null}
-      {caption && !figure ? <T variant="muted">{caption}</T> : null}
+      {note && !aboutTitle ? <T>{note}</T> : null}
+      {caption && !figure && !aboutTitle ? <T variant="muted">{caption}</T> : null}
       {distanceSummary ? <T variant="display">{distanceSummary.total}</T> : null}
       {guide?.warning ? <RestingWarning text={guide.cardCare || 'Contact your GP or NHS 111.'} /> : null}
       {showLine ? (
@@ -1184,7 +1191,13 @@ function ActivityBars({
           onSelectDay={onSelect}
         />
       ) : null}
-      {caption && figure ? <T variant="muted">{caption}</T> : null}
+      {caption && figure && !aboutTitle ? <T variant="muted">{caption}</T> : null}
+      {aboutTitle && (note || caption) ? (
+        <MoreInfo title={aboutTitle} about={aboutTitle}>
+          {note ? <T>{note}</T> : null}
+          {caption ? <T variant="muted">{caption}</T> : null}
+        </MoreInfo>
+      ) : null}
       {drawBars ? (
         <View style={{ alignSelf: 'stretch', paddingHorizontal: 2, gap: 2 }}>
           {span <= 7 ? (
