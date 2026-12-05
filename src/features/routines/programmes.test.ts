@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -322,6 +323,24 @@ describe('Zagan cues', () => {
         }
       }
     }
+  });
+});
+
+describe('bundled routine assets', () => {
+  it('every require() in the routines code points at a file that exists, with the exact case', () => {
+    const dir = 'src/features/routines';
+    const files = readdirSync(dir).filter((name) => /\.(ts|tsx)$/.test(name) && !name.endsWith('.test.ts'));
+    let count = 0;
+    for (const file of files) {
+      const source = readFileSync(path.join(dir, file), 'utf8');
+      for (const match of source.matchAll(/require\('(\.[^']+)'\)/g)) {
+        const target = path.resolve(dir, match[1]!);
+        const listing = readdirSync(path.dirname(target));
+        expect(listing, `${file}: ${match[1]}`).toContain(path.basename(target));
+        count += 1;
+      }
+    }
+    expect(count).toBeGreaterThan(100);
   });
 });
 
