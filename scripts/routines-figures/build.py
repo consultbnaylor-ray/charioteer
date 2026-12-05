@@ -10,8 +10,10 @@ NAMES={ # move fn -> clip id
  'mountain_climber':'mountain-climber','long_lever_plank':'long-lever-plank','hollow_rock':'hollow-rock','russian_twist':'dumbbell-russian-twist',
  'hanging_leg_raise':'hanging-leg-raise','side_plank_hip_dip':'side-plank-hip-dip','weighted_sit_up':'weighted-sit-up',
  'ovh_triceps_ext':'overhead-triceps-extension','arm_circle':'arm-circle','shoulder_roll':'shoulder-roll','jumping_jack':'jumping-jack',
- 'overhead_press':'dumbbell-overhead-press'}
+ 'overhead_press':'dumbbell-overhead-press','rear_delt_fly':'rear-delt-fly'}
 M=34
+# Always bent over, so drawn a little bigger to read at the same size as the standing moves.
+KCAP={'rear_delt_fly':1.3}
 def frame_svg(fn,i,tf=''):
     s=moves.render(getattr(moves,fn)(i/N))
     if tf:
@@ -36,7 +38,7 @@ def bbox_union(fn):
 def fit(fn):
     x0,y0,x1,y1=bbox_union(fn)
     w=x1-x0; h=y1-y0
-    k=min(1.0,(480-2*M)/w,(480-2*M)/h)
+    k=min(KCAP.get(fn,1.0),(480-2*M)/w,(480-2*M)/h)
     cx=(x0+x1)/2; cy=(y0+y1)/2
     # keep standing figures standing low in the frame like the rest figure (bottom margin about 44)
     ty=240

@@ -314,3 +314,26 @@ MOVES = ['squat','dumbbell_squat','reverse_lunge','calf_raise','wall_sit','high_
          'single_leg_calf_raise','bulgarian','rdl','glute_bridge','floor_fly','mountain_climber','long_lever_plank','hollow_rock',
          'russian_twist','hanging_leg_raise','side_plank_hip_dip','weighted_sit_up','ovh_triceps_ext','arm_circle','shoulder_roll',
          'jumping_jack','overhead_press']
+
+# ------------------------------------------------------------------ bent-over rear delt fly
+def rear_delt_fly(x):
+    """Side view seen a little from above: hips hinged, back flat, soft knees.
+    Arms go out to the sides, so the near arm comes toward the camera (drawn lower and shorter)
+    and the far arm rises above the back. Two reps in the 6 s loop."""
+    d=sm(2*x); ax=262
+    hip=(ax+50, STAND_HIP+14); lean=74; sh=sh_from(hip,lean)
+    axis=unit(sub(sh,hip))
+    base=add(sh, mul(axis,-8*S))
+    th=8+72*d                      # 8 = hanging, 80 = out to the side
+    def arm3(side, sx, sy=0):
+        s0=add(base,(sx,sy))
+        def P(v): return (s0[0]+v[0]-0.42*v[2], s0[1]+v[1]+0.65*v[2])
+        def dv(a, L): r=math.radians(a); return (0, math.cos(r)*L, side*math.sin(r)*L)
+        e=dv(th+4, UARM); f=dv(th-14, FARM)
+        el=P(e); ha=P((e[0]+f[0]-6*S, e[1]+f[1], e[2]+f[2]))
+        return el, ha
+    ne,nh=arm3(1,0); fe,fh=arm3(-1,3*S,-24*S)
+    hold=lambda hand,elbow: dumbbell(hand,0)
+    return dict(hip=hip,shoulder=sh,near_ankle=(ax,ANK),far_ankle=(ax-8,ANK),near_hand=nh,far_hand=fh,near_elbow=ne,far_elbow=fe,
+                near_hold=hold,far_hold=hold,tilt=-28,leg_prefer=(-1,0))
+MOVES.append('rear_delt_fly')

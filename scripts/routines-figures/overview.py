@@ -1,7 +1,7 @@
 import glob,os,subprocess,json
 from PIL import Image,ImageDraw,ImageFont
 A='/workspace/routines-zagan/assets/routines'
-redrawn={'arm-circle','bulgarian-split-squat','calf-raise','dumbbell-floor-fly','dumbbell-overhead-press','dumbbell-rdl','dumbbell-russian-twist','dumbbell-squat','glute-bridge','hanging-leg-raise','high-knees','hollow-rock','jump-squat','jumping-jack','long-lever-plank','march','mountain-climber','overhead-triceps-extension','reverse-lunge','side-plank-hip-dip','single-leg-calf-raise','squat','wall-sit','weighted-sit-up'}
+redrawn={'arm-circle','bulgarian-split-squat','calf-raise','dumbbell-floor-fly','dumbbell-overhead-press','dumbbell-rdl','dumbbell-russian-twist','dumbbell-squat','glute-bridge','hanging-leg-raise','high-knees','hollow-rock','jump-squat','jumping-jack','long-lever-plank','march','mountain-climber','overhead-triceps-extension','reverse-lunge','side-plank-hip-dip','single-leg-calf-raise','squat','wall-sit','weighted-sit-up','rear-delt-fly'}
 newmoves={'bulgarian-split-squat','dumbbell-rdl','dumbbell-russian-twist','hanging-leg-raise','hollow-rock','jump-squat','jumping-jack','long-lever-plank','side-plank-hip-dip','single-leg-calf-raise','weighted-sit-up'}
 names=sorted(f.replace('.small.mp4','') for f in os.listdir(A) if f.endswith('.small.mp4'))
 cell=300; cols=6; rows=(len(names)+cols-1)//cols
