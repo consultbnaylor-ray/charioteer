@@ -97,7 +97,7 @@ import { donePlanTexts, draftHealthPlan, normaliseTrainingSchedule, presentShare
 import { nutritionAimChanged } from '@/domain/targetWeight';
 import { GOAL_PROGRESS_MAX_BYTES, goalProgressStoragePath } from '@/domain/goalProgress';
 import { analysisSectionsFromText, localStatsVerdict, sanitizeStatsAnalysis } from '@/domain/statsAnalysis';
-import { isPlannedSessionType, plannedEffortFrom, withPlannedMinutes, type PlannedSession, type PlannedSessionDraft } from '@/domain/plannedSession';
+import { isPlannedSessionType, plannedEffortFrom, PLANNED_MAX_MINUTES, PLANNED_MIN_MINUTES, withPlannedMinutes, type PlannedSession, type PlannedSessionDraft } from '@/domain/plannedSession';
 import { sampleGarminTrack } from '@/domain/workoutTrace';
 import { DEMO_GARMIN_RUN_ID, PEOPLE, createDemoDb, demoGarminReadings, type DemoAccount, type DemoDb } from '@/data/demo-seed';
 import { activityTypeFromKind } from '@/domain/fitnessSnapshot';
@@ -186,7 +186,7 @@ function bytesToDataUrl(bytes: Uint8Array): string {
 
 function plannedFromDraft(id: string, input: PlannedSessionDraft, doneAt: string | null): PlannedSession | null {
   if (!isPlannedSessionType(input.sessionType)) return null;
-  if (!Number.isFinite(input.durationMinutes) || input.durationMinutes < 10 || input.durationMinutes > 240) return null;
+  if (!Number.isFinite(input.durationMinutes) || input.durationMinutes < PLANNED_MIN_MINUTES || input.durationMinutes > PLANNED_MAX_MINUTES) return null;
   if (Number.isNaN(Date.parse(input.startsAt))) return null;
   return {
     id,

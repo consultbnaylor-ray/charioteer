@@ -46,3 +46,6 @@ export const COOL_DOWN_MOVES = [
   { name: 'Easy thigh stretch', dose: '30 s each side' },
 ] as const;
 export const COOL_DOWN_HINT = 'Ease off for 2–5 min. Then finish.';
+
+/** Above Start Warm-up on the day preview. Approved by Ben, 5 Dec 2026. */
+export const WATCH_START_LINE = 'Recording on a watch? Start a Strength workout on it now.';

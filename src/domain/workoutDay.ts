@@ -413,3 +413,27 @@ export function difficultyDetailLines(workout: DeviceWorkout, age: number | null
   }
   return lines;
 }
+
+/** Done screen, when no recorded workout overlaps yet. Only shown to someone whose phone has recorded workouts. */
+export const LINKED_WORKOUT_PENDING = 'No watch workout synced yet. If you recorded one, it links when it arrives.';
+
+/** The recorded workout a done session links to: its own minutes, heart rate and calories. Missing figures are left out. */
+export function linkedWorkoutLine(workout: Pick<DeviceWorkout, 'durationMinutes' | 'averageHeartRate' | 'energyKcal'>): string {
+  const bits = [`${Math.max(0, Math.round(workout.durationMinutes))} min`];
+  if (workout.averageHeartRate != null && Number.isFinite(workout.averageHeartRate) && workout.averageHeartRate > 0) {
+    bits.push(`avg heart rate ${Math.round(workout.averageHeartRate)} bpm`);
+  }
+  if (workout.energyKcal != null && Number.isFinite(workout.energyKcal) && workout.energyKcal > 0) {
+    bits.push(`${Math.round(workout.energyKcal)} kcal`);
+  }
+  return `Linked workout: ${bits.join(' · ')}`;
+}
+
+/** Someone with a recorded workout in the last 30 days is likely to record this one too. */
+export function recordsWorkouts(workouts: readonly Pick<DeviceWorkout, 'startedAt'>[], now = new Date()): boolean {
+  const since = now.getTime() - 30 * 24 * 60 * 60 * 1000;
+  return workouts.some((workout) => {
+    const at = Date.parse(workout.startedAt);
+    return Number.isFinite(at) && at >= since && at <= now.getTime() + 60_000;
+  });
+}

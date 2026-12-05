@@ -398,7 +398,7 @@ Deno.serve(async (req) => {
         startsAt: textOf(row.starts_at),
         durationMinutes: Number(row.duration_minutes),
         doneAt: textOf(row.done_at) || null,
-      }))),
+      })), garminActivities),
     ], garminActivities),
     bodyFatPct: typeof latestFat?.body_fat_pct === 'number' ? latestFat.body_fat_pct : null,
     leanMassKg: typeof latestLean?.lean_mass_kg === 'number' ? latestLean.lean_mass_kg : null,

@@ -88,8 +88,8 @@ export default function Health() {
   const { readings, samples: mergedHealth, workouts } = useHealthSources();
   const manual = useManualHealthRefresh(readings.connected);
   const healthSamples = useMemo(
-    () => withPlannedMinutes(mergedHealth, snap.plannedSessions),
-    [mergedHealth, snap.plannedSessions],
+    () => withPlannedMinutes(mergedHealth, snap.plannedSessions, workouts),
+    [mergedHealth, snap.plannedSessions, workouts],
   );
   const activeMinutes = useMemo(() => {
     const activeSeries = readings.activities.length > 0 || readings.dailies.some((day) => day.moderateMinutes != null || day.vigorousMinutes != null)

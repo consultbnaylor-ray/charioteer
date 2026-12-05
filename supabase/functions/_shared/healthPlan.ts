@@ -1186,8 +1186,36 @@ const DIARY_ACTIVITY: Record<string, number> = {
  * A finished workout-diary row counts as that day's session.
  * The same two kinds the phone writes, so the week can see the type.
  */
+/** Same slack as the app: a watch workout this close to a done plan is the same session. */
+const DIARY_OVERLAP_TOLERANCE_MS = 5 * 60_000;
+
+/** Any overlap with the planned slot or the stretch that ended at Done, same London day. Matches the app. */
+function diaryOverlapsWorkout(
+  row: { startsAt: string; durationMinutes: number; doneAt: string | null },
+  minutes: number,
+  workout: { startedAt: string; durationSeconds: number },
+): boolean {
+  if (londonDay(workout.startedAt) !== londonDay(row.startsAt)) return false;
+  const start = Date.parse(workout.startedAt);
+  if (!Number.isFinite(start)) return false;
+  const end = start + Math.max(0, workout.durationSeconds) * 1000;
+  const length = minutes * 60_000;
+  const windows: [number, number][] = [];
+  const planned = Date.parse(row.startsAt);
+  if (Number.isFinite(planned)) windows.push([planned, planned + length]);
+  const done = row.doneAt ? Date.parse(row.doneAt) : NaN;
+  if (Number.isFinite(done) && londonDay(new Date(done).toISOString()) === londonDay(row.startsAt)) windows.push([done - length, done]);
+  return windows.some(([from, to]) => Math.min(to + DIARY_OVERLAP_TOLERANCE_MS, end) >= Math.max(from - DIARY_OVERLAP_TOLERANCE_MS, start));
+}
+
+/**
+ * Done plans as manual workout minutes. A done plan that overlaps a recorded
+ * workout (Garmin here; the server cannot see Apple Health workouts) adds nothing,
+ * so the watch workout is counted once.
+ */
 export function diaryDoneHealthSamples(
   rows: readonly { sessionType: string; startsAt: string; durationMinutes: number; doneAt: string | null }[],
+  workouts: readonly { startedAt: string; durationSeconds: number }[] = [],
 ): { kind: string; value: number; recordedOn: string; source: 'manual' }[] {
   return rows.flatMap((row) => {
     if (!row.doneAt) return [];
@@ -1196,6 +1224,7 @@ export function diaryDoneHealthSamples(
     if (!activity || !Number.isFinite(minutes) || minutes <= 0 || !row.startsAt) return [];
     const recordedOn = londonDay(row.startsAt);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(recordedOn)) return [];
+    if (workouts.some((workout) => diaryOverlapsWorkout(row, minutes, workout))) return [];
     return [
       { kind: 'workout_minutes', value: minutes, recordedOn, source: 'manual' as const },
       { kind: `workout_type_${activity}`, value: minutes, recordedOn, source: 'manual' as const },

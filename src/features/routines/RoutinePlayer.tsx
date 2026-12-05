@@ -40,6 +40,7 @@ import {
   NOTHING_SAVED_LINE,
   elapsedSeconds,
   saveGuidedCompletion,
+  saveFailed,
   saveStatusLine,
   type GuidedCompletion,
   type GuidedSaveResult,
@@ -59,7 +60,11 @@ import {
   type PlayerState,
   type PlayerStep,
 } from '@/features/routines/player';
+import { overlappingWorkout } from '@/domain/plannedSession';
+import { LINKED_WORKOUT_PENDING, recordsWorkouts } from '@/domain/workoutDay';
+import { reloadHealthSources, useHealthSources } from '@/health/useHealthSources';
 import { useReduceMotion } from '@/ui/gridChrome';
+import { LinkedWorkout } from '@/ui/LinkedWorkout';
 import { radius, useAppTheme } from '@/ui/theme';
 import { Button, Card, ErrorNote, Screen, T } from '@/ui/ui';
 
@@ -330,6 +335,8 @@ function PlayerSession({ session }: { session: RoutineSession }) {
   const [pendingLog, setPendingLog] = useState<GuidedCompletion | null>(null);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [saveResult, setSaveResult] = useState<GuidedSaveResult | null>(null);
+  const { workouts } = useHealthSources();
   const [cooled, setCooled] = useState(session.programme.sessionType !== 'hiit');
   const existingRef = useRef(snap.plannedSessions ?? []);
   existingRef.current = snap.plannedSessions ?? [];
@@ -424,9 +431,14 @@ function PlayerSession({ session }: { session: RoutineSession }) {
       readLocal: () => AsyncStorage.getItem(LOCAL_LOG_STORAGE_KEY),
       writeLocal: (value) => AsyncStorage.setItem(LOCAL_LOG_STORAGE_KEY, value),
     }, pendingLog).then((result: GuidedSaveResult) => {
-      if (live) setStatus(saveStatusLine(result));
+      if (!live) return;
+      setSaveResult(result);
+      setStatus(saveStatusLine(result));
     }).catch(() => {
-      if (live) setStatus(saveStatusLine({ where: 'phone', reason: 'save-failed' }));
+      if (!live) return;
+      const failed: GuidedSaveResult = { where: 'phone', reason: 'save-failed' };
+      setSaveResult(failed);
+      setStatus(saveStatusLine(failed));
     }).finally(() => {
       if (live) setSaving(false);
     });
@@ -434,6 +446,18 @@ function PlayerSession({ session }: { session: RoutineSession }) {
       live = false;
     };
   }, [pendingLog, repo]);
+
+  useEffect(() => {
+    if (!finished) return undefined;
+    reloadHealthSources();
+    let tries = 0;
+    const id = setInterval(() => {
+      tries += 1;
+      reloadHealthSources();
+      if (tries >= 5) clearInterval(id);
+    }, 60_000);
+    return () => clearInterval(id);
+  }, [finished]);
 
   function apply(step: PlayerStep) {
     if (step.state === playerRef.current) return;
@@ -466,7 +490,12 @@ function PlayerSession({ session }: { session: RoutineSession }) {
   }
 
   if (finished) {
-    const failed = status?.includes('did not update') ? status : null;
+    const failed = saveFailed(saveResult) ? status : null;
+    const linked = overlappingWorkout({
+      startsAt: startedAt.current,
+      durationMinutes: Math.max(1, Math.round(finished.seconds / 60)),
+      doneAt: finished.endedAt,
+    }, workouts);
     return (
       <Screen eyebrow="Workouts" title="Done" intro="Session finished.">
         <Card>
@@ -480,6 +509,8 @@ function PlayerSession({ session }: { session: RoutineSession }) {
         {failed ? <ErrorNote>{failed}</ErrorNote> : null}
         {!failed && status ? <T>{status}</T> : null}
         {!saving && !status && finished.completed < 1 ? <T>{NOTHING_SAVED_LINE}</T> : null}
+        {linked ? <LinkedWorkout workout={linked} /> : null}
+        {!linked && finished.completed > 0 && recordsWorkouts(workouts) ? <T variant="muted">{LINKED_WORKOUT_PENDING}</T> : null}
         <Button label="Back to workouts" onPress={() => router.dismissTo('/workouts' as never)} />
       </Screen>
     );

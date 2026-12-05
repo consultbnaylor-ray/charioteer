@@ -6,6 +6,7 @@ import type { HealthSample } from '@/data/types';
 import { emptyAppleDailyActivity, type AppleDailyActivity } from '@/domain/dailyActivity';
 import { emptyGarminReadings, type GarminReadings } from '@/domain/garminConnect';
 import { mergeHealthSamples, mergeWorkouts } from '@/domain/healthSources';
+import { setKnownWorkouts } from '@/domain/knownWorkouts';
 import type { DeviceWorkout } from '@/domain/workoutRoute';
 import { listDailyActivity } from '@/health/dailyActivity';
 import { listDeviceWorkouts } from '@/health/workoutRoute';
@@ -104,6 +105,7 @@ function refreshHealthSources(repo: SourceRepo, consent: boolean, force = false)
     const signature = sourceSignature(next);
     if (signature === cacheSignature) return;
     cache = next;
+    setKnownWorkouts(mergeWorkouts(next.apple, next.readings.activities));
     cacheSignature = signature;
     emit();
   }).finally(() => {

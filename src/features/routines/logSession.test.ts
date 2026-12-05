@@ -8,7 +8,9 @@ import {
   parseLocalLogs,
   planGuidedLog,
   saveGuidedCompletion,
+  saveFailed,
   saveStatusLine,
+  SAVED_TO_WORKOUTS_LINE,
   type GuidedCompletion,
   type GuidedSaveDeps,
 } from './logSession';
@@ -69,7 +71,7 @@ function memory(existing: readonly PlannedSession[] = []) {
 }
 
 describe('guided routine log', () => {
-  it('creates a done strength plan when the session is at least 10 minutes', async () => {
+  it('creates a done strength plan in IronFire Workouts', async () => {
     const store = memory();
     const result = await saveGuidedCompletion(store.deps, completion());
     expect(result).toEqual({ where: 'calendar', action: 'created', sessionType: 'strength', minutes: 12 });
@@ -92,7 +94,9 @@ describe('guided routine log', () => {
         doneAt: ended,
       },
     }]);
-    expect(saveStatusLine(result)).toBe('Saved on your workout calendar as Strength, 12 min.');
+    expect(saveStatusLine(result)).toBe('Saved to IronFire Workouts.');
+    expect(SAVED_TO_WORKOUTS_LINE).toBe('Saved to IronFire Workouts.');
+    expect(saveFailed(result)).toBe(false);
     expect(saveStatusLine(result).toLowerCase()).not.toContain('calor');
   });
 
@@ -106,7 +110,7 @@ describe('guided routine log', () => {
       id: open.id,
       input: expect.objectContaining({ doneAt: ended, durationMinutes: 12, note: 'Arms · Beginner · Day 1' }),
     }]);
-    expect(saveStatusLine(done)).toBe("Marked today's Strength session done. 12 min on the calendar.");
+    expect(saveStatusLine(done)).toBe('Saved to IronFire Workouts.');
 
     const noted = memory([session({ note: 'Pads' })]);
     await saveGuidedCompletion(noted.deps, completion());
@@ -122,15 +126,34 @@ describe('guided routine log', () => {
     expect(hiitResult).toMatchObject({ sessionType: 'hiit' });
     expect(hiit.saves[0]).toMatchObject({ sessionType: 'hiit', plannedEffort: 'hard' });
 
+    // A short routine now goes to IronFire Workouts too (1 minute and up).
     const short = memory([open]);
-    const kept = await saveGuidedCompletion(short.deps, completion({ endedAt: '2026-12-04T12:06:00.000Z' }));
+    const shortDone = await saveGuidedCompletion(short.deps, completion({ endedAt: '2026-12-04T12:06:00.000Z' }));
+    expect(shortDone).toMatchObject({ where: 'calendar', action: 'completed', minutes: 6 });
+    expect(short.updates[0]).toMatchObject({ input: { durationMinutes: 6, doneAt: '2026-12-04T12:06:00.000Z' } });
+
+    // Under a minute stays on the phone.
+    const tiny = memory([open]);
+    const kept = await saveGuidedCompletion(tiny.deps, completion({ endedAt: '2026-12-04T12:00:20.000Z' }));
     expect(kept).toEqual({ where: 'phone', reason: 'short' });
-    expect(short.saves).toEqual([]);
-    expect(short.updates).toEqual([]);
-    const logs = parseLocalLogs(short.read());
+    expect(tiny.saves).toEqual([]);
+    expect(tiny.updates).toEqual([]);
+    const logs = parseLocalLogs(tiny.read());
     expect(logs).toHaveLength(1);
-    expect(logs[0]).toMatchObject({ reason: 'short', durationSeconds: 360, exercisesCompleted: 4 });
-    expect(saveStatusLine(kept)).toContain('starts at 10 minutes');
+    expect(logs[0]).toMatchObject({ reason: 'short', durationSeconds: 20, exercisesCompleted: 4 });
+    expect(saveStatusLine(kept)).toBe('Saved on this phone. IronFire Workouts needs at least 1 minute, so this one stays here.');
+
+    // Before the one-minute migration is applied the table refuses under 10 minutes: kept on the phone, as before.
+    const refused = memory();
+    refused.deps.savePlannedSession = async () => {
+      throw new Error('new row violates check constraint "planned_sessions_duration_minutes_check"');
+    };
+    const notTaken = await saveGuidedCompletion(refused.deps, completion({ endedAt: '2026-12-04T12:06:00.000Z' }));
+    expect(notTaken).toEqual({ where: 'phone', reason: 'short-refused' });
+    expect(parseLocalLogs(refused.read())[0]).toMatchObject({ reason: 'short-refused', durationSeconds: 360 });
+    expect(saveStatusLine(notTaken)).toBe("Saved on this phone. IronFire Workouts didn't take this short session, so it stays here.");
+    expect(saveFailed(notTaken)).toBe(false);
+    for (const line of [saveStatusLine(kept), saveStatusLine(notTaken)]) expect(line).not.toMatch(/saved to ironfire workouts|account/i);
     expect(NOTHING_SAVED_LINE).toContain('Tick Done');
   });
 
@@ -142,7 +165,8 @@ describe('guided routine log', () => {
     const failed = await saveGuidedCompletion(store.deps, completion());
     expect(failed).toEqual({ where: 'phone', reason: 'save-failed' });
     expect(parseLocalLogs(store.read())[0]).toMatchObject({ reason: 'save-failed' });
-    expect(saveStatusLine(failed)).toBe('Saved on this phone. The calendar did not update.');
+    expect(saveStatusLine(failed)).toBe('Saved on this phone. IronFire Workouts did not update.');
+    expect(saveFailed(failed)).toBe(true);
 
     const long = planGuidedLog({
       completion: completion({ endedAt: '2026-12-04T16:30:00.000Z' }),
@@ -151,6 +175,7 @@ describe('guided routine log', () => {
     });
     expect(long.where).toBe('phone');
     if (long.where === 'phone') expect(long.reason).toBe('long');
+    expect(saveStatusLine({ where: 'phone', reason: 'long' })).toBe('Saved on this phone. IronFire Workouts stops at 240 minutes, so this longer session stays here.');
 
     const otherDay = planGuidedLog({
       completion: completion(),
@@ -167,7 +192,7 @@ describe('guided routine log', () => {
     for (let index = 0; index < LOCAL_LOG_LIMIT + 2; index += 1) {
       await saveGuidedCompletion(
         { ...pile.deps, id: `row-${index}` },
-        completion({ endedAt: '2026-12-04T12:04:00.000Z' }),
+        completion({ endedAt: '2026-12-04T12:00:20.000Z' }),
       );
     }
     expect(parseLocalLogs(pile.read())).toHaveLength(LOCAL_LOG_LIMIT);

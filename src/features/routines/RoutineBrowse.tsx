@@ -11,7 +11,7 @@ import {
   moveLine,
   type RoutineCatalogue,
 } from '@/features/routines/catalogue';
-import { MOVE_UP_LINE, ROUTINE_SAFETY, routineSource, showsMoveUp } from '@/features/routines/copy';
+import { MOVE_UP_LINE, ROUTINE_SAFETY, routineSource, showsMoveUp, WATCH_START_LINE } from '@/features/routines/copy';
 import { StepList } from '@/features/routines/StepList';
 import { radius, useAppTheme } from '@/ui/theme';
 import { Button, Card, Screen, T } from '@/ui/ui';
@@ -207,13 +207,16 @@ export function SessionPreview({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: 
       title={session.level.days.length === 1 ? 'Session' : `Day ${session.day.day}`}
       intro={`${session.programme.name} · ${session.level.name}`}
       footer={(
-        <Button
-          label="Start Warm-up"
-          onPress={() => router.push({
-            pathname: '/routine-play',
-            params: { programmeId: session.programme.id, levelId: session.level.id, day: String(session.day.day) },
-          })}
-        />
+        <View style={{ gap: 8 }}>
+          <T variant="muted">{WATCH_START_LINE}</T>
+          <Button
+            label="Start Warm-up"
+            onPress={() => router.push({
+              pathname: '/routine-play',
+              params: { programmeId: session.programme.id, levelId: session.level.id, day: String(session.day.day) },
+            })}
+          />
+        </View>
       )}
     >
       {cycling ? <T>{cycling} rounds, in this order. Rest {session.level.restLabel}.</T> : null}

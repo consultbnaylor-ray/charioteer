@@ -1,10 +1,16 @@
-import { sessionDay, SESSION_TYPE_LABEL, type PlannedEffort, type PlannedSession, type PlannedSessionDraft } from '@/domain/plannedSession';
+import { PLANNED_MAX_MINUTES, PLANNED_MIN_MINUTES, sessionDay, type PlannedEffort, type PlannedSession, type PlannedSessionDraft } from '@/domain/plannedSession';
 
 import type { RoutineLevelId, RoutineSessionType } from './catalogue';
 
-/** planned_sessions rejects a length outside this range. Shorter routines stay on the phone. */
-export const CALENDAR_MIN_MINUTES = 10;
-export const CALENDAR_MAX_MINUTES = 240;
+/**
+ * IronFire Workouts (planned_sessions) takes 1 to 240 minutes once migration
+ * 20261205060000_planned_sessions_one_minute.sql is applied. Before that the
+ * table still refuses under 10, so a short write that fails stays on the phone.
+ */
+export const CALENDAR_MIN_MINUTES = PLANNED_MIN_MINUTES;
+export const CALENDAR_MAX_MINUTES = PLANNED_MAX_MINUTES;
+/** The old table floor. A refused write below it is reported as a short session kept on the phone. */
+export const LEGACY_CALENDAR_MIN_MINUTES = 10;
 export const LOCAL_LOG_LIMIT = 40;
 export const LOCAL_LOG_STORAGE_KEY = 'charioteer.guidedRoutine.log.v1';
 
@@ -21,7 +27,7 @@ export type GuidedCompletion = {
   exerciseCount: number;
 };
 
-export type LocalLogReason = 'short' | 'long' | 'invalid' | 'save-failed';
+export type LocalLogReason = 'short' | 'long' | 'invalid' | 'short-refused' | 'save-failed';
 
 export type LocalRoutineLog = {
   id: string;
@@ -53,7 +59,7 @@ export type GuidedLogPlan =
     doneAt: string;
     draft: PlannedSessionDraft;
   }
-  | { where: 'phone'; reason: Exclude<LocalLogReason, 'save-failed'>; record: LocalRoutineLog };
+  | { where: 'phone'; reason: Exclude<LocalLogReason, 'save-failed' | 'short-refused'>; record: LocalRoutineLog };
 
 export type GuidedSaveResult =
   | { where: 'calendar'; action: 'created' | 'completed'; sessionType: RoutineSessionType; minutes: number }
@@ -121,7 +127,7 @@ function openSession(existing: readonly PlannedSession[], completion: GuidedComp
 
 /**
  * Create a done strength or HIIT plan, or mark today's matching plan done.
- * A length outside 10 to 240 minutes cannot use that table, so it stays on the phone.
+ * A length outside 1 to 240 minutes cannot use that table, so it stays on the phone.
  * This does not write a workout to Apple Health.
  */
 export function planGuidedLog(input: {
@@ -189,7 +195,7 @@ function asLocalLog(row: unknown): LocalRoutineLog | null {
   if (!row || typeof row !== 'object') return null;
   const record = row as Record<string, unknown>;
   const reason = record.reason;
-  if (reason !== 'short' && reason !== 'long' && reason !== 'invalid' && reason !== 'save-failed') return null;
+  if (reason !== 'short' && reason !== 'long' && reason !== 'invalid' && reason !== 'short-refused' && reason !== 'save-failed') return null;
   if (record.sessionType !== 'strength' && record.sessionType !== 'hiit') return null;
   if (typeof record.id !== 'string' || typeof record.programmeId !== 'string' || typeof record.programmeName !== 'string') return null;
   if (typeof record.levelName !== 'string' || typeof record.startedAt !== 'string' || typeof record.endedAt !== 'string') return null;
@@ -244,19 +250,26 @@ export async function saveGuidedCompletion(deps: GuidedSaveDeps, completion: Gui
     }
     return { where: 'calendar', action: plan.action, sessionType: completion.sessionType, minutes: plan.minutes };
   } catch {
-    await remember(deps, localRecord(completion, deps.id, 'save-failed', elapsedSeconds(completion.startedAt, completion.endedAt) ?? 0));
-    return { where: 'phone', reason: 'save-failed' };
+    // Until the one-minute migration is applied the table refuses a short session. Keep it here, as before.
+    const reason: LocalLogReason = plan.minutes < LEGACY_CALENDAR_MIN_MINUTES ? 'short-refused' : 'save-failed';
+    await remember(deps, localRecord(completion, deps.id, reason, elapsedSeconds(completion.startedAt, completion.endedAt) ?? 0));
+    return { where: 'phone', reason };
   }
 }
 
+export const SAVED_TO_WORKOUTS_LINE = 'Saved to IronFire Workouts.';
+
+/** Honest about where it went. A phone-only line never claims the account saved it. */
 export function saveStatusLine(result: GuidedSaveResult): string {
-  if (result.where === 'calendar') {
-    const label = SESSION_TYPE_LABEL[result.sessionType];
-    if (result.action === 'completed') return `Marked today's ${label} session done. ${result.minutes} min on the calendar.`;
-    return `Saved on your workout calendar as ${label}, ${result.minutes} min.`;
-  }
-  if (result.reason === 'short') return 'Saved on this phone. The calendar starts at 10 minutes, so this shorter session stays here.';
-  if (result.reason === 'long') return 'Saved on this phone. The calendar stops at 240 minutes, so this longer session stays here.';
+  if (result.where === 'calendar') return SAVED_TO_WORKOUTS_LINE;
+  if (result.reason === 'short') return 'Saved on this phone. IronFire Workouts needs at least 1 minute, so this one stays here.';
+  if (result.reason === 'short-refused') return "Saved on this phone. IronFire Workouts didn't take this short session, so it stays here.";
+  if (result.reason === 'long') return 'Saved on this phone. IronFire Workouts stops at 240 minutes, so this longer session stays here.';
   if (result.reason === 'invalid') return 'Saved on this phone. The time on this session could not be read.';
-  return 'Saved on this phone. The calendar did not update.';
+  return 'Saved on this phone. IronFire Workouts did not update.';
+}
+
+/** The save went wrong, rather than the session being too short or long for the table. */
+export function saveFailed(result: GuidedSaveResult | null): boolean {
+  return result?.where === 'phone' && result.reason === 'save-failed';
 }
