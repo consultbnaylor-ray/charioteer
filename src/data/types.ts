@@ -219,6 +219,8 @@ export type ThumosMessage = {
   content: string;
   mode: ThumosMode | 'opening';
   createdAt: string;
+  /** True when Garmin readings were in the prompt for this reply. Garmin's attribution shows under it. */
+  usedGarminData?: boolean;
 };
 export type SavedQuote = { quoteId: string; createdAt: string };
 

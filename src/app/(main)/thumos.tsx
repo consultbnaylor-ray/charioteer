@@ -13,21 +13,19 @@ import { AiGateNotice } from '@/domain/aiGate';
 import { coachUsageSnapshot, subscribeCoachUsage } from '@/domain/coachUsage';
 import { usageNearlyFull } from '@/domain/tierLimits';
 import { asUserFacing, shownError } from '@/domain/errors';
-import { garminContextHasReadings } from '@/domain/garminConnect';
 import { OUTSIDE_CRISIS_LINE } from '@/domain/outdoorRoute';
 import { showsSoberRecord } from '@/domain/stage';
 import { VISIBLE_SAFETY_LINE } from '@/domain/visibleSafety';
 import { AiCreditLine } from '@/ui/AiCreditLine';
 import { CHECK_CONNECTION, EDGE_STATE_LABEL, SIGN_IN_AGAIN, isThumosFallback, type EdgeSendState } from '@/domain/edgeRetry';
 import { CRAVING_LINE, inferThumosMode, SCRIPTED_COACH_REPLY, THUMOS_INTRO, THUMOS_UNREACHABLE, OPENING_LINE, type ThumosMode } from '@/domain/thumos';
-import { THUMOS_LINE_CAP, groupThumosByDay, messageNeedsMore, visibleThumos } from '@/domain/thumosThread';
+import { THUMOS_LINE_CAP, groupThumosByDay, messageNeedsMore, showsGarminAttribution, visibleThumos } from '@/domain/thumosThread';
 import { isPausedCoachingText } from '@/domain/pausedCoaching';
 import { formatClock, urgeRemainingSeconds } from '@/domain/urge';
 import { clearUrge, restartUrge } from '@/features/urgeSession';
 import { VOICE_COPY } from '@/domain/voice';
 import { VOICE_ENABLED } from '@/domain/voiceFlag';
 import { createVoiceRuntime, voiceStatusLabel, type VoiceRuntime } from '@/domain/voiceSession';
-import { useHealthSources } from '@/health/useHealthSources';
 import { briefingFromSnapshot } from '@/voice/briefing';
 import { VoiceCall } from '@/voice/call';
 import { ExpandableRow } from '@/ui/ExpandableRow';
@@ -44,7 +42,6 @@ export default function Thumos() {
   const sos = params.mode === 'craving';
   const snap = useSnapshot();
   const repo = useRepository();
-  const { readings } = useHealthSources();
   const router = useRouter();
   const theme = useAppTheme();
   const profile = snap.profile;
@@ -126,11 +123,6 @@ export default function Thumos() {
 
   if (!profile) return null;
   const thread = snap.thumos.filter((message) => !(message.role === 'guide' && message.content === CRAVING_LINE));
-  const latestAssistant = [...thread].reverse().find((message) => message.role !== 'user');
-  const garminNote = profile.consentAi === true
-    && profile.consentHealth === true
-    && !(latestAssistant && isPausedCoachingText(latestAssistant.content))
-    && garminContextHasReadings(readings);
   const { visible, earlier } = visibleThumos(thread, keptSend);
   const activity = `${outgoing ?? ''}|${liveReply}|${pending ? 1 : 0}`;
   const pinToken = introOpen === null
@@ -322,7 +314,6 @@ export default function Thumos() {
           liveReply={liveReply}
           statusLine={sendState ? EDGE_STATE_LABEL[sendState] : null}
         />
-        <ThumosGarminNote show={garminNote} />
         {VOICE_ENABLED && inCall && voice ? (
           <Card style={{ borderColor: theme.colors.ink, borderWidth: 2 }}>
             <T variant="label">Voice</T>
@@ -432,7 +423,7 @@ function ThumosIntro({ open, onToggle }: { open: boolean; onToggle: () => void }
   );
 }
 
-function Bubble({ mine, text }: { mine: boolean; text: string }) {
+function Bubble({ mine, text, garmin = false }: { mine: boolean; text: string; garmin?: boolean }) {
   const theme = useAppTheme();
   const [open, setOpen] = useState(false);
   const long = messageNeedsMore(text);
@@ -469,6 +460,7 @@ function Bubble({ mine, text }: { mine: boolean; text: string }) {
         </View>
       </View>
       {paused ? <PausedCoachingLink /> : null}
+      <ThumosGarminNote show={!mine && garmin} />
     </View>
   );
 }
@@ -484,7 +476,7 @@ function EarlierDay({ heading, messages }: { heading: string; messages: ThumosMe
         onPress={() => setOpen((value) => !value)}
       />
       {open ? messages.map((message) => (
-        <Bubble key={message.id} mine={message.role === 'user'} text={message.content} />
+        <Bubble key={message.id} mine={message.role === 'user'} text={message.content} garmin={showsGarminAttribution(message)} />
       )) : null}
     </View>
   );
@@ -522,7 +514,7 @@ function ThumosTranscript({
       ) : null}
       {earlierOpen ? days.map((day) => <EarlierDay key={day.day} heading={day.heading} messages={day.messages} />) : null}
       {messages.map((message) => (
-        <Bubble key={message.id} mine={message.role === 'user'} text={message.content} />
+        <Bubble key={message.id} mine={message.role === 'user'} text={message.content} garmin={showsGarminAttribution(message)} />
       ))}
       {pending && outgoing && !messages.some((message) => message.role === 'user' && message.content === outgoing) ? <Bubble mine text={outgoing} /> : null}
       {pending && !messages.some((message) => message.role !== 'user' && message.content === liveReply) ? <Bubble mine={false} text={liveReply || statusLine || 'Waiting for Thumos…'} /> : null}
