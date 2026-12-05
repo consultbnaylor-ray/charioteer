@@ -1,7 +1,7 @@
 /**
  * Bundled Zagan clips for the guided routines' spoken cues, keyed as in
  * zaganCueManifest.json. Metro needs a static require per file.
- * Not wired into RoutinePlayer yet.
+ * RoutinePlayer plays a line's clips in this order, and speaks the line if one is missing.
  */
 export const ROUTINE_ZAGAN_SOURCES: Record<string, number> = {
   'dose-10-reps': require('../../../assets/audio/routines-zagan/dose-10-reps.m4a'),

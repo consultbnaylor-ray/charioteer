@@ -1,7 +1,7 @@
 /**
  * Small silent MP4 loops, 480×480, keyed by exercise id.
  * These are the .small.mp4 encodes. Arm circles and the dumbbell floor fly
- * are left out on purpose: those clips are weak, so the stick figure stays.
+ * are left out on purpose: those clips are weak, and drawn figures cover them.
  * Metro only bundles a require it can see.
  */
 const FORM_LOOPS: Record<string, number> = {

@@ -31,7 +31,10 @@ import { applyClipCommand, clipLoopCommand, type ClipSnapshot } from '@/features
 import { DrawnMove } from '@/features/routines/DrawnMove';
 import { isDrawnMove } from '@/features/routines/drawnMoves';
 import { formLoopSource } from '@/features/routines/formLoops';
+import { MoveProgress } from '@/features/routines/MoveProgress';
 import { RestFigure } from '@/features/routines/RestFigure';
+import { playRoutineCue, stopRoutineCue } from '@/features/routines/routineCuePlayer';
+import { StepList } from '@/features/routines/StepList';
 import { ProgrammeMore } from '@/features/routines/RoutineBrowse';
 import {
   LOCAL_LOG_STORAGE_KEY,
@@ -49,8 +52,6 @@ import {
   createPlayer,
   endEarly,
   formatElapsed,
-  progressLabel,
-  progressSegments,
   skip,
   skipRest,
   tickMove,
@@ -58,7 +59,6 @@ import {
   type MoveClock,
   type PlayerState,
   type PlayerStep,
-  type ProgressSegment,
 } from '@/features/routines/player';
 import { radius, useAppTheme } from '@/ui/theme';
 import { Button, Card, ErrorNote, Screen, T } from '@/ui/ui';
@@ -76,7 +76,16 @@ function buzz() {
     .catch(() => undefined);
 }
 
+function stopSpeech() {
+  void import('expo-speech').then((Speech) => Speech.stop()).catch(() => undefined);
+}
+
 function talk(line: string) {
+  stopRoutineCue();
+  if (playRoutineCue(line)) {
+    stopSpeech();
+    return;
+  }
   void import('expo-speech')
     .then((Speech) => {
       Speech.stop();
@@ -86,27 +95,8 @@ function talk(line: string) {
 }
 
 function stopTalk() {
-  void import('expo-speech').then((Speech) => Speech.stop()).catch(() => undefined);
-}
-
-function ProgressBar({ segments, label }: { segments: readonly ProgressSegment[]; label: string }) {
-  const theme = useAppTheme();
-  return (
-    <View accessibilityRole="progressbar" accessibilityLabel={label} style={{ flexDirection: 'row', gap: 4 }}>
-      {segments.map((segment, index) => (
-        <View
-          key={index}
-          style={{
-            flex: 1,
-            height: 10,
-            borderRadius: 5,
-            backgroundColor: segment === 'ahead' ? theme.colors.line : theme.colors.ink,
-            opacity: segment === 'now' ? 0.45 : 1,
-          }}
-        />
-      ))}
-    </View>
-  );
+  stopRoutineCue();
+  stopSpeech();
 }
 
 function DoneTick({ onPress }: { onPress: () => void }) {
@@ -257,12 +247,7 @@ function PrepList({ title, minutes, hint, moves, action, onAction, programmeId, 
 }) {
   return (
     <Screen eyebrow="Workouts" title={title} intro={minutes} footer={<Button label={action} onPress={onAction} />}>
-      {moves.map((move) => (
-        <Card key={move.name}>
-          <T variant="title">{move.name}</T>
-          <T variant="display">{move.dose}</T>
-        </Card>
-      ))}
+      <StepList rows={moves} />
       <T variant="muted">{hint}</T>
       <ProgrammeMore programmeId={programmeId} levelCount={levelCount} />
     </Screen>
@@ -520,7 +505,7 @@ function PlayerSession({ session }: { session: RoutineSession }) {
       intro={resting ? 'Between moves.' : `${session.programme.name} · Day ${session.day.day}`}
       footer={footer}
     >
-      <ProgressBar segments={progressSegments(player)} label={progressLabel(player)} />
+      <MoveProgress state={player} names={steps.map((step) => step.name)} />
       <FormLoop pose={resting ? 'rest' : 'move'} animationKey={move.animationKey} name={move.name} />
       <Text
         accessibilityLiveRegion={resting || move.seconds != null ? 'polite' : undefined}

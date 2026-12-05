@@ -6,7 +6,29 @@
 
 import { REST_COLOURS, REST_LOOP_STEPS } from './restPose';
 
-export const DRAWN_MOVES = ['squat', 'dumbbell-squat', 'reverse-lunge', 'calf-raise', 'wall-sit', 'high-knees'] as const;
+export const DRAWN_MOVES = [
+  'squat',
+  'dumbbell-squat',
+  'reverse-lunge',
+  'calf-raise',
+  'wall-sit',
+  'high-knees',
+  'arm-circle',
+  'dumbbell-floor-fly',
+  'march',
+  'shoulder-roll',
+  'thigh-stretch',
+] as const;
+
+/** Warm-up and cool-down names. These are not catalogue exercises. */
+export const PREP_FIGURE = {
+  'March on the spot': 'march',
+  'Arm circles': 'arm-circle',
+  'Shoulder rolls': 'shoulder-roll',
+  'Easy squats': 'squat',
+  'Slow march': 'march',
+  'Easy thigh stretch': 'thigh-stretch',
+} as const satisfies Record<string, DrawnMoveId>;
 
 export type DrawnMoveId = (typeof DRAWN_MOVES)[number];
 
@@ -21,6 +43,13 @@ export function drawnLift(step: number, reduceMotion: boolean, steps = REST_LOOP
   if (reduceMotion || steps <= 0) return 1;
   const turn = ((step % steps) + steps) % steps;
   return Math.sin((turn / steps) * Math.PI);
+}
+
+/** 0 to 1 across one loop, for moves that travel in a circle. Reduced motion holds a mid frame. */
+export function drawnCycle(step: number, reduceMotion: boolean, steps = REST_LOOP_STEPS): number {
+  if (reduceMotion || steps <= 0) return 0.25;
+  const turn = ((step % steps) + steps) % steps;
+  return turn / steps;
 }
 
 function clamp(lift: number): number {
@@ -292,11 +321,154 @@ export function highKneesSvg(lift: number): string {
   ].join(''));
 }
 
-export function drawnMoveSvg(id: DrawnMoveId, lift: number): string {
+function headMark(at: Pt): string {
+  return `<circle cx="${n(at.x)}" cy="${n(at.y)}" r="32" fill="${REST_COLOURS.skin}"/>` +
+    `<path d="M${n(at.x + 12)} ${n(at.y - 6)} c-4 -28 26 -30 34 -8 z" fill="${REST_COLOURS.hair}"/>`;
+}
+
+function standingLegs(hip: Pt): string {
+  const knee = { x: hip.x + 4, y: hip.y + 108 };
+  const heel = { x: knee.x + 8, y: 408 };
+  const toe = { x: heel.x - 72, y: 414 };
+  return [
+    shoe(heel, toe),
+    line(heel, knee, REST_COLOURS.skin, 24),
+    line(knee, hip, REST_COLOURS.skin, 24),
+    line(hip, { x: hip.x, y: hip.y + 36 }, REST_COLOURS.shorts, 28),
+    line(hip, { x: hip.x + 10, y: hip.y + 32 }, REST_COLOURS.stripe, 5),
+  ].join('');
+}
+
+/** Arms circle from the sides. Phase 0.25 is arms forward, the reduced-motion frame. */
+export function armCircleSvg(cycle: number): string {
+  const hip = { x: 250, y: 248 };
+  const shoulder = { x: 246, y: 136 };
+  const head = { x: 242, y: 92 };
+  const angle = cycle * Math.PI * 2;
+  const hand = {
+    x: shoulder.x - 78,
+    y: shoulder.y + Math.sin(angle) * 70,
+  };
+  const other = {
+    x: shoulder.x + 18,
+    y: shoulder.y + Math.sin(angle + Math.PI) * 48,
+  };
+  return frame([
+    standingLegs(hip),
+    line(hip, shoulder, REST_COLOURS.shirt, 34),
+    headMark(head),
+    line(shoulder, hand, REST_COLOURS.skin, 16),
+    line(shoulder, other, REST_COLOURS.skinShade, 14),
+  ].join(''));
+}
+
+/** Shoulders roll up and back. Reduced motion holds the shrug. */
+export function shoulderRollSvg(cycle: number): string {
+  const lift = Math.sin(cycle * Math.PI * 2);
+  const hip = { x: 250, y: 248 };
+  const shoulder = { x: 246 + lift * 6, y: 136 - Math.max(0, lift) * 16 };
+  const head = { x: 242, y: shoulder.y - 44 };
+  const hand = { x: shoulder.x - 16, y: shoulder.y + 78 };
+  return frame([
+    standingLegs(hip),
+    line(hip, shoulder, REST_COLOURS.shirt, 34),
+    headMark(head),
+    line(shoulder, hand, REST_COLOURS.skin, 16),
+  ].join(''));
+}
+
+/** March on the spot. One knee lifts, then the other. */
+export function marchSvg(cycle: number): string {
+  const drive = Math.sin(cycle * Math.PI * 2);
+  const hip = { x: 250, y: 220 };
+  const shoulder = { x: 246, y: 108 };
+  const head = { x: 242, y: 64 };
+  const plantHeel = { x: 270, y: 408 };
+  const plantToe = { x: 198, y: 414 };
+  const plantKnee = { x: 262, y: 314 };
+  const lift = Math.max(0, drive);
+  const highKnee = { x: 220, y: 300 - lift * 70 };
+  const highFoot = { x: 196, y: highKnee.y + 28 };
+  return frame([
+    shoe(plantHeel, plantToe),
+    line(plantHeel, plantKnee, REST_COLOURS.skin, 24),
+    line(plantKnee, hip, REST_COLOURS.skin, 24),
+    line(highFoot, highKnee, REST_COLOURS.skinShade, 20),
+    line(highKnee, hip, REST_COLOURS.skinShade, 20),
+    line(hip, shoulder, REST_COLOURS.shirt, 34),
+    line(hip, { x: hip.x, y: hip.y + 34 }, REST_COLOURS.shorts, 28),
+    line(hip, { x: hip.x + 10, y: hip.y + 30 }, REST_COLOURS.stripe, 5),
+    headMark(head),
+    line(shoulder, { x: 180, y: 150 - lift * 16 }, REST_COLOURS.skin, 16),
+  ].join(''));
+}
+
+/** Stand on one leg and draw the other heel toward the glute. Lift 1 is the stretch. */
+export function thighStretchSvg(lift: number): string {
+  const t = clamp(lift);
+  const hip = { x: 246, y: 230 };
+  const shoulder = { x: 242, y: 118 };
+  const head = { x: 238, y: 74 };
+  const standHeel = { x: 268, y: 408 };
+  const standToe = { x: 196, y: 414 };
+  const standKnee = { x: 258, y: 318 };
+  const bentKnee = { x: 300, y: 250 - t * 10 };
+  const foot = { x: 250, y: 300 - t * 70 };
+  const hand = { x: foot.x + 10, y: foot.y - 8 };
+  return frame([
+    shoe(standHeel, standToe),
+    line(standHeel, standKnee, REST_COLOURS.skin, 24),
+    line(standKnee, hip, REST_COLOURS.skin, 24),
+    line(foot, bentKnee, REST_COLOURS.skinShade, 20),
+    line(bentKnee, hip, REST_COLOURS.skinShade, 20),
+    line(hip, shoulder, REST_COLOURS.shirt, 34),
+    line(hip, { x: hip.x, y: hip.y + 34 }, REST_COLOURS.shorts, 28),
+    line(hip, { x: hip.x + 10, y: hip.y + 30 }, REST_COLOURS.stripe, 5),
+    headMark(head),
+    line(shoulder, hand, REST_COLOURS.skin, 16),
+  ].join(''));
+}
+
+/**
+ * Lie on the floor and open the arms out to the sides, then bring the dumbbells back over the chest.
+ * Lift 1 is the open position, elbows softly bent.
+ */
+export function floorFlySvg(lift: number): string {
+  const t = clamp(lift);
+  const floorY = 372;
+  const head = { x: 108, y: floorY - 28 };
+  const shoulder = { x: 186, y: floorY - 22 };
+  const hip = { x: 312, y: floorY - 16 };
+  const knee = { x: 348, y: floorY - 118 };
+  const foot = { x: 418, y: floorY - 6 };
+  const hand = { x: shoulder.x + t * 6, y: shoulder.y - 100 + t * 112 };
+  const other = { x: shoulder.x + 18, y: shoulder.y - 82 + t * 78 };
+  return frame([
+    line({ x: 36, y: floorY }, { x: 456, y: floorY }, '#2A2A2A', 8),
+    shoe({ x: foot.x - 8, y: floorY - 6 }, { x: foot.x - 52, y: floorY - 4 }),
+    line(foot, knee, REST_COLOURS.skin, 22),
+    line(knee, hip, REST_COLOURS.skin, 22),
+    line(hip, shoulder, REST_COLOURS.shirt, 34),
+    line(hip, { x: hip.x - 36, y: hip.y - 6 }, REST_COLOURS.shorts, 26),
+    line(hip, { x: hip.x - 28, y: hip.y + 6 }, REST_COLOURS.stripe, 5),
+    headMark(head),
+    line(shoulder, hand, REST_COLOURS.skin, 16),
+    line(shoulder, other, REST_COLOURS.skinShade, 14),
+    dumbbell(hand),
+    dumbbell(other),
+  ].join(''));
+}
+
+export function drawnMoveSvg(id: DrawnMoveId, lift: number, cycle = 0): string {
   if (id === 'squat') return squatSvg(lift);
   if (id === 'dumbbell-squat') return squatSvg(lift, true);
   if (id === 'reverse-lunge') return reverseLungeSvg(lift);
   if (id === 'calf-raise') return calfRaiseSvg(lift);
   if (id === 'wall-sit') return wallSitSvg(lift);
-  return highKneesSvg(lift);
+  if (id === 'high-knees') return highKneesSvg(lift);
+  if (id === 'arm-circle') return armCircleSvg(cycle);
+  if (id === 'dumbbell-floor-fly') return floorFlySvg(lift);
+  if (id === 'march') return marchSvg(cycle);
+  if (id === 'shoulder-roll') return shoulderRollSvg(cycle);
+  return thighStretchSvg(lift);
 }

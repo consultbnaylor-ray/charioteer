@@ -8,6 +8,9 @@ import {
   createPlayer,
   endEarly,
   formatElapsed,
+  moveGroups,
+  progressAnnouncement,
+  progressFocus,
   progressLabel,
   progressSegments,
   skip,
@@ -130,6 +133,10 @@ describe('routine player', () => {
     expect(screen).toContain('expo-keep-awake');
     expect(screen).toContain('expo-haptics');
     expect(screen).toContain('expo-speech');
+    expect(screen).toContain('playRoutineCue');
+    expect(screen).toContain('MoveProgress');
+    expect(screen).toContain('StepList');
+    expect(screen).toContain('Nothing is recorded.');
     expect(screen).toContain('Skip rest');
     expect(screen).toContain('More info');
     expect(screen).not.toContain('Form loop not on this build.');
@@ -137,5 +144,22 @@ describe('routine player', () => {
     expect(screen).not.toContain('FormFigure');
     expect(screen).toContain('WARM_UP_TITLE');
     expect(screen).toContain('COOL_DOWN_TITLE');
+  });
+
+  it('groups the progress row by move and names what is next', () => {
+    const names = ['Squats', 'Squats', 'Squats', 'Lunges', 'Lunges', 'Press'];
+    expect(moveGroups(names).map((group) => group.name)).toEqual(['Squats', 'Lunges', 'Press']);
+    const during: PlayerState = {
+      phase: 'move',
+      index: 3,
+      restSeconds: 30,
+      restLeft: 30,
+      secondsLeft: null,
+      done: [true, true, true, false, false, false],
+    };
+    expect(progressAnnouncement(during, names)).toBe('Move 2 of 3, Lunges, set 1 of 2. Next: Press');
+    const resting: PlayerState = { ...during, phase: 'rest', index: 2 };
+    expect(progressFocus(resting, names).nextMarker).toBe(true);
+    expect(progressAnnouncement(resting, names)).toBe('Next: Lunges. Move 2 of 3, Lunges, set 1 of 2.');
   });
 });

@@ -141,6 +141,67 @@ export function progressLabel(state: PlayerState): string {
   return `Move ${state.index + 1} of ${total}`;
 }
 
+export type MoveGroup = {
+  name: string;
+  start: number;
+  count: number;
+};
+
+/** Consecutive steps that share a name. One group is one move, and each step is a set. */
+export function moveGroups(names: readonly string[]): MoveGroup[] {
+  const groups: MoveGroup[] = [];
+  names.forEach((name, index) => {
+    const last = groups[groups.length - 1];
+    if (last && last.name === name) {
+      last.count += 1;
+      return;
+    }
+    groups.push({ name, start: index, count: 1 });
+  });
+  return groups;
+}
+
+export type ProgressFocus = {
+  groups: readonly MoveGroup[];
+  groupIndex: number;
+  /** Which set inside the focused move is current, starting at 0. */
+  setInGroup: number;
+  /** Rest is about to start this move, so the label carries a Next marker. */
+  nextMarker: boolean;
+};
+
+export function progressFocus(state: PlayerState, names: readonly string[]): ProgressFocus {
+  const groups = moveGroups(names);
+  const last = Math.max(0, names.length - 1);
+  const cursor = state.phase === 'done'
+    ? names.length
+    : state.phase === 'rest'
+      ? Math.min(state.index + 1, last)
+      : Math.min(state.index, last);
+  const found = groups.findIndex((group) => cursor >= group.start && cursor < group.start + group.count);
+  const groupIndex = found >= 0 ? found : 0;
+  const group = groups[groupIndex];
+  return {
+    groups,
+    groupIndex,
+    setInGroup: group ? Math.max(0, cursor - group.start) : 0,
+    nextMarker: state.phase === 'rest' && group != null && state.index < group.start,
+  };
+}
+
+/** What the progress row says. Move numbers count moves, not sets. */
+export function progressAnnouncement(state: PlayerState, names: readonly string[]): string {
+  if (state.phase === 'done') return progressLabel(state);
+  const focus = progressFocus(state, names);
+  const group = focus.groups[focus.groupIndex];
+  if (!group) return progressLabel(state);
+  const set = Math.min(group.count, focus.setInGroup + 1);
+  const body = `Move ${focus.groupIndex + 1} of ${focus.groups.length}, ${group.name}, set ${set} of ${group.count}`;
+  if (focus.nextMarker) return `Next: ${group.name}. ${body}.`;
+  const next = focus.groups[focus.groupIndex + 1];
+  return next ? `${body}. Next: ${next.name}` : `${body}.`;
+}
+
 export function formatElapsed(totalSeconds: number): string {
   const seconds = Math.max(0, Math.round(totalSeconds));
   const minutes = Math.floor(seconds / 60);

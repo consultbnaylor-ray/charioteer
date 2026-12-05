@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
-import { drawnLift, drawnMoveSvg, type DrawnMoveId } from '@/features/routines/drawnMoves';
+import { drawnCycle, drawnLift, drawnMoveSvg, type DrawnMoveId } from '@/features/routines/drawnMoves';
 import { nextRestStep, REST_LOOP_STEPS } from '@/features/routines/restPose';
 import { useReduceMotion } from '@/ui/gridChrome';
 
@@ -31,7 +31,7 @@ export function DrawnMove({ pose, label }: { pose: DrawnMoveId; label: string })
 
   return (
     <SvgXml
-      xml={drawnMoveSvg(pose, drawnLift(step, reduce, REST_LOOP_STEPS))}
+      xml={drawnMoveSvg(pose, drawnLift(step, reduce, REST_LOOP_STEPS), drawnCycle(step, reduce, REST_LOOP_STEPS))}
       width="100%"
       height="100%"
       accessibilityLabel={label}

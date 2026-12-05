@@ -12,6 +12,7 @@ import {
   type RoutineCatalogue,
 } from '@/features/routines/catalogue';
 import { MOVE_UP_LINE, ROUTINE_SAFETY, routineSource, showsMoveUp } from '@/features/routines/copy';
+import { StepList } from '@/features/routines/StepList';
 import { radius, useAppTheme } from '@/ui/theme';
 import { Button, Card, Screen, T } from '@/ui/ui';
 
@@ -217,13 +218,7 @@ export function SessionPreview({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: 
     >
       {cycling ? <T>{cycling} rounds, in this order. Rest {session.level.restLabel}.</T> : null}
       {session.level.rounds > 1 ? <T>{session.level.rounds} rounds. Rest {session.level.restLabel}.</T> : null}
-      {session.moves.map((move, index) => (
-        <Card key={`${move.exerciseId}-${index}`}>
-          <T variant="title">{move.name}</T>
-          <T variant="display">{doseText(move)}</T>
-          {move.note ? <T variant="muted">{move.note}</T> : null}
-        </Card>
-      ))}
+      <StepList rows={session.moves.map((move) => ({ name: move.name, dose: doseText(move), note: move.note }))} />
       <T variant="muted">{session.programme.sessionType === 'hiit' ? 'Hint: warm up first. Each round is 20 s.' : 'Hint: warm up first. Tick Done after each set.'}</T>
       <ProgrammeMore programmeId={session.programme.id} levelCount={session.programme.levels.length} />
     </Screen>
