@@ -30,9 +30,8 @@ import {
 import { applyClipCommand, clipLoopCommand, type ClipSnapshot } from '@/features/routines/clipLoop';
 import { DrawnMove } from '@/features/routines/DrawnMove';
 import { isDrawnMove } from '@/features/routines/drawnMoves';
-import { formLoopSource } from '@/features/routines/formLoops';
+import { formLoopSource, REST_LOOP, REST_LOOP_TEXT } from '@/features/routines/formLoops';
 import { MoveProgress } from '@/features/routines/MoveProgress';
-import { RestFigure } from '@/features/routines/RestFigure';
 import { playRoutineCue, stopRoutineCue } from '@/features/routines/routineCuePlayer';
 import { StepList } from '@/features/routines/StepList';
 import { ProgrammeMore } from '@/features/routines/RoutineBrowse';
@@ -60,6 +59,7 @@ import {
   type PlayerState,
   type PlayerStep,
 } from '@/features/routines/player';
+import { useReduceMotion } from '@/ui/gridChrome';
 import { radius, useAppTheme } from '@/ui/theme';
 import { Button, Card, ErrorNote, Screen, T } from '@/ui/ui';
 
@@ -151,15 +151,21 @@ function clipSnapshot(player: { playing: boolean; currentTime: number; duration:
   };
 }
 
-function LoopingClip({ source, label }: { source: number; label: string }) {
+function LoopingClip({ source, label, still = false }: { source: number; label: string; still?: boolean }) {
   const player = useVideoPlayer(source, (clip) => {
-    clip.loop = true;
+    clip.loop = !still;
     clip.muted = true;
     clip.audioMixingMode = 'mixWithOthers';
     clip.showNowPlayingNotification = false;
-    clip.play();
+    if (!still) clip.play();
   });
   useEffect(() => {
+    // Reduce Motion: hold the first frame, no watchdog.
+    if (still) {
+      player.pause();
+      player.currentTime = 0;
+      return undefined;
+    }
     const keep = (reason: 'ended' | 'foreground' | 'watch') => {
       const command = clipLoopCommand(clipSnapshot(player), reason);
       if (command) applyClipCommand(player, command);
@@ -177,7 +183,7 @@ function LoopingClip({ source, label }: { source: number; label: string }) {
       clearInterval(watch);
       app.remove();
     };
-  }, [player]);
+  }, [player, still]);
   return (
     <VideoView
       player={player}
@@ -199,17 +205,32 @@ function FormFrame({ children }: { children: ReactNode }) {
   );
 }
 
+/** Rest: the standing figure shaking his arms out, with the rest line beside him. The text is not in the video. */
+function RestLoop() {
+  const theme = useAppTheme();
+  const reduce = useReduceMotion();
+  return (
+    <View style={{ gap: 8 }}>
+      <FormFrame>
+        <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%', height: '100%' }}>
+          <View style={{ height: '100%', aspectRatio: 1 }}>
+            <LoopingClip source={REST_LOOP} label="Standing, shaking the arms out" still={reduce} />
+          </View>
+          <Text
+            accessibilityRole="text"
+            style={{ flex: 1, paddingRight: 16, fontFamily: theme.font.display, fontSize: 26 * theme.scale, lineHeight: 32 * theme.scale, color: theme.colors.ink }}
+          >
+            {REST_LOOP_TEXT}
+          </Text>
+        </View>
+      </FormFrame>
+    </View>
+  );
+}
+
 function FormLoop({ animationKey, name, pose }: { animationKey: string; name: string; pose: 'move' | 'rest' }) {
   const source = pose === 'move' ? formLoopSource(animationKey) : null;
-  if (pose === 'rest') {
-    return (
-      <View style={{ gap: 8 }}>
-        <FormFrame>
-          <RestFigure />
-        </FormFrame>
-      </View>
-    );
-  }
+  if (pose === 'rest') return <RestLoop />;
   return (
     <View style={{ gap: 8 }}>
       <FormFrame>

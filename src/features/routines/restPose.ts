@@ -1,8 +1,8 @@
 /**
  * Standing rest pose in the same flat colours as the move clips:
  * peach skin, charcoal shirt, black shorts, orange stripe and sole.
- * The move clips are pre-rendered MP4s. There is no rest clip in that pack,
- * so this pose is drawn and looped here.
+ * The rest screen now plays assets/routines/rest-shake.small.mp4. These colours
+ * and the frame helpers are still used by the drawn moves.
  */
 
 export const REST_LOOP_STEPS = 96;

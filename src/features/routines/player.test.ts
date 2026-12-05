@@ -123,12 +123,16 @@ describe('routine player', () => {
   it('uses the image, the wake lock, haptics, and speech on the player', () => {
     const screen = readFileSync('src/features/routines/RoutinePlayer.tsx', 'utf8');
     expect(screen).toContain("from 'expo-video'");
-    expect(screen).toContain('clip.loop = true');
+    expect(screen).toContain('clip.loop = !still');
     expect(screen).toContain('clip.muted = true');
     expect(screen).toContain("pose={resting ? 'rest' : 'move'}");
     expect(screen).toContain('playToEnd');
     expect(screen).toContain("state === 'active'");
-    expect(readFileSync('src/features/routines/RestFigure.tsx', 'utf8')).toContain('useReduceMotion');
+    expect(screen).toContain('useReduceMotion');
+    expect(screen).toContain('<LoopingClip source={REST_LOOP}');
+    expect(screen).toContain('{REST_LOOP_TEXT}');
+    expect(readFileSync('src/features/routines/formLoops.ts', 'utf8')).toContain("REST_LOOP_TEXT = 'Rest for a minute'");
+    expect(readFileSync('src/features/routines/formLoops.ts', 'utf8')).toContain('rest-shake.small.mp4');
     expect(screen).toContain('nativeControls={false}');
     expect(screen).toContain('expo-keep-awake');
     expect(screen).toContain('expo-haptics');

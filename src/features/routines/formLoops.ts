@@ -35,3 +35,9 @@ export function formLoopSource(animationKey: string): number | null {
 }
 
 export const FORM_LOOP_IDS: readonly string[] = Object.keys(FORM_LOOPS);
+
+/** Rest between moves: standing, both arms by the sides, gently shaking out. 4 s seamless loop. */
+export const REST_LOOP: number = require('../../../assets/routines/rest-shake.small.mp4');
+
+/** Shown beside the rest figure, not baked into the clip. Ben's wording. */
+export const REST_LOOP_TEXT = 'Rest for a minute';

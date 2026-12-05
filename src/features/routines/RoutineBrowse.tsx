@@ -208,7 +208,7 @@ export function SessionPreview({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: 
       intro={`${session.programme.name} · ${session.level.name}`}
       footer={(
         <Button
-          label="Warm-up"
+          label="Start Warm-up"
           onPress={() => router.push({
             pathname: '/routine-play',
             params: { programmeId: session.programme.id, levelId: session.level.id, day: String(session.day.day) },

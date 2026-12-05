@@ -171,7 +171,9 @@ describe('routine catalogue', () => {
 
   it('ships the small clips and keeps the two weak ones off', () => {
     const clips = readdirSync('assets/routines').filter((name) => name.endsWith('.small.mp4'));
-    expect(clips).toHaveLength(23);
+    // 23 move clips plus the rest loop.
+    expect(clips).toHaveLength(24);
+    expect(clips).toContain('rest-shake.small.mp4');
     expect(clips).not.toContain('arm-circle.small.mp4');
     expect(clips).not.toContain('dumbbell-floor-fly.small.mp4');
     for (const name of clips) {

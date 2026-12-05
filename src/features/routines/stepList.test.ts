@@ -18,7 +18,7 @@ describe('preview step list', () => {
     expect(player).toContain('<StepList rows={moves} />');
     expect(player).toContain('action="Start session"');
     expect(browse).toContain('<StepList');
-    expect(browse).toContain('label="Warm-up"');
+    expect(browse).toContain('label="Start Warm-up"');
     expect(readFileSync('src/features/routines/StepList.tsx', 'utf8')).toContain('accessibilityRole="list"');
   });
 });
