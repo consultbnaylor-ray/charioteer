@@ -108,4 +108,46 @@ describe('More Garmin Stats VO2 chart', () => {
     expect(vo2CardFaceNote('garmin')).not.toContain(VO2_MEASURE_LINE);
     expect(vo2CardFaceNote('both').indexOf(VO2_MEASURE_LINE)).toBe(vo2CardFaceNote('both').lastIndexOf(VO2_MEASURE_LINE));
   });
+
+  it('folds the source note and the long caption behind About VO2 max, collapsed', () => {
+    const charts = readFileSync('src/ui/DailyActivity.tsx', 'utf8');
+    const cardStart = charts.indexOf('function vo2ChartCard');
+    const card = charts.slice(cardStart, charts.indexOf('if (detailsOnly)', cardStart));
+    expect(card).toContain('aboutTitle="About VO2 max"');
+    expect(card).toContain('note={note}');
+    expect(card).toContain('caption={chart.caption}');
+    expect(card).toContain('source={vo2CardSource(chart.latest, chart.points) ?? \'both\'}');
+    expect(charts).toContain('showDetailsVo2 && detailsVo2 ? vo2ChartCard(detailsVo2, VO2_GARMIN_PART)');
+    expect(charts).toContain('vo2Health?.latest ? vo2ChartCard(vo2Health, vo2CardFaceNote(vo2Card?.source ?? null))');
+
+    const barsStart = charts.indexOf('function ActivityBars');
+    const bars = charts.slice(barsStart, charts.indexOf('if (!framed)', barsStart));
+    const heading = bars.indexOf('<ChartSectionHeading icon={icon} divider={divider} source={cardSource}>{title}</ChartSectionHeading>');
+    const figure = bars.indexOf('{figure ? <T variant="display">{figure}</T> : null}');
+    const chart = bars.indexOf('<ReadingChart');
+    const about = bars.indexOf('<MoreInfo title={aboutTitle} about={aboutTitle}>');
+    const meaning = bars.indexOf('<DataMeaning about={title}>');
+    expect(heading).toBeGreaterThan(-1);
+    expect(figure).toBeGreaterThan(heading);
+    expect(chart).toBeGreaterThan(figure);
+    expect(about).toBeGreaterThan(chart);
+    expect(meaning).toBeGreaterThan(about);
+    expect(bars.indexOf('{note && !aboutTitle ? <T>{note}</T> : null}')).toBeGreaterThan(heading);
+    expect(bars.indexOf('{note && !aboutTitle ? <T>{note}</T> : null}')).toBeLessThan(chart);
+    expect(bars).toContain('{caption && figure && !aboutTitle ? <T variant="muted">{caption}</T> : null}');
+    expect(bars).toContain('{aboutTitle && (note || caption) ? (');
+    const panel = bars.slice(about, bars.indexOf('</MoreInfo>', about));
+    expect(panel).toContain('{note ? <T>{note}</T> : null}');
+    expect(panel).toContain('{caption ? <T variant="muted">{caption}</T> : null}');
+    expect(panel.indexOf('{note ? <T>{note}</T> : null}')).toBeLessThan(panel.indexOf('{caption ? <T variant="muted">{caption}</T> : null}'));
+    expect(panel).not.toContain('open=');
+    expect(panel).not.toContain('open={true}');
+
+    const info = readFileSync('src/ui/MoreInfo.tsx', 'utf8');
+    expect(info).toContain('const [localOpen, setLocalOpen] = useState(false)');
+    expect(info).toContain('const expanded = open ?? localOpen');
+    expect(info).toContain('accessibilityRole="button"');
+    expect(info).toContain('accessibilityState={{ expanded }}');
+    expect(readFileSync('src/ui/Vo2EstimateNote.tsx', 'utf8')).toContain('<Button label={VO2_PLAN_LABEL} onPress={onPlan} />');
+  });
 });
