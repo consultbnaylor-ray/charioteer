@@ -10,10 +10,10 @@ NAMES={ # move fn -> clip id
  'mountain_climber':'mountain-climber','long_lever_plank':'long-lever-plank','hollow_rock':'hollow-rock','russian_twist':'dumbbell-russian-twist',
  'hanging_leg_raise':'hanging-leg-raise','side_plank_hip_dip':'side-plank-hip-dip','weighted_sit_up':'weighted-sit-up',
  'ovh_triceps_ext':'overhead-triceps-extension','arm_circle':'arm-circle','shoulder_roll':'shoulder-roll','jumping_jack':'jumping-jack',
- 'overhead_press':'dumbbell-overhead-press','rear_delt_fly':'rear-delt-fly','hammer_curl':'hammer-curl'}
+ 'overhead_press':'dumbbell-overhead-press','rear_delt_fly':'rear-delt-fly','hammer_curl':'hammer-curl','diamond_push_up':'diamond-push-up'}
 M=34
 # Always bent over, so drawn a little bigger to read at the same size as the standing moves.
-KCAP={'rear_delt_fly':1.15}
+KCAP={'rear_delt_fly':1.15,'diamond_push_up':1.35}
 def frame_svg(fn,i,tf=''):
     s=moves.render(getattr(moves,fn)(i/N))
     if tf:

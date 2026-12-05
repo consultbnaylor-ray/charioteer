@@ -377,3 +377,66 @@ def hammer_curl(x):
     return dict(hip=hip,shoulder=sh,near_ankle=(262,ANK),far_ankle=(254,ANK),near_hand=hand,far_hand=fh,
                 near_elbow=elbow,far_elbow=fe,near_hold=bell,far_hold=bell,tilt=-2)
 MOVES.append('hammer_curl')
+
+# ------------------------------------------------------------------ diamond push-up (front view, from slightly above)
+def _cap(a,b,w,col):
+    return f'<path d="M{a[0]:.1f} {a[1]:.1f} L{b[0]:.1f} {b[1]:.1f}" stroke="{col}" stroke-width="{w}" stroke-linecap="round"/>'
+
+def _diamond_hands(cy):
+    """Two hands flat on the mat, thumbs and index fingers touching: the gap between them is a diamond."""
+    from figure import SKIN, SKIN_D
+    out=[]
+    top=(240,cy-8); left=(226,cy+12); bot=(240,cy+32)
+    for side in (-1,1):
+        X=lambda x: 240+side*(x-240)
+        pts=[(X(194),cy-30),(X(224),cy-30),(X(238),cy-9),(X(227),cy+12),(X(239),cy+33),(X(231),cy+42),(X(214),cy+46),(X(198),cy+40),(X(188),cy+12)]
+        out.append('<path d="M'+' L'.join(f'{x:.1f} {y:.1f}' for x,y in pts)+f' Z" fill="{SKIN}" stroke="{SKIN_D}" stroke-width="2.2" stroke-linejoin="round"/>')
+        # finger lines on the outer fingers
+        for k,(a,b) in enumerate((((X(214),cy+20),(X(212),cy+44)),((X(203),cy+18),(X(199),cy+38)))):
+            out.append(f'<path d="M{a[0]:.1f} {a[1]:.1f} L{b[0]:.1f} {b[1]:.1f}" stroke="{SKIN_D}" stroke-width="2" stroke-linecap="round"/>')
+    # the diamond gap shows the mat
+    out.append(f'<path d="M{top[0]} {top[1]} L{left[0]} {left[1]} L{bot[0]} {bot[1]} L{480-left[0]} {left[1]} Z" fill="#26262B" stroke="{SKIN_D}" stroke-width="1.5"/>')
+    return ''.join(out)
+
+def diamond_push_up(x):
+    """Front view, his head toward the camera. Hands together under the chest in a diamond.
+    Elbows tuck back along the ribs as he lowers his chest to his hands. Two reps in 6 s."""
+    from figure import SKIN, SKIN_D, HAIR, SHIRT, SHIRT_D, SHORTS, STRIPE, SOCK, SHOE, SOLE
+    d=sm(2*x)
+    p=[]
+    # mat, seen from the front and a little above
+    p.append('<path d="M120 120 L360 120 L452 456 L28 456 Z" fill="#17171A"/>')
+    hy=414                                  # hands
+    sy=282+44*d                             # shoulders drop toward the hands
+    hip_y=sy-104+6*d; feet_y=150
+    # legs going away from the camera, then shorts and the back of the shirt
+    for side in (-1,1):
+        h=(240+side*22,hip_y); f=(240+side*30,feet_y)
+        p.append(_cap(h,f,32,SKIN_D)); p.append(_cap(h,f,28,SKIN))
+        p.append(f'<ellipse cx="{f[0]:.1f}" cy="{f[1]-6:.1f}" rx="13" ry="10" fill="{SHOE}"/><ellipse cx="{f[0]:.1f}" cy="{f[1]-11:.1f}" rx="10" ry="4" fill="{SOLE}"/>')
+    p.append(f'<path d="M206 {hip_y-14:.1f} L274 {hip_y-14:.1f} L280 {hip_y+22:.1f} L200 {hip_y+22:.1f} Z" fill="{SHORTS}"/>')
+    p.append(f'<path d="M206 {hip_y-10:.1f} L202 {hip_y+20:.1f} M274 {hip_y-10:.1f} L278 {hip_y+20:.1f}" stroke="{STRIPE}" stroke-width="5"/>')
+    p.append(f'<path d="M200 {hip_y+16:.1f} L280 {hip_y+16:.1f} L304 {sy+4:.1f} Q240 {sy+16:.1f} 176 {sy+4:.1f} Z" fill="{SHIRT_D}"/>')
+    p.append(f'<path d="M176 {sy-6:.1f} Q186 {sy-30:.1f} 240 {sy-34:.1f} Q294 {sy-30:.1f} 304 {sy-6:.1f} Q300 {sy+20:.1f} 240 {sy+26:.1f} Q180 {sy+20:.1f} 176 {sy-6:.1f} Z" fill="{SHIRT}"/>')
+    p.append(f'<g transform="translate(240 {hy}) scale(0.8) translate(-240 {-hy})">'+_diamond_hands(hy)+'</g>')
+    # arms: shoulder -> elbow -> wrist. Elbows go back (up the picture) and stay close to the ribs.
+    for side in (-1,1):
+        sh=(240+side*60, sy-2)
+        wr=(240+side*25, hy-20)
+        mid=((sh[0]+wr[0])/2+side*8, (sh[1]+wr[1])/2)
+        tuck=(240+side*72, sh[1]-26)
+        el=(mid[0]+(tuck[0]-mid[0])*d, mid[1]+(tuck[1]-mid[1])*d)
+        for col,wu,wf in ((SKIN_D,25,22),(SKIN,21,18)):
+            p.append(_cap(sh,el,wu,col)); p.append(_cap(el,wr,wf,col))
+        # short sleeve over the top of the upper arm
+        e=(sh[0]+(el[0]-sh[0])*0.45, sh[1]+(el[1]-sh[1])*0.45)
+        p.append(_cap(sh,e,30,SHIRT))
+    # head in front, between the shoulders, looking at the floor ahead: crown and brow show
+    hc=(240, sy+4)
+    p.append(f'<ellipse cx="{hc[0]-26}" cy="{hc[1]+4:.1f}" rx="5" ry="8" fill="{SKIN_D}"/><ellipse cx="{hc[0]+26}" cy="{hc[1]+4:.1f}" rx="5" ry="8" fill="{SKIN_D}"/>')
+    p.append(f'<ellipse cx="{hc[0]}" cy="{hc[1]:.1f}" rx="27" ry="28" fill="{SKIN}"/>')
+    p.append(f'<path d="M213 {hc[1]+4:.1f} C209 {hc[1]-22:.1f} 222 {hc[1]-28:.1f} 240 {hc[1]-28:.1f} C258 {hc[1]-28:.1f} 271 {hc[1]-22:.1f} 267 {hc[1]+4:.1f} C262 {hc[1]-2:.1f} 252 {hc[1]-4:.1f} 240 {hc[1]-4:.1f} C228 {hc[1]-4:.1f} 218 {hc[1]-2:.1f} 213 {hc[1]+4:.1f} Z" fill="{HAIR}"/>')
+    p.append(f'<path d="M226 {hc[1]+8:.1f} L237 {hc[1]+9:.1f} M243 {hc[1]+9:.1f} L254 {hc[1]+8:.1f}" stroke="{HAIR}" stroke-width="3" stroke-linecap="round"/>')
+    p.append(f'<ellipse cx="232" cy="{hc[1]+15:.1f}" rx="3" ry="2" fill="#2A1A10"/><ellipse cx="248" cy="{hc[1]+15:.1f}" rx="3" ry="2" fill="#2A1A10"/>')
+    return svg(''.join(p))
+MOVES.append('diamond_push_up')
