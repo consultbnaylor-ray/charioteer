@@ -1,0 +1,1218 @@
+{
+  "voice": {
+    "provider": "xai",
+    "endpoint": "POST /v1/tts",
+    "voice_id": "zagan",
+    "language": "en",
+    "speed": 0.9,
+    "source": "wav 48 kHz",
+    "post": "silence trimmed, 5 ms fade-in, about -16 LUFS (peak limited at -1 dBFS), 350 ms trailing silence, AAC mono 48 kHz 96 kbps"
+  },
+  "composition": "spokenCue(step) = name + '.' + (setCount > 1 ? ' Set i of n.' : '') + ' ' + dose. Play the clips for each part in order (each clip already ends with about 350 ms of silence). If any part has no clip, use expo-speech for the whole line.",
+  "clips": {
+    "dose-10-reps": {
+      "text": "10 reps.",
+      "file": "dose-10-reps.m4a",
+      "durationMs": 1358
+    },
+    "dose-10-reps-hold-10-seconds": {
+      "text": "10 reps. Hold 10 seconds.",
+      "file": "dose-10-reps-hold-10-seconds.m4a",
+      "durationMs": 2988
+    },
+    "dose-10-to-12-reps": {
+      "text": "10 to 12 reps.",
+      "file": "dose-10-to-12-reps.m4a",
+      "durationMs": 1658
+    },
+    "dose-10-to-15-reps": {
+      "text": "10 to 15 reps.",
+      "file": "dose-10-to-15-reps.m4a",
+      "durationMs": 1730
+    },
+    "dose-12-reps": {
+      "text": "12 reps.",
+      "file": "dose-12-reps.m4a",
+      "durationMs": 1389
+    },
+    "dose-12-to-15-reps": {
+      "text": "12 to 15 reps.",
+      "file": "dose-12-to-15-reps.m4a",
+      "durationMs": 2063
+    },
+    "dose-12-to-20-reps": {
+      "text": "12 to 20 reps.",
+      "file": "dose-12-to-20-reps.m4a",
+      "durationMs": 1815
+    },
+    "dose-2-reps": {
+      "text": "2 reps.",
+      "file": "dose-2-reps.m4a",
+      "durationMs": 1212
+    },
+    "dose-20-seconds": {
+      "text": "20 seconds.",
+      "file": "dose-20-seconds.m4a",
+      "durationMs": 1486
+    },
+    "dose-20-seconds-each-side": {
+      "text": "20 seconds each side.",
+      "file": "dose-20-seconds-each-side.m4a",
+      "durationMs": 1857
+    },
+    "dose-30-seconds": {
+      "text": "30 seconds.",
+      "file": "dose-30-seconds.m4a",
+      "durationMs": 1392
+    },
+    "dose-30-seconds-each-side": {
+      "text": "30 seconds each side.",
+      "file": "dose-30-seconds-each-side.m4a",
+      "durationMs": 2192
+    },
+    "dose-4-reps": {
+      "text": "4 reps.",
+      "file": "dose-4-reps.m4a",
+      "durationMs": 1284
+    },
+    "dose-45-seconds": {
+      "text": "45 seconds.",
+      "file": "dose-45-seconds.m4a",
+      "durationMs": 1656
+    },
+    "dose-6-reps": {
+      "text": "6 reps.",
+      "file": "dose-6-reps.m4a",
+      "durationMs": 1339
+    },
+    "dose-6-reps-hold-5-seconds": {
+      "text": "6 reps. Hold 5 seconds.",
+      "file": "dose-6-reps-hold-5-seconds.m4a",
+      "durationMs": 2943
+    },
+    "dose-6-reps-hold-8-seconds": {
+      "text": "6 reps. Hold 8 seconds.",
+      "file": "dose-6-reps-hold-8-seconds.m4a",
+      "durationMs": 2905
+    },
+    "dose-6-to-10-reps": {
+      "text": "6 to 10 reps.",
+      "file": "dose-6-to-10-reps.m4a",
+      "durationMs": 1730
+    },
+    "dose-6-to-12-reps": {
+      "text": "6 to 12 reps.",
+      "file": "dose-6-to-12-reps.m4a",
+      "durationMs": 1838
+    },
+    "dose-8-reps": {
+      "text": "8 reps.",
+      "file": "dose-8-reps.m4a",
+      "durationMs": 1201
+    },
+    "dose-8-to-10-reps": {
+      "text": "8 to 10 reps.",
+      "file": "dose-8-to-10-reps.m4a",
+      "durationMs": 1740
+    },
+    "dose-8-to-12-reps": {
+      "text": "8 to 12 reps.",
+      "file": "dose-8-to-12-reps.m4a",
+      "durationMs": 1708
+    },
+    "name-bicep-curls": {
+      "text": "Bicep curls.",
+      "file": "name-bicep-curls.m4a",
+      "durationMs": 1512
+    },
+    "name-bird-dog": {
+      "text": "Bird dog.",
+      "file": "name-bird-dog.m4a",
+      "durationMs": 1283
+    },
+    "name-calf-raises": {
+      "text": "Calf raises.",
+      "file": "name-calf-raises.m4a",
+      "durationMs": 1332
+    },
+    "name-dead-bug": {
+      "text": "Dead bug.",
+      "file": "name-dead-bug.m4a",
+      "durationMs": 1212
+    },
+    "name-diamond-push-ups": {
+      "text": "Diamond push-ups.",
+      "file": "name-diamond-push-ups.m4a",
+      "durationMs": 1720
+    },
+    "name-dumbbell-floor-fly": {
+      "text": "Dumbbell floor fly.",
+      "file": "name-dumbbell-floor-fly.m4a",
+      "durationMs": 1989
+    },
+    "name-dumbbell-floor-press": {
+      "text": "Dumbbell floor press.",
+      "file": "name-dumbbell-floor-press.m4a",
+      "durationMs": 1964
+    },
+    "name-dumbbell-overhead-press": {
+      "text": "Dumbbell overhead press.",
+      "file": "name-dumbbell-overhead-press.m4a",
+      "durationMs": 2084
+    },
+    "name-dumbbell-squats": {
+      "text": "Dumbbell squats.",
+      "file": "name-dumbbell-squats.m4a",
+      "durationMs": 1498
+    },
+    "name-glute-bridges": {
+      "text": "Glute bridges.",
+      "file": "name-glute-bridges.m4a",
+      "durationMs": 1509
+    },
+    "name-hammer-curls": {
+      "text": "Hammer curls.",
+      "file": "name-hammer-curls.m4a",
+      "durationMs": 1399
+    },
+    "name-high-knees": {
+      "text": "High knees.",
+      "file": "name-high-knees.m4a",
+      "durationMs": 1271
+    },
+    "name-hollow-hold": {
+      "text": "Hollow hold.",
+      "file": "name-hollow-hold.m4a",
+      "durationMs": 1403
+    },
+    "name-incline-push-ups": {
+      "text": "Incline push-ups.",
+      "file": "name-incline-push-ups.m4a",
+      "durationMs": 1786
+    },
+    "name-knee-push-ups": {
+      "text": "Knee push-ups.",
+      "file": "name-knee-push-ups.m4a",
+      "durationMs": 1565
+    },
+    "name-lateral-raise": {
+      "text": "Lateral raise.",
+      "file": "name-lateral-raise.m4a",
+      "durationMs": 1559
+    },
+    "name-mcgill-curl-up": {
+      "text": "McGill curl-up.",
+      "file": "name-mcgill-curl-up.m4a",
+      "durationMs": 1766
+    },
+    "name-mountain-climbers": {
+      "text": "Mountain climbers.",
+      "file": "name-mountain-climbers.m4a",
+      "durationMs": 1599
+    },
+    "name-overhead-triceps-extension": {
+      "text": "Overhead triceps extension.",
+      "file": "name-overhead-triceps-extension.m4a",
+      "durationMs": 2349
+    },
+    "name-pike-push-ups": {
+      "text": "Pike push-ups.",
+      "file": "name-pike-push-ups.m4a",
+      "durationMs": 1523
+    },
+    "name-plank": {
+      "text": "Plank.",
+      "file": "name-plank.m4a",
+      "durationMs": 924
+    },
+    "name-plank-shoulder-taps": {
+      "text": "Plank shoulder taps.",
+      "file": "name-plank-shoulder-taps.m4a",
+      "durationMs": 2036
+    },
+    "name-push-ups": {
+      "text": "Push-ups.",
+      "file": "name-push-ups.m4a",
+      "durationMs": 1090
+    },
+    "name-rear-delt-fly": {
+      "text": "Rear delt fly.",
+      "file": "name-rear-delt-fly.m4a",
+      "durationMs": 1585
+    },
+    "name-reverse-crunch": {
+      "text": "Reverse crunch.",
+      "file": "name-reverse-crunch.m4a",
+      "durationMs": 1548
+    },
+    "name-reverse-lunges": {
+      "text": "Reverse lunges.",
+      "file": "name-reverse-lunges.m4a",
+      "durationMs": 1650
+    },
+    "name-side-plank": {
+      "text": "Side plank.",
+      "file": "name-side-plank.m4a",
+      "durationMs": 1290
+    },
+    "name-squats": {
+      "text": "Squats.",
+      "file": "name-squats.m4a",
+      "durationMs": 1198
+    },
+    "name-tricep-dips": {
+      "text": "Tricep dips.",
+      "file": "name-tricep-dips.m4a",
+      "durationMs": 1553
+    },
+    "name-wall-sit": {
+      "text": "Wall sit.",
+      "file": "name-wall-sit.m4a",
+      "durationMs": 1147
+    },
+    "set-1-of-2": {
+      "text": "Set 1 of 2.",
+      "file": "set-1-of-2.m4a",
+      "durationMs": 1480
+    },
+    "set-1-of-3": {
+      "text": "Set 1 of 3.",
+      "file": "set-1-of-3.m4a",
+      "durationMs": 1578
+    },
+    "set-1-of-4": {
+      "text": "Set 1 of 4.",
+      "file": "set-1-of-4.m4a",
+      "durationMs": 1628
+    },
+    "set-2-of-2": {
+      "text": "Set 2 of 2.",
+      "file": "set-2-of-2.m4a",
+      "durationMs": 1544
+    },
+    "set-2-of-3": {
+      "text": "Set 2 of 3.",
+      "file": "set-2-of-3.m4a",
+      "durationMs": 1568
+    },
+    "set-2-of-4": {
+      "text": "Set 2 of 4.",
+      "file": "set-2-of-4.m4a",
+      "durationMs": 1583
+    },
+    "set-3-of-3": {
+      "text": "Set 3 of 3.",
+      "file": "set-3-of-3.m4a",
+      "durationMs": 1643
+    },
+    "set-3-of-4": {
+      "text": "Set 3 of 4.",
+      "file": "set-3-of-4.m4a",
+      "durationMs": 1622
+    },
+    "set-4-of-4": {
+      "text": "Set 4 of 4.",
+      "file": "set-4-of-4.m4a",
+      "durationMs": 1652
+    }
+  },
+  "names": {
+    "Bicep curls": "name-bicep-curls",
+    "Bird dog": "name-bird-dog",
+    "Calf raises": "name-calf-raises",
+    "Dead bug": "name-dead-bug",
+    "Diamond push-ups": "name-diamond-push-ups",
+    "Dumbbell floor fly": "name-dumbbell-floor-fly",
+    "Dumbbell floor press": "name-dumbbell-floor-press",
+    "Dumbbell overhead press": "name-dumbbell-overhead-press",
+    "Dumbbell squats": "name-dumbbell-squats",
+    "Glute bridges": "name-glute-bridges",
+    "Hammer curls": "name-hammer-curls",
+    "High knees": "name-high-knees",
+    "Hollow hold": "name-hollow-hold",
+    "Incline push-ups": "name-incline-push-ups",
+    "Knee push-ups": "name-knee-push-ups",
+    "Lateral raise": "name-lateral-raise",
+    "McGill curl-up": "name-mcgill-curl-up",
+    "Mountain climbers": "name-mountain-climbers",
+    "Overhead triceps extension": "name-overhead-triceps-extension",
+    "Pike push-ups": "name-pike-push-ups",
+    "Plank": "name-plank",
+    "Plank shoulder taps": "name-plank-shoulder-taps",
+    "Push-ups": "name-push-ups",
+    "Rear delt fly": "name-rear-delt-fly",
+    "Reverse crunch": "name-reverse-crunch",
+    "Reverse lunges": "name-reverse-lunges",
+    "Side plank": "name-side-plank",
+    "Squats": "name-squats",
+    "Tricep dips": "name-tricep-dips",
+    "Wall sit": "name-wall-sit"
+  },
+  "sets": {
+    "Set 1 of 2.": "set-1-of-2",
+    "Set 1 of 3.": "set-1-of-3",
+    "Set 1 of 4.": "set-1-of-4",
+    "Set 2 of 2.": "set-2-of-2",
+    "Set 2 of 3.": "set-2-of-3",
+    "Set 2 of 4.": "set-2-of-4",
+    "Set 3 of 3.": "set-3-of-3",
+    "Set 3 of 4.": "set-3-of-4",
+    "Set 4 of 4.": "set-4-of-4"
+  },
+  "doses": {
+    "10 reps.": "dose-10-reps",
+    "10 reps. Hold 10 seconds.": "dose-10-reps-hold-10-seconds",
+    "10 to 12 reps.": "dose-10-to-12-reps",
+    "10 to 15 reps.": "dose-10-to-15-reps",
+    "12 reps.": "dose-12-reps",
+    "12 to 15 reps.": "dose-12-to-15-reps",
+    "12 to 20 reps.": "dose-12-to-20-reps",
+    "2 reps.": "dose-2-reps",
+    "20 seconds.": "dose-20-seconds",
+    "20 seconds each side.": "dose-20-seconds-each-side",
+    "30 seconds.": "dose-30-seconds",
+    "30 seconds each side.": "dose-30-seconds-each-side",
+    "4 reps.": "dose-4-reps",
+    "45 seconds.": "dose-45-seconds",
+    "6 reps.": "dose-6-reps",
+    "6 reps. Hold 5 seconds.": "dose-6-reps-hold-5-seconds",
+    "6 reps. Hold 8 seconds.": "dose-6-reps-hold-8-seconds",
+    "6 to 10 reps.": "dose-6-to-10-reps",
+    "6 to 12 reps.": "dose-6-to-12-reps",
+    "8 reps.": "dose-8-reps",
+    "8 to 10 reps.": "dose-8-to-10-reps",
+    "8 to 12 reps.": "dose-8-to-12-reps"
+  },
+  "lines": {
+    "Bicep curls. Set 1 of 2. 10 to 12 reps.": [
+      "name-bicep-curls",
+      "set-1-of-2",
+      "dose-10-to-12-reps"
+    ],
+    "Bicep curls. Set 1 of 3. 8 to 12 reps.": [
+      "name-bicep-curls",
+      "set-1-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Bicep curls. Set 1 of 4. 6 to 12 reps.": [
+      "name-bicep-curls",
+      "set-1-of-4",
+      "dose-6-to-12-reps"
+    ],
+    "Bicep curls. Set 2 of 2. 10 to 12 reps.": [
+      "name-bicep-curls",
+      "set-2-of-2",
+      "dose-10-to-12-reps"
+    ],
+    "Bicep curls. Set 2 of 3. 8 to 12 reps.": [
+      "name-bicep-curls",
+      "set-2-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Bicep curls. Set 2 of 4. 6 to 12 reps.": [
+      "name-bicep-curls",
+      "set-2-of-4",
+      "dose-6-to-12-reps"
+    ],
+    "Bicep curls. Set 3 of 3. 8 to 12 reps.": [
+      "name-bicep-curls",
+      "set-3-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Bicep curls. Set 3 of 4. 6 to 12 reps.": [
+      "name-bicep-curls",
+      "set-3-of-4",
+      "dose-6-to-12-reps"
+    ],
+    "Bicep curls. Set 4 of 4. 6 to 12 reps.": [
+      "name-bicep-curls",
+      "set-4-of-4",
+      "dose-6-to-12-reps"
+    ],
+    "Bird dog. 10 reps. Hold 10 seconds.": [
+      "name-bird-dog",
+      "dose-10-reps-hold-10-seconds"
+    ],
+    "Bird dog. 6 reps. Hold 5 seconds.": [
+      "name-bird-dog",
+      "dose-6-reps-hold-5-seconds"
+    ],
+    "Bird dog. 6 reps. Hold 8 seconds.": [
+      "name-bird-dog",
+      "dose-6-reps-hold-8-seconds"
+    ],
+    "Calf raises. Set 1 of 2. 8 to 12 reps.": [
+      "name-calf-raises",
+      "set-1-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Calf raises. Set 1 of 3. 8 to 12 reps.": [
+      "name-calf-raises",
+      "set-1-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Calf raises. Set 2 of 2. 8 to 12 reps.": [
+      "name-calf-raises",
+      "set-2-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Calf raises. Set 2 of 3. 8 to 12 reps.": [
+      "name-calf-raises",
+      "set-2-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Calf raises. Set 3 of 3. 8 to 12 reps.": [
+      "name-calf-raises",
+      "set-3-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Dead bug. 10 reps.": [
+      "name-dead-bug",
+      "dose-10-reps"
+    ],
+    "Dead bug. 12 reps.": [
+      "name-dead-bug",
+      "dose-12-reps"
+    ],
+    "Dead bug. 8 reps.": [
+      "name-dead-bug",
+      "dose-8-reps"
+    ],
+    "Diamond push-ups. Set 1 of 2. 6 to 10 reps.": [
+      "name-diamond-push-ups",
+      "set-1-of-2",
+      "dose-6-to-10-reps"
+    ],
+    "Diamond push-ups. Set 1 of 2. 8 to 12 reps.": [
+      "name-diamond-push-ups",
+      "set-1-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Diamond push-ups. Set 1 of 3. 8 to 12 reps.": [
+      "name-diamond-push-ups",
+      "set-1-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Diamond push-ups. Set 2 of 2. 6 to 10 reps.": [
+      "name-diamond-push-ups",
+      "set-2-of-2",
+      "dose-6-to-10-reps"
+    ],
+    "Diamond push-ups. Set 2 of 2. 8 to 12 reps.": [
+      "name-diamond-push-ups",
+      "set-2-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Diamond push-ups. Set 2 of 3. 8 to 12 reps.": [
+      "name-diamond-push-ups",
+      "set-2-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Diamond push-ups. Set 3 of 3. 8 to 12 reps.": [
+      "name-diamond-push-ups",
+      "set-3-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell floor fly. Set 1 of 2. 10 to 15 reps.": [
+      "name-dumbbell-floor-fly",
+      "set-1-of-2",
+      "dose-10-to-15-reps"
+    ],
+    "Dumbbell floor fly. Set 1 of 3. 10 to 15 reps.": [
+      "name-dumbbell-floor-fly",
+      "set-1-of-3",
+      "dose-10-to-15-reps"
+    ],
+    "Dumbbell floor fly. Set 2 of 2. 10 to 15 reps.": [
+      "name-dumbbell-floor-fly",
+      "set-2-of-2",
+      "dose-10-to-15-reps"
+    ],
+    "Dumbbell floor fly. Set 2 of 3. 10 to 15 reps.": [
+      "name-dumbbell-floor-fly",
+      "set-2-of-3",
+      "dose-10-to-15-reps"
+    ],
+    "Dumbbell floor fly. Set 3 of 3. 10 to 15 reps.": [
+      "name-dumbbell-floor-fly",
+      "set-3-of-3",
+      "dose-10-to-15-reps"
+    ],
+    "Dumbbell floor press. Set 1 of 2. 10 to 12 reps.": [
+      "name-dumbbell-floor-press",
+      "set-1-of-2",
+      "dose-10-to-12-reps"
+    ],
+    "Dumbbell floor press. Set 1 of 3. 8 to 12 reps.": [
+      "name-dumbbell-floor-press",
+      "set-1-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell floor press. Set 1 of 4. 8 to 12 reps.": [
+      "name-dumbbell-floor-press",
+      "set-1-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell floor press. Set 2 of 2. 10 to 12 reps.": [
+      "name-dumbbell-floor-press",
+      "set-2-of-2",
+      "dose-10-to-12-reps"
+    ],
+    "Dumbbell floor press. Set 2 of 3. 8 to 12 reps.": [
+      "name-dumbbell-floor-press",
+      "set-2-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell floor press. Set 2 of 4. 8 to 12 reps.": [
+      "name-dumbbell-floor-press",
+      "set-2-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell floor press. Set 3 of 3. 8 to 12 reps.": [
+      "name-dumbbell-floor-press",
+      "set-3-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell floor press. Set 3 of 4. 8 to 12 reps.": [
+      "name-dumbbell-floor-press",
+      "set-3-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell floor press. Set 4 of 4. 8 to 12 reps.": [
+      "name-dumbbell-floor-press",
+      "set-4-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell overhead press. Set 1 of 2. 10 to 12 reps.": [
+      "name-dumbbell-overhead-press",
+      "set-1-of-2",
+      "dose-10-to-12-reps"
+    ],
+    "Dumbbell overhead press. Set 1 of 3. 8 to 12 reps.": [
+      "name-dumbbell-overhead-press",
+      "set-1-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell overhead press. Set 1 of 4. 8 to 12 reps.": [
+      "name-dumbbell-overhead-press",
+      "set-1-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell overhead press. Set 2 of 2. 10 to 12 reps.": [
+      "name-dumbbell-overhead-press",
+      "set-2-of-2",
+      "dose-10-to-12-reps"
+    ],
+    "Dumbbell overhead press. Set 2 of 3. 8 to 12 reps.": [
+      "name-dumbbell-overhead-press",
+      "set-2-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell overhead press. Set 2 of 4. 8 to 12 reps.": [
+      "name-dumbbell-overhead-press",
+      "set-2-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell overhead press. Set 3 of 3. 8 to 12 reps.": [
+      "name-dumbbell-overhead-press",
+      "set-3-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell overhead press. Set 3 of 4. 8 to 12 reps.": [
+      "name-dumbbell-overhead-press",
+      "set-3-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell overhead press. Set 4 of 4. 8 to 12 reps.": [
+      "name-dumbbell-overhead-press",
+      "set-4-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell squats. Set 1 of 3. 10 to 12 reps.": [
+      "name-dumbbell-squats",
+      "set-1-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Dumbbell squats. Set 1 of 3. 8 to 12 reps.": [
+      "name-dumbbell-squats",
+      "set-1-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell squats. Set 2 of 3. 10 to 12 reps.": [
+      "name-dumbbell-squats",
+      "set-2-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Dumbbell squats. Set 2 of 3. 8 to 12 reps.": [
+      "name-dumbbell-squats",
+      "set-2-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell squats. Set 3 of 3. 10 to 12 reps.": [
+      "name-dumbbell-squats",
+      "set-3-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Dumbbell squats. Set 3 of 3. 8 to 12 reps.": [
+      "name-dumbbell-squats",
+      "set-3-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Glute bridges. 10 reps.": [
+      "name-glute-bridges",
+      "dose-10-reps"
+    ],
+    "Glute bridges. 12 reps.": [
+      "name-glute-bridges",
+      "dose-12-reps"
+    ],
+    "Glute bridges. Set 1 of 2. 10 to 12 reps.": [
+      "name-glute-bridges",
+      "set-1-of-2",
+      "dose-10-to-12-reps"
+    ],
+    "Glute bridges. Set 1 of 2. 8 to 12 reps.": [
+      "name-glute-bridges",
+      "set-1-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Glute bridges. Set 1 of 3. 10 to 12 reps.": [
+      "name-glute-bridges",
+      "set-1-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Glute bridges. Set 1 of 3. 8 to 12 reps.": [
+      "name-glute-bridges",
+      "set-1-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Glute bridges. Set 2 of 2. 10 to 12 reps.": [
+      "name-glute-bridges",
+      "set-2-of-2",
+      "dose-10-to-12-reps"
+    ],
+    "Glute bridges. Set 2 of 2. 8 to 12 reps.": [
+      "name-glute-bridges",
+      "set-2-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Glute bridges. Set 2 of 3. 10 to 12 reps.": [
+      "name-glute-bridges",
+      "set-2-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Glute bridges. Set 2 of 3. 8 to 12 reps.": [
+      "name-glute-bridges",
+      "set-2-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Glute bridges. Set 3 of 3. 10 to 12 reps.": [
+      "name-glute-bridges",
+      "set-3-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Glute bridges. Set 3 of 3. 8 to 12 reps.": [
+      "name-glute-bridges",
+      "set-3-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Hammer curls. Set 1 of 2. 10 to 12 reps.": [
+      "name-hammer-curls",
+      "set-1-of-2",
+      "dose-10-to-12-reps"
+    ],
+    "Hammer curls. Set 1 of 3. 8 to 12 reps.": [
+      "name-hammer-curls",
+      "set-1-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Hammer curls. Set 2 of 2. 10 to 12 reps.": [
+      "name-hammer-curls",
+      "set-2-of-2",
+      "dose-10-to-12-reps"
+    ],
+    "Hammer curls. Set 2 of 3. 8 to 12 reps.": [
+      "name-hammer-curls",
+      "set-2-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Hammer curls. Set 3 of 3. 8 to 12 reps.": [
+      "name-hammer-curls",
+      "set-3-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "High knees. 20 seconds.": [
+      "name-high-knees",
+      "dose-20-seconds"
+    ],
+    "Hollow hold. 20 seconds.": [
+      "name-hollow-hold",
+      "dose-20-seconds"
+    ],
+    "Incline push-ups. Set 1 of 2. 8 to 12 reps.": [
+      "name-incline-push-ups",
+      "set-1-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Incline push-ups. Set 2 of 2. 8 to 12 reps.": [
+      "name-incline-push-ups",
+      "set-2-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Knee push-ups. Set 1 of 2. 10 to 12 reps.": [
+      "name-knee-push-ups",
+      "set-1-of-2",
+      "dose-10-to-12-reps"
+    ],
+    "Knee push-ups. Set 1 of 2. 8 to 12 reps.": [
+      "name-knee-push-ups",
+      "set-1-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Knee push-ups. Set 2 of 2. 10 to 12 reps.": [
+      "name-knee-push-ups",
+      "set-2-of-2",
+      "dose-10-to-12-reps"
+    ],
+    "Knee push-ups. Set 2 of 2. 8 to 12 reps.": [
+      "name-knee-push-ups",
+      "set-2-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Lateral raise. Set 1 of 2. 12 to 15 reps.": [
+      "name-lateral-raise",
+      "set-1-of-2",
+      "dose-12-to-15-reps"
+    ],
+    "Lateral raise. Set 1 of 3. 12 to 15 reps.": [
+      "name-lateral-raise",
+      "set-1-of-3",
+      "dose-12-to-15-reps"
+    ],
+    "Lateral raise. Set 1 of 4. 12 to 20 reps.": [
+      "name-lateral-raise",
+      "set-1-of-4",
+      "dose-12-to-20-reps"
+    ],
+    "Lateral raise. Set 2 of 2. 12 to 15 reps.": [
+      "name-lateral-raise",
+      "set-2-of-2",
+      "dose-12-to-15-reps"
+    ],
+    "Lateral raise. Set 2 of 3. 12 to 15 reps.": [
+      "name-lateral-raise",
+      "set-2-of-3",
+      "dose-12-to-15-reps"
+    ],
+    "Lateral raise. Set 2 of 4. 12 to 20 reps.": [
+      "name-lateral-raise",
+      "set-2-of-4",
+      "dose-12-to-20-reps"
+    ],
+    "Lateral raise. Set 3 of 3. 12 to 15 reps.": [
+      "name-lateral-raise",
+      "set-3-of-3",
+      "dose-12-to-15-reps"
+    ],
+    "Lateral raise. Set 3 of 4. 12 to 20 reps.": [
+      "name-lateral-raise",
+      "set-3-of-4",
+      "dose-12-to-20-reps"
+    ],
+    "Lateral raise. Set 4 of 4. 12 to 20 reps.": [
+      "name-lateral-raise",
+      "set-4-of-4",
+      "dose-12-to-20-reps"
+    ],
+    "McGill curl-up. 6 reps. Hold 8 seconds.": [
+      "name-mcgill-curl-up",
+      "dose-6-reps-hold-8-seconds"
+    ],
+    "McGill curl-up. Set 1 of 3. 6 reps.": [
+      "name-mcgill-curl-up",
+      "set-1-of-3",
+      "dose-6-reps"
+    ],
+    "McGill curl-up. Set 2 of 3. 4 reps.": [
+      "name-mcgill-curl-up",
+      "set-2-of-3",
+      "dose-4-reps"
+    ],
+    "McGill curl-up. Set 3 of 3. 2 reps.": [
+      "name-mcgill-curl-up",
+      "set-3-of-3",
+      "dose-2-reps"
+    ],
+    "Mountain climbers. 20 seconds.": [
+      "name-mountain-climbers",
+      "dose-20-seconds"
+    ],
+    "Mountain climbers. 30 seconds.": [
+      "name-mountain-climbers",
+      "dose-30-seconds"
+    ],
+    "Overhead triceps extension. Set 1 of 2. 10 to 12 reps.": [
+      "name-overhead-triceps-extension",
+      "set-1-of-2",
+      "dose-10-to-12-reps"
+    ],
+    "Overhead triceps extension. Set 1 of 3. 8 to 12 reps.": [
+      "name-overhead-triceps-extension",
+      "set-1-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Overhead triceps extension. Set 1 of 4. 8 to 12 reps.": [
+      "name-overhead-triceps-extension",
+      "set-1-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Overhead triceps extension. Set 2 of 2. 10 to 12 reps.": [
+      "name-overhead-triceps-extension",
+      "set-2-of-2",
+      "dose-10-to-12-reps"
+    ],
+    "Overhead triceps extension. Set 2 of 3. 8 to 12 reps.": [
+      "name-overhead-triceps-extension",
+      "set-2-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Overhead triceps extension. Set 2 of 4. 8 to 12 reps.": [
+      "name-overhead-triceps-extension",
+      "set-2-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Overhead triceps extension. Set 3 of 3. 8 to 12 reps.": [
+      "name-overhead-triceps-extension",
+      "set-3-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Overhead triceps extension. Set 3 of 4. 8 to 12 reps.": [
+      "name-overhead-triceps-extension",
+      "set-3-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Overhead triceps extension. Set 4 of 4. 8 to 12 reps.": [
+      "name-overhead-triceps-extension",
+      "set-4-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Pike push-ups. Set 1 of 3. 6 to 12 reps.": [
+      "name-pike-push-ups",
+      "set-1-of-3",
+      "dose-6-to-12-reps"
+    ],
+    "Pike push-ups. Set 2 of 3. 6 to 12 reps.": [
+      "name-pike-push-ups",
+      "set-2-of-3",
+      "dose-6-to-12-reps"
+    ],
+    "Pike push-ups. Set 3 of 3. 6 to 12 reps.": [
+      "name-pike-push-ups",
+      "set-3-of-3",
+      "dose-6-to-12-reps"
+    ],
+    "Plank shoulder taps. 20 seconds.": [
+      "name-plank-shoulder-taps",
+      "dose-20-seconds"
+    ],
+    "Plank shoulder taps. 30 seconds.": [
+      "name-plank-shoulder-taps",
+      "dose-30-seconds"
+    ],
+    "Plank. 20 seconds.": [
+      "name-plank",
+      "dose-20-seconds"
+    ],
+    "Plank. 30 seconds.": [
+      "name-plank",
+      "dose-30-seconds"
+    ],
+    "Plank. 45 seconds.": [
+      "name-plank",
+      "dose-45-seconds"
+    ],
+    "Push-ups. Set 1 of 2. 8 to 12 reps.": [
+      "name-push-ups",
+      "set-1-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Push-ups. Set 1 of 3. 10 to 12 reps.": [
+      "name-push-ups",
+      "set-1-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Push-ups. Set 1 of 3. 10 to 15 reps.": [
+      "name-push-ups",
+      "set-1-of-3",
+      "dose-10-to-15-reps"
+    ],
+    "Push-ups. Set 1 of 3. 8 to 12 reps.": [
+      "name-push-ups",
+      "set-1-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Push-ups. Set 1 of 4. 10 to 15 reps.": [
+      "name-push-ups",
+      "set-1-of-4",
+      "dose-10-to-15-reps"
+    ],
+    "Push-ups. Set 2 of 2. 8 to 12 reps.": [
+      "name-push-ups",
+      "set-2-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Push-ups. Set 2 of 3. 10 to 12 reps.": [
+      "name-push-ups",
+      "set-2-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Push-ups. Set 2 of 3. 10 to 15 reps.": [
+      "name-push-ups",
+      "set-2-of-3",
+      "dose-10-to-15-reps"
+    ],
+    "Push-ups. Set 2 of 3. 8 to 12 reps.": [
+      "name-push-ups",
+      "set-2-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Push-ups. Set 2 of 4. 10 to 15 reps.": [
+      "name-push-ups",
+      "set-2-of-4",
+      "dose-10-to-15-reps"
+    ],
+    "Push-ups. Set 3 of 3. 10 to 12 reps.": [
+      "name-push-ups",
+      "set-3-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Push-ups. Set 3 of 3. 10 to 15 reps.": [
+      "name-push-ups",
+      "set-3-of-3",
+      "dose-10-to-15-reps"
+    ],
+    "Push-ups. Set 3 of 3. 8 to 12 reps.": [
+      "name-push-ups",
+      "set-3-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Push-ups. Set 3 of 4. 10 to 15 reps.": [
+      "name-push-ups",
+      "set-3-of-4",
+      "dose-10-to-15-reps"
+    ],
+    "Push-ups. Set 4 of 4. 10 to 15 reps.": [
+      "name-push-ups",
+      "set-4-of-4",
+      "dose-10-to-15-reps"
+    ],
+    "Rear delt fly. Set 1 of 2. 12 to 15 reps.": [
+      "name-rear-delt-fly",
+      "set-1-of-2",
+      "dose-12-to-15-reps"
+    ],
+    "Rear delt fly. Set 1 of 3. 12 to 15 reps.": [
+      "name-rear-delt-fly",
+      "set-1-of-3",
+      "dose-12-to-15-reps"
+    ],
+    "Rear delt fly. Set 1 of 3. 12 to 20 reps.": [
+      "name-rear-delt-fly",
+      "set-1-of-3",
+      "dose-12-to-20-reps"
+    ],
+    "Rear delt fly. Set 2 of 2. 12 to 15 reps.": [
+      "name-rear-delt-fly",
+      "set-2-of-2",
+      "dose-12-to-15-reps"
+    ],
+    "Rear delt fly. Set 2 of 3. 12 to 15 reps.": [
+      "name-rear-delt-fly",
+      "set-2-of-3",
+      "dose-12-to-15-reps"
+    ],
+    "Rear delt fly. Set 2 of 3. 12 to 20 reps.": [
+      "name-rear-delt-fly",
+      "set-2-of-3",
+      "dose-12-to-20-reps"
+    ],
+    "Rear delt fly. Set 3 of 3. 12 to 15 reps.": [
+      "name-rear-delt-fly",
+      "set-3-of-3",
+      "dose-12-to-15-reps"
+    ],
+    "Rear delt fly. Set 3 of 3. 12 to 20 reps.": [
+      "name-rear-delt-fly",
+      "set-3-of-3",
+      "dose-12-to-20-reps"
+    ],
+    "Reverse crunch. 10 reps.": [
+      "name-reverse-crunch",
+      "dose-10-reps"
+    ],
+    "Reverse crunch. 12 to 15 reps.": [
+      "name-reverse-crunch",
+      "dose-12-to-15-reps"
+    ],
+    "Reverse lunges. Set 1 of 2. 8 to 12 reps.": [
+      "name-reverse-lunges",
+      "set-1-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Reverse lunges. Set 1 of 3. 8 to 12 reps.": [
+      "name-reverse-lunges",
+      "set-1-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Reverse lunges. Set 2 of 2. 8 to 12 reps.": [
+      "name-reverse-lunges",
+      "set-2-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Reverse lunges. Set 2 of 3. 8 to 12 reps.": [
+      "name-reverse-lunges",
+      "set-2-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Reverse lunges. Set 3 of 3. 8 to 12 reps.": [
+      "name-reverse-lunges",
+      "set-3-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Side plank. 20 seconds each side.": [
+      "name-side-plank",
+      "dose-20-seconds-each-side"
+    ],
+    "Side plank. 30 seconds each side.": [
+      "name-side-plank",
+      "dose-30-seconds-each-side"
+    ],
+    "Squats. 20 seconds.": [
+      "name-squats",
+      "dose-20-seconds"
+    ],
+    "Squats. Set 1 of 2. 10 to 12 reps.": [
+      "name-squats",
+      "set-1-of-2",
+      "dose-10-to-12-reps"
+    ],
+    "Squats. Set 1 of 2. 8 to 12 reps.": [
+      "name-squats",
+      "set-1-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Squats. Set 1 of 3. 10 to 12 reps.": [
+      "name-squats",
+      "set-1-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Squats. Set 1 of 3. 8 to 12 reps.": [
+      "name-squats",
+      "set-1-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Squats. Set 2 of 2. 10 to 12 reps.": [
+      "name-squats",
+      "set-2-of-2",
+      "dose-10-to-12-reps"
+    ],
+    "Squats. Set 2 of 2. 8 to 12 reps.": [
+      "name-squats",
+      "set-2-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Squats. Set 2 of 3. 10 to 12 reps.": [
+      "name-squats",
+      "set-2-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Squats. Set 2 of 3. 8 to 12 reps.": [
+      "name-squats",
+      "set-2-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Squats. Set 3 of 3. 10 to 12 reps.": [
+      "name-squats",
+      "set-3-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Squats. Set 3 of 3. 8 to 12 reps.": [
+      "name-squats",
+      "set-3-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Tricep dips. Set 1 of 2. 8 to 10 reps.": [
+      "name-tricep-dips",
+      "set-1-of-2",
+      "dose-8-to-10-reps"
+    ],
+    "Tricep dips. Set 1 of 2. 8 to 12 reps.": [
+      "name-tricep-dips",
+      "set-1-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Tricep dips. Set 1 of 3. 10 to 12 reps.": [
+      "name-tricep-dips",
+      "set-1-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Tricep dips. Set 1 of 3. 10 to 15 reps.": [
+      "name-tricep-dips",
+      "set-1-of-3",
+      "dose-10-to-15-reps"
+    ],
+    "Tricep dips. Set 1 of 3. 8 to 12 reps.": [
+      "name-tricep-dips",
+      "set-1-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Tricep dips. Set 2 of 2. 8 to 10 reps.": [
+      "name-tricep-dips",
+      "set-2-of-2",
+      "dose-8-to-10-reps"
+    ],
+    "Tricep dips. Set 2 of 2. 8 to 12 reps.": [
+      "name-tricep-dips",
+      "set-2-of-2",
+      "dose-8-to-12-reps"
+    ],
+    "Tricep dips. Set 2 of 3. 10 to 12 reps.": [
+      "name-tricep-dips",
+      "set-2-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Tricep dips. Set 2 of 3. 10 to 15 reps.": [
+      "name-tricep-dips",
+      "set-2-of-3",
+      "dose-10-to-15-reps"
+    ],
+    "Tricep dips. Set 2 of 3. 8 to 12 reps.": [
+      "name-tricep-dips",
+      "set-2-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Tricep dips. Set 3 of 3. 10 to 12 reps.": [
+      "name-tricep-dips",
+      "set-3-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Tricep dips. Set 3 of 3. 10 to 15 reps.": [
+      "name-tricep-dips",
+      "set-3-of-3",
+      "dose-10-to-15-reps"
+    ],
+    "Tricep dips. Set 3 of 3. 8 to 12 reps.": [
+      "name-tricep-dips",
+      "set-3-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Wall sit. 20 seconds.": [
+      "name-wall-sit",
+      "dose-20-seconds"
+    ],
+    "Wall sit. 30 seconds.": [
+      "name-wall-sit",
+      "dose-30-seconds"
+    ]
+  }
+}
