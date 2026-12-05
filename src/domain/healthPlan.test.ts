@@ -853,6 +853,19 @@ describe('health plan writer', () => {
       durationMinutes: 45,
       doneAt: null,
     }])).toEqual([]);
+    // A Garmin workout in the same window is counted instead of the done plan.
+    expect(diaryDoneHealthSamples([{
+      sessionType: 'cardio',
+      startsAt: '2026-10-12T08:00:00.000Z',
+      durationMinutes: 45,
+      doneAt: '2026-10-12T08:40:00.000Z',
+    }], [{ startedAt: '2026-10-12T08:02:00.000Z', durationSeconds: 2400 }])).toEqual([]);
+    expect(diaryDoneHealthSamples([{
+      sessionType: 'cardio',
+      startsAt: '2026-10-12T08:00:00.000Z',
+      durationMinutes: 45,
+      doneAt: '2026-10-12T08:40:00.000Z',
+    }], [{ startedAt: '2026-10-12T17:00:00.000Z', durationSeconds: 2400 }])).toHaveLength(2);
     const fromDiary = draftHealthPlan(input({
       ...person,
       health: person.health.filter((row) => row.recordedOn !== '2026-10-12').concat(diary),

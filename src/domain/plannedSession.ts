@@ -1,6 +1,7 @@
 import { londonDay, mondayOf, shiftDay } from '@/domain/healthInsights';
 import { workoutTypeKind } from '@/domain/fitnessSnapshot';
 import { isTransientNetworkError } from '@/domain/errors';
+import { knownWorkouts } from '@/domain/knownWorkouts';
 import type { DeviceWorkout } from '@/domain/workoutRoute';
 
 export const PLANNED_SESSION_TYPES = ['run', 'outdoor', 'cardio', 'strength', 'boxing', 'hiit', 'other'] as const;
@@ -28,6 +29,10 @@ export type PlannedSessionDraft = {
   note: string;
   plannedEffort: PlannedEffort | null;
 };
+
+/** planned_sessions accepts 1 to 240 minutes once 20261205060000 is applied. Before that the floor was 10. */
+export const PLANNED_MIN_MINUTES = 1;
+export const PLANNED_MAX_MINUTES = 240;
 
 /** One pause before the second send. Short enough to stay on a weak signal. */
 export const PLANNED_SESSION_RETRY_MS = 400;
@@ -151,7 +156,7 @@ export function plannedSessionFromRow(row: unknown): PlannedSession | null {
   const note = typeof record.note === 'string' ? record.note : '';
   const doneAt = typeof record.done_at === 'string' ? record.done_at : null;
   if (!id || !isPlannedSessionType(sessionType) || !startsAt || Number.isNaN(Date.parse(startsAt))) return null;
-  if (!Number.isFinite(duration) || duration < 10 || duration > 240) return null;
+  if (!Number.isFinite(duration) || duration < PLANNED_MIN_MINUTES || duration > PLANNED_MAX_MINUTES) return null;
   return {
     id,
     sessionType,
@@ -281,14 +286,78 @@ export function sessionWords(session: PlannedSession): string {
   return note ? `${head}. ${note}` : head;
 }
 
+/** A watch workout this close to a plan's window still counts as the same session. */
+export const SESSION_OVERLAP_TOLERANCE_MS = 5 * 60_000;
+
+type WorkoutSpan = Pick<DeviceWorkout, 'startedAt' | 'durationMinutes'>;
+
+/**
+ * When the plan happened. The planned slot, and the stretch that ended at Done
+ * (a guided routine stores its real start and end this way). Either can match.
+ */
+export function sessionWindows(session: Pick<PlannedSession, 'startsAt' | 'durationMinutes' | 'doneAt'>): { start: number; end: number }[] {
+  const start = Date.parse(session.startsAt);
+  const length = Math.max(0, session.durationMinutes) * 60_000;
+  const windows: { start: number; end: number }[] = [];
+  if (Number.isFinite(start)) windows.push({ start, end: start + length });
+  const done = session.doneAt ? Date.parse(session.doneAt) : NaN;
+  if (Number.isFinite(done) && londonDay(new Date(done).toISOString()) === londonDay(session.startsAt)) {
+    windows.push({ start: done - length, end: done });
+  }
+  return windows;
+}
+
+function overlapMs(window: { start: number; end: number }, workout: WorkoutSpan, tolerance: number): number {
+  const start = Date.parse(workout.startedAt);
+  if (!Number.isFinite(start)) return -1;
+  const end = start + Math.max(0, workout.durationMinutes) * 60_000;
+  const overlap = Math.min(window.end + tolerance, end) - Math.max(window.start - tolerance, start);
+  return overlap >= 0 ? overlap : -1;
+}
+
+/** Any time overlap, with a few minutes' slack, on the same London day. The workout type does not matter. */
+export function sessionOverlapsWorkout(
+  session: Pick<PlannedSession, 'startsAt' | 'durationMinutes' | 'doneAt'>,
+  workout: WorkoutSpan,
+  tolerance = SESSION_OVERLAP_TOLERANCE_MS,
+): boolean {
+  if (londonDay(workout.startedAt) !== londonDay(session.startsAt)) return false;
+  return sessionWindows(session).some((window) => overlapMs(window, workout, tolerance) >= 0);
+}
+
+/** The recorded workout that overlaps a done plan the most. Null when none does. */
+export function overlappingWorkout<W extends WorkoutSpan>(
+  session: Pick<PlannedSession, 'startsAt' | 'durationMinutes' | 'doneAt'>,
+  workouts: readonly W[],
+  tolerance = SESSION_OVERLAP_TOLERANCE_MS,
+): W | null {
+  let best: W | null = null;
+  let bestOverlap = -1;
+  for (const workout of workouts) {
+    if (londonDay(workout.startedAt) !== londonDay(session.startsAt)) continue;
+    const overlap = Math.max(...sessionWindows(session).map((window) => overlapMs(window, workout, tolerance)), -1);
+    if (overlap > bestOverlap) {
+      best = workout;
+      bestOverlap = overlap;
+    }
+  }
+  return bestOverlap >= 0 ? best : null;
+}
+
 /**
  * Done plans count as workout minutes on that London day.
  * The type minute lets the strength and cardio split see them.
- * A session that is not done adds nothing.
+ * A session that is not done adds nothing. A done plan that overlaps a recorded
+ * Apple Health or Garmin workout adds nothing either: the watch workout is counted, once.
+ * With no list given, the workouts last read on this phone are used, so every screen agrees.
  */
-export function plannedDoneSamples(sessions: readonly PlannedSession[]): { kind: string; value: number; recordedOn: string; source: 'manual' }[] {
+export function plannedDoneSamples(
+  sessions: readonly PlannedSession[],
+  workouts: readonly WorkoutSpan[] = knownWorkouts(),
+): { kind: string; value: number; recordedOn: string; source: 'manual' }[] {
   return sessions.flatMap((session) => {
     if (!session.doneAt || session.durationMinutes <= 0) return [];
+    if (workouts.some((workout) => sessionOverlapsWorkout(session, workout))) return [];
     const recordedOn = sessionDay(session);
     const activity = SESSION_ACTIVITY[session.sessionType];
     return [
@@ -319,8 +388,9 @@ export function planDayFromSessionText(text: string, now = new Date()): string |
 export function withPlannedMinutes<T extends { kind: string; value: number; recordedOn: string }>(
   samples: readonly T[],
   sessions: readonly PlannedSession[] | null | undefined,
+  workouts: readonly WorkoutSpan[] = knownWorkouts(),
 ): T[] {
-  const extra = plannedDoneSamples(sessions ?? []);
+  const extra = plannedDoneSamples(sessions ?? [], workouts);
   if (!extra.length) return [...samples];
   return [...samples, ...(extra as unknown as T[])];
 }

@@ -3,10 +3,12 @@ import { Platform } from 'react-native';
 import { useCallback, useState } from 'react';
 
 import { useSnapshot } from '@/data';
-import { LIVE_SESSION_ENABLED } from '@/domain/liveSessionFlag';
 import { appleDayValues, appleDistanceDays } from '@/domain/dailyActivity';
+import { GUIDED_ROUTINES_ENABLED } from '@/domain/guidedRoutinesFlag';
+import { LIVE_SESSION_ENABLED } from '@/domain/liveSessionFlag';
 import { garminStoredMark, latestGarminDailyDay } from '@/domain/healthRefresh';
 import { exercisePermissionMissing, type HealthVisibilityReport } from '@/domain/healthVisibility';
+import { GuidedRoutinesEntry } from '@/features/routines/RoutineBrowse';
 import { readHealthVisibility } from '@/health/visibility';
 import { useHealthSources } from '@/health/useHealthSources';
 import { HealthRefreshBar, useManualHealthRefresh } from '@/ui/HealthRefresh';
@@ -95,6 +97,7 @@ export default function WorkoutsScreen() {
           ))}
         </Card>
       ) : null}
+      {GUIDED_ROUTINES_ENABLED ? <GuidedRoutinesEntry onPress={() => router.push('/routines')} /> : null}
       {LIVE_SESSION_ENABLED ? <Button label="Start live session" onPress={() => router.push('/gym-session' as never)} /> : null}
       <Button label="Back" tone="quiet" onPress={() => router.back()} />
       <WorkoutCalendar

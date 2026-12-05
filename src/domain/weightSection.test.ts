@@ -73,7 +73,7 @@ describe('Health Stats weight section', () => {
     expect(health).toContain('async function saveBodyGap');
 
     const home = readFileSync('src/app/(main)/home.tsx', 'utf8');
-    expect(home).toContain('samples: withPlannedMinutes(mergedHealth, snap.plannedSessions)');
+    expect(home).toContain('samples: withPlannedMinutes(mergedHealth, snap.plannedSessions, workouts)');
     expect(home).not.toContain('withoutWeightSamples');
     expect(home).toContain('>Health Stats<');
 
