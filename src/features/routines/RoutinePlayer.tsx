@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, Switch, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState, Modal, Platform, Pressable, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
@@ -27,8 +27,10 @@ import {
   WARM_UP_MOVES,
   WARM_UP_TITLE,
 } from '@/features/routines/copy';
+import { applyClipCommand, clipLoopCommand, type ClipSnapshot } from '@/features/routines/clipLoop';
 import { FormFigure } from '@/features/routines/FormFigure';
 import { formLoopSource } from '@/features/routines/formLoops';
+import { RestFigure } from '@/features/routines/RestFigure';
 import { ProgrammeMore } from '@/features/routines/RoutineBrowse';
 import {
   LOCAL_LOG_STORAGE_KEY,
@@ -150,6 +152,14 @@ function CueSheet({ name, cues, onClose }: { name: string; cues: readonly string
   );
 }
 
+function clipSnapshot(player: { playing: boolean; currentTime: number; duration: number }): ClipSnapshot {
+  return {
+    playing: player.playing,
+    currentTime: player.currentTime,
+    duration: player.duration,
+  };
+}
+
 function LoopingClip({ source, label }: { source: number; label: string }) {
   const player = useVideoPlayer(source, (clip) => {
     clip.loop = true;
@@ -158,9 +168,24 @@ function LoopingClip({ source, label }: { source: number; label: string }) {
     clip.showNowPlayingNotification = false;
     clip.play();
   });
-  // On the web, play() before the <video> is mounted does nothing. A muted clip can start after mount.
   useEffect(() => {
-    player.play();
+    const keep = (reason: 'ended' | 'foreground' | 'watch') => {
+      const command = clipLoopCommand(clipSnapshot(player), reason);
+      if (command) applyClipCommand(player, command);
+    };
+    // play() before the view is mounted does nothing on the web. Start once the view exists.
+    const started = setTimeout(() => keep('watch'), 0);
+    const ended = player.addListener('playToEnd', () => keep('ended'));
+    const watch = setInterval(() => keep('watch'), 700);
+    const app = AppState.addEventListener('change', (state) => {
+      if (state === 'active') keep('foreground');
+    });
+    return () => {
+      clearTimeout(started);
+      ended.remove();
+      clearInterval(watch);
+      app.remove();
+    };
   }, [player]);
   return (
     <VideoView
@@ -174,18 +199,35 @@ function LoopingClip({ source, label }: { source: number; label: string }) {
   );
 }
 
-function FormLoop({ animationKey, name }: { animationKey: string; name: string }) {
+function FormFrame({ children }: { children: ReactNode }) {
   const theme = useAppTheme();
-  const source = formLoopSource(animationKey);
+  return (
+    <View style={{ height: 220, borderRadius: radius.md, backgroundColor: theme.colors.sunken, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      {children}
+    </View>
+  );
+}
+
+function FormLoop({ animationKey, name, pose }: { animationKey: string; name: string; pose: 'move' | 'rest' }) {
+  const source = pose === 'move' ? formLoopSource(animationKey) : null;
+  if (pose === 'rest') {
+    return (
+      <View style={{ gap: 8 }}>
+        <FormFrame>
+          <RestFigure />
+        </FormFrame>
+      </View>
+    );
+  }
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ height: 220, borderRadius: radius.md, backgroundColor: theme.colors.sunken, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      <FormFrame>
         {source != null ? (
           <LoopingClip key={animationKey} source={source} label={`${name} form`} />
         ) : (
           <FormFigure />
         )}
-      </View>
+      </FormFrame>
       {source == null ? <T variant="muted">Form loop not on this build.</T> : null}
     </View>
   );
@@ -479,7 +521,7 @@ function PlayerSession({ session }: { session: RoutineSession }) {
       footer={footer}
     >
       <ProgressBar segments={progressSegments(player)} label={progressLabel(player)} />
-      <FormLoop animationKey={shown.animationKey} name={shown.name} />
+      <FormLoop pose={resting ? 'rest' : 'move'} animationKey={move.animationKey} name={move.name} />
       <Text
         accessibilityLiveRegion={resting || move.seconds != null ? 'polite' : undefined}
         style={{ fontFamily: theme.font.display, fontSize: 64 * theme.scale, lineHeight: 72 * theme.scale, color: theme.colors.ink }}

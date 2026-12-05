@@ -122,6 +122,10 @@ describe('routine player', () => {
     expect(screen).toContain("from 'expo-video'");
     expect(screen).toContain('clip.loop = true');
     expect(screen).toContain('clip.muted = true');
+    expect(screen).toContain("pose={resting ? 'rest' : 'move'}");
+    expect(screen).toContain('playToEnd');
+    expect(screen).toContain("state === 'active'");
+    expect(readFileSync('src/features/routines/RestFigure.tsx', 'utf8')).toContain('useReduceMotion');
     expect(screen).toContain('nativeControls={false}');
     expect(screen).toContain('expo-keep-awake');
     expect(screen).toContain('expo-haptics');
