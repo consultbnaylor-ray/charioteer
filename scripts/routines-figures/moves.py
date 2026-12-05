@@ -359,3 +359,21 @@ def rear_delt_fly(x):
     p.append(f'<path d="M240 236 L239 242" stroke="{SKIN_D}" stroke-width="2.5" stroke-linecap="round"/>')
     return svg(''.join(p))
 MOVES.append('rear_delt_fly')
+
+# ------------------------------------------------------------------ hammer curl (side view, neutral grip)
+def hammer_curl(x):
+    """Side view so the neutral grip shows: the dumbbell lies along the line of the thumb,
+    upright when the forearm is level. Elbows pinned to the sides. Two reps in 6 s."""
+    d=sm(2*x)
+    hip=(258,STAND_HIP); sh=sh_from(hip,1)
+    axis=unit(sub(sh,hip)); top=add(sh,mul(axis,-8*S))
+    elbow=(top[0]-4*S, top[1]+UARM*0.99)
+    fang=10+128*d                     # forearm: 10 = hanging, 138 = curled up
+    def hand_at(e): return polar(e, fang, FARM)
+    hand=hand_at(elbow)
+    fe=(elbow[0]+3*S, elbow[1]); fh=hand_at(fe)
+    bar=-fang                         # handle across the forearm, in the side plane
+    bell=lambda h,e: f'<g transform="translate({h[0]:.1f} {h[1]:.1f}) scale(1.35) translate({-h[0]:.1f} {-h[1]:.1f})">'+dumbbell(h, bar)+'</g>'
+    return dict(hip=hip,shoulder=sh,near_ankle=(262,ANK),far_ankle=(254,ANK),near_hand=hand,far_hand=fh,
+                near_elbow=elbow,far_elbow=fe,near_hold=bell,far_hold=bell,tilt=-2)
+MOVES.append('hammer_curl')
