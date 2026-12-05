@@ -11,7 +11,7 @@ import {
   moveLine,
   type RoutineCatalogue,
 } from '@/features/routines/catalogue';
-import { MOVE_UP_LINE, ROUTINE_SAFETY, routineSource, showsMoveUp, WATCH_START_LINE } from '@/features/routines/copy';
+import { HIIT_DAY_HINT, HIIT_PREVIEW_HINT, MOVE_UP_LINE, ROUTINE_SAFETY, roundsNoRestLine, routineSource, sessionHeading, showsMoveUp, WATCH_START_LINE } from '@/features/routines/copy';
 import { StepList } from '@/features/routines/StepList';
 import { radius, useAppTheme } from '@/ui/theme';
 import { Button, Card, Screen, T } from '@/ui/ui';
@@ -141,7 +141,7 @@ export function LevelList({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: Routi
         >
           <T variant="display">{level.name}</T>
           <T>{level.schedule}</T>
-          <T>{level.days.length === 1 ? '1 session' : `${level.days.length} days`} · rest {level.restLabel}</T>
+          <T>{level.days.length === 1 ? '1 session' : `${level.days.length} days`}{level.restSeconds > 0 ? ` · rest ${level.restLabel}` : ''}</T>
           {level.rounds > 1 ? <T>{level.rounds} rounds</T> : null}
           {level.note ? <T variant="muted">{level.note}</T> : null}
         </Card>
@@ -171,6 +171,7 @@ export function DayList({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: Routine
   if (!programme || !level) return <MissingSession />;
   return (
     <Screen eyebrow="Workouts" title={`${programme.name} · ${level.name}`} intro={level.schedule}>
+      {level.note ? <T variant="muted">{level.note}</T> : null}
       {named.map((day) => (
         <Card
           key={day.day}
@@ -185,7 +186,7 @@ export function DayList({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: Routine
           <T variant="muted">{day.summary}</T>
         </Card>
       ))}
-      <T variant="muted">{programme.sessionType === 'hiit' ? 'Hint: 20 s of work, then the rest. Stop early if you need to.' : 'Hint: a range such as 8–12 is the reps. 20 s is a timed set.'}</T>
+      <T variant="muted">{programme.sessionType === 'hiit' ? HIIT_DAY_HINT : 'Hint: a range such as 8–12 is the reps. 20 s is a timed set.'}</T>
       <ProgrammeMore programmeId={programme.id} levelCount={programme.levels.length} />
       <Button label="Back" tone="quiet" onPress={() => router.back()} />
     </Screen>
@@ -205,7 +206,7 @@ export function SessionPreview({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: 
     <Screen
       eyebrow="Workouts"
       title={session.level.days.length === 1 ? 'Session' : `Day ${session.day.day}`}
-      intro={`${session.programme.name} · ${session.level.name}`}
+      intro={sessionHeading(session.programme.name, session.level.name, session.day.day)}
       footer={(
         <View style={{ gap: 8 }}>
           <T variant="muted">{WATCH_START_LINE}</T>
@@ -219,10 +220,11 @@ export function SessionPreview({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: 
         </View>
       )}
     >
+      {session.level.note ? <T variant="muted">{session.level.note}</T> : null}
       {cycling ? <T>{cycling} rounds, in this order. Rest {session.level.restLabel}.</T> : null}
-      {session.level.rounds > 1 ? <T>{session.level.rounds} rounds. Rest {session.level.restLabel}.</T> : null}
+      {session.level.rounds > 1 ? <T>{session.level.restSeconds > 0 ? `${session.level.rounds} rounds. Rest ${session.level.restLabel}.` : roundsNoRestLine(session.level.rounds)}</T> : null}
       <StepList rows={session.moves.map((move) => ({ name: move.name, dose: doseText(move), note: move.note }))} />
-      <T variant="muted">{session.programme.sessionType === 'hiit' ? 'Hint: warm up first. Each round is 20 s.' : 'Hint: warm up first. Tick Done after each set.'}</T>
+      <T variant="muted">{session.programme.sessionType === 'hiit' ? HIIT_PREVIEW_HINT : 'Hint: warm up first. Tick Done after each set.'}</T>
       <ProgrammeMore programmeId={session.programme.id} levelCount={session.programme.levels.length} />
     </Screen>
   );

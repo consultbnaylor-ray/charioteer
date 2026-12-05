@@ -1,8 +1,11 @@
 import json, os, re, subprocess, sys, urllib.request
 steps = json.load(open('steps.json'))
 def slug(s): return re.sub(r'[^a-z0-9]+','-',s.lower()).strip('-')
+def secs(n):
+    if n >= 60 and n % 60 == 0: return '1 minute' if n == 60 else f'{n // 60} minutes'
+    return f'{n} seconds'
 def dose(s):
-    if s['seconds'] is not None: return f"{s['seconds']} seconds{' each side' if s['perSide'] else ''}."
+    if s['seconds'] is not None: return f"{secs(s['seconds'])}{' each side' if s['perSide'] else ''}."
     if s['reps'] is not None and s['repsMax']: return f"{s['reps']} to {s['repsMax']} reps."
     if s['reps'] is not None: return f"{s['reps']} reps." + (f" Hold {s['hold']} seconds." if s['hold'] else '')
     return None

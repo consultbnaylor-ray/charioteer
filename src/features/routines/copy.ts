@@ -49,3 +49,38 @@ export const COOL_DOWN_HINT = 'Ease off for 2–5 min. Then finish.';
 
 /** Above Start Warm-up on the day preview. Approved by Ben, 5 Dec 2026. */
 export const WATCH_START_LINE = 'Recording on a watch? Start a Strength workout on it now.';
+
+/** Header line on the day preview and the player. The level is always shown. */
+export function sessionHeading(programmeName: string, levelName: string, day: number): string {
+  return `${programmeName} · ${levelName} · Day ${day}`;
+}
+
+/** One id for one programme, level and day. Screens and player state are keyed on it. */
+export function routineSessionKey(programmeId: string, levelId: string, day: string): string {
+  return `${programmeId}/${levelId}/${day}`;
+}
+
+/**
+ * Screen id for the guided-routine routes. With an id per params, a push with another
+ * level opens a new screen. It never reuses the one already open for another level.
+ */
+export function routineScreenId(name: string, params: Record<string, string | string[] | undefined> | undefined): string | undefined {
+  const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] ?? '' : value ?? '');
+  const programme = one(params?.programmeId);
+  if (!programme) return undefined;
+  return `${name}/${routineSessionKey(programme, one(params?.levelId), one(params?.day))}`;
+}
+
+/** Beside the rest figure in HIIT, where the rest is shorter than a minute. */
+export function hiitRestLine(restSeconds: number): string {
+  return `Rest for ${restSeconds} s`;
+}
+
+/** Hints under the HIIT day list and preview. */
+export const HIIT_DAY_HINT = 'Hint: work hard, then rest. Stop early if you need to.';
+export const HIIT_PREVIEW_HINT = 'Hint: warm up first. The timer runs each round.';
+
+/** The preview line for a level that repeats its moves with no rest stops. */
+export function roundsNoRestLine(rounds: number): string {
+  return `${rounds} rounds, no rest stops.`;
+}

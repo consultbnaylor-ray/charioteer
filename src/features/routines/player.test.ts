@@ -130,7 +130,8 @@ describe('routine player', () => {
     expect(screen).toContain("state === 'active'");
     expect(screen).toContain('useReduceMotion');
     expect(screen).toContain('<LoopingClip source={REST_LOOP}');
-    expect(screen).toContain('{REST_LOOP_TEXT}');
+    expect(screen).toContain('{text}');
+    expect(screen).toContain("? hiitRestLine(session.level.restSeconds) : REST_LOOP_TEXT");
     expect(readFileSync('src/features/routines/formLoops.ts', 'utf8')).toContain("REST_LOOP_TEXT = 'Rest for a minute'");
     expect(readFileSync('src/features/routines/formLoops.ts', 'utf8')).toContain('rest-shake.small.mp4');
     expect(screen).toContain('nativeControls={false}');
@@ -144,7 +145,7 @@ describe('routine player', () => {
     expect(screen).toContain('Skip rest');
     expect(screen).toContain('More info');
     expect(screen).not.toContain('Form loop not on this build.');
-    expect(screen).toContain('DrawnMove');
+    expect(screen).not.toContain('DrawnMove');
     expect(screen).not.toContain('FormFigure');
     expect(screen).toContain('WARM_UP_TITLE');
     expect(screen).toContain('COOL_DOWN_TITLE');

@@ -210,3 +210,35 @@ export function formatElapsed(totalSeconds: number): string {
   if (rest === 0) return `${minutes} min`;
   return `${minutes} min ${rest} s`;
 }
+
+export type RoundProgress = {
+  /** One segment per round. */
+  segments: ProgressSegment[];
+  /** 0-based round on screen. During rest, the round that is coming. */
+  round: number;
+  total: number;
+  /** Rest is on, so the label says which round is next. */
+  resting: boolean;
+  label: string;
+};
+
+/** Progress by round, for HIIT. `rounds` is the round of each step, in order. */
+export function roundProgress(state: PlayerState, rounds: readonly number[]): RoundProgress {
+  const total = rounds.length ? Math.max(...rounds) + 1 : 0;
+  const segments: ProgressSegment[] = Array.from({ length: total }, (_, round) => {
+    const own = rounds.flatMap((value, index) => (value === round ? [index] : []));
+    if (own.length > 0 && own.every((index) => state.done[index])) return 'done';
+    if (state.phase === 'move' && rounds[state.index] === round) return 'now';
+    return 'ahead';
+  });
+  const resting = state.phase === 'rest';
+  const cursor = resting ? Math.min(state.index + 1, rounds.length - 1) : Math.min(state.index, rounds.length - 1);
+  const round = Math.max(0, rounds[cursor] ?? 0);
+  const finished = segments.filter((segment) => segment === 'done').length;
+  const label = state.phase === 'done'
+    ? `${finished} of ${total} rounds done`
+    : resting
+      ? `Next: round ${round + 1} of ${total}`
+      : `Round ${round + 1} of ${total}`;
+  return { segments, round, total, resting, label };
+}

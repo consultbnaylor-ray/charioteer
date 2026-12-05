@@ -45,7 +45,7 @@ describe('routine catalogue', () => {
     const hiit = programme('home-gym-hiit');
     expect(arms.levels.map((level) => level.id)).toEqual(['beginner', 'intermediate', 'advanced']);
     expect(legs.levels.map((level) => level.id)).toEqual(['beginner', 'intermediate', 'advanced']);
-    expect(hiit.levels.map((level) => level.id)).toEqual(['beginner']);
+    expect(hiit.levels.map((level) => level.id)).toEqual(['beginner', 'intermediate', 'advanced']);
     expect(programme('build-arm-muscle').levels.map((level) => level.id)).toEqual(['beginner', 'intermediate', 'advanced']);
     expect(programme('core').levels.map((level) => level.id)).toEqual(['beginner', 'intermediate', 'advanced']);
     expect(programme('chest-shoulders').levels.map((level) => level.id)).toEqual(['beginner', 'intermediate', 'advanced']);
@@ -80,16 +80,17 @@ describe('routine catalogue', () => {
     expect(daySummary(['Squats 2 × 8–12', 'Glute bridges 2 × 8–12', 'Calf raises 2 × 8–12', 'Wall sit 20 s'])).toContain('+1');
   });
 
-  it('rebuilds HIIT as 20 s efforts and 40 s rest, and expands sets, rounds and pyramids', () => {
+  it('rebuilds HIIT in three levels, and expands sets, rounds and pyramids', () => {
     const hiit = findRoutineSession(ROUTINE_CATALOGUE, 'home-gym-hiit', 'beginner', 1);
     expect(hiit?.level.restSeconds).toBe(40);
     expect(hiit?.day.cycleIntervals).toBe(8);
-    expect(hiit?.moves.map((move) => move.exerciseId)).toEqual(['high-knees', 'squat', 'mountain-climber']);
+    expect(hiit?.moves.map((move) => move.exerciseId)).toEqual(['high-knees', 'squat', 'mountain-climber', 'jumping-jack']);
     const hiitSteps = playableSteps(hiit!);
     expect(hiitSteps).toHaveLength(8);
     expect(hiitSteps.map((step) => step.exerciseId)).toEqual([
-      'high-knees', 'squat', 'mountain-climber', 'high-knees', 'squat', 'mountain-climber', 'high-knees', 'squat',
+      'high-knees', 'squat', 'mountain-climber', 'jumping-jack', 'high-knees', 'squat', 'mountain-climber', 'jumping-jack',
     ]);
+    expect(hiitSteps.map((step) => `${step.roundIndex + 1}/${step.roundCount}`)).toEqual(['1/8', '2/8', '3/8', '4/8', '5/8', '6/8', '7/8', '8/8']);
     expect(hiitSteps.every((step) => step.seconds === 20)).toBe(true);
 
     const arms = findRoutineSession(ROUTINE_CATALOGUE, 'build-arm-muscle', 'beginner', 1);
@@ -169,22 +170,24 @@ describe('routine catalogue', () => {
     }
   });
 
-  it('ships the small clips and keeps the two weak ones off', () => {
+  it('ships the small clips, one per animation', () => {
     const clips = readdirSync('assets/routines').filter((name) => name.endsWith('.small.mp4'));
-    // 23 move clips plus the rest loop.
-    expect(clips).toHaveLength(24);
+    // Every move clip is the rest figure's style, plus the rest loop itself.
     expect(clips).toContain('rest-shake.small.mp4');
-    expect(clips).not.toContain('arm-circle.small.mp4');
-    expect(clips).not.toContain('dumbbell-floor-fly.small.mp4');
+    expect(clips).toContain('arm-circle.small.mp4');
+    expect(clips).toContain('dumbbell-floor-fly.small.mp4');
+    const keys = new Set(ROUTINE_CATALOGUE.exercises.map((exercise) => exercise.animationKey));
+    expect([...keys].filter((key) => !clips.includes(`${key}.small.mp4`))).toEqual([]);
+    expect(clips.filter((name) => name !== 'rest-shake.small.mp4' && !keys.has(name.replace('.small.mp4', '')))).toEqual([]);
     for (const name of clips) {
       const size = statSync(path.join('assets/routines', name)).size;
       expect(size).toBeGreaterThan(1_000);
-      expect(size).toBeLessThan(70_000);
+      expect(size).toBeLessThan(150_000);
     }
     const loops = readFileSync('src/features/routines/formLoops.ts', 'utf8');
     expect(loops).toContain("require('../../../assets/routines/knee-push-up.small.mp4')");
-    expect(loops).not.toContain('arm-circle');
-    expect(loops).not.toContain('dumbbell-floor-fly');
+    expect(loops).toContain("require('../../../assets/routines/arm-circle.small.mp4')");
+    expect(loops).not.toContain('DrawnMove');
     expect(readFileSync('src/features/routines/copy.ts', 'utf8')).toContain(ROUTINE_SAFETY);
     expect(readFileSync('src/features/routines/copy.ts', 'utf8')).toContain(ROUTINE_SOURCE.arms);
     expect(readFileSync('src/features/routines/copy.ts', 'utf8')).toContain(MOVE_UP_LINE);

@@ -12,6 +12,7 @@ import {
   ROUTINE_CATALOGUE,
   findRoutineSession,
   playableSteps,
+  clockText,
   spokenCue,
   stepDose,
   type PlayableMove,
@@ -26,12 +27,13 @@ import {
   WARM_UP_MINUTES,
   WARM_UP_MOVES,
   WARM_UP_TITLE,
+  hiitRestLine,
+  routineSessionKey,
+  sessionHeading,
 } from '@/features/routines/copy';
 import { applyClipCommand, clipLoopCommand, type ClipSnapshot } from '@/features/routines/clipLoop';
-import { DrawnMove } from '@/features/routines/DrawnMove';
-import { isDrawnMove } from '@/features/routines/drawnMoves';
 import { formLoopSource, REST_LOOP, REST_LOOP_TEXT } from '@/features/routines/formLoops';
-import { MoveProgress } from '@/features/routines/MoveProgress';
+import { MoveProgress, RoundProgressRow } from '@/features/routines/MoveProgress';
 import { playRoutineCue, stopRoutineCue } from '@/features/routines/routineCuePlayer';
 import { StepList } from '@/features/routines/StepList';
 import { ProgrammeMore } from '@/features/routines/RoutineBrowse';
@@ -211,7 +213,7 @@ function FormFrame({ children }: { children: ReactNode }) {
 }
 
 /** Rest: the standing figure shaking his arms out, with the rest line beside him. The text is not in the video. */
-function RestLoop() {
+function RestLoop({ text }: { text: string }) {
   const theme = useAppTheme();
   const reduce = useReduceMotion();
   return (
@@ -225,7 +227,7 @@ function RestLoop() {
             accessibilityRole="text"
             style={{ flex: 1, paddingRight: 16, fontFamily: theme.font.display, fontSize: 26 * theme.scale, lineHeight: 32 * theme.scale, color: theme.colors.ink }}
           >
-            {REST_LOOP_TEXT}
+            {text}
           </Text>
         </View>
       </FormFrame>
@@ -233,16 +235,14 @@ function RestLoop() {
   );
 }
 
-function FormLoop({ animationKey, name, pose }: { animationKey: string; name: string; pose: 'move' | 'rest' }) {
+function FormLoop({ animationKey, name, pose, restText }: { animationKey: string; name: string; pose: 'move' | 'rest'; restText: string }) {
   const source = pose === 'move' ? formLoopSource(animationKey) : null;
-  if (pose === 'rest') return <RestLoop />;
+  if (pose === 'rest') return <RestLoop text={restText} />;
   return (
     <View style={{ gap: 8 }}>
       <FormFrame>
         {source != null ? (
           <LoopingClip key={animationKey} source={source} label={`${name} form`} />
-        ) : isDrawnMove(animationKey) ? (
-          <DrawnMove key={animationKey} pose={animationKey} label={`${name} form`} />
         ) : null}
       </FormFrame>
     </View>
@@ -280,12 +280,21 @@ function PrepList({ title, minutes, hint, moves, action, onAction, programmeId, 
   );
 }
 
+/**
+ * The screen state (warm-up done, the player clock) belongs to one programme, level and day.
+ * It is keyed on that, so a screen that is reused with other params starts clean.
+ */
 export function RoutinePlayer() {
   const params = useLocalSearchParams<{ programmeId?: string; levelId?: string; day?: string }>();
-  const dayNumber = Number(one(params.day));
+  const key = routineSessionKey(one(params.programmeId), one(params.levelId), one(params.day));
+  return <RoutineRun key={key} programmeId={one(params.programmeId)} levelId={one(params.levelId)} day={one(params.day)} />;
+}
+
+function RoutineRun({ programmeId, levelId, day }: { programmeId?: string; levelId?: string; day?: string }) {
+  const dayNumber = Number(day);
   const session = useMemo(
-    () => (Number.isInteger(dayNumber) ? findRoutineSession(ROUTINE_CATALOGUE, one(params.programmeId), one(params.levelId), dayNumber) : null),
-    [dayNumber, params.day, params.levelId, params.programmeId],
+    () => (Number.isInteger(dayNumber) ? findRoutineSession(ROUTINE_CATALOGUE, programmeId ?? '', levelId ?? '', dayNumber) : null),
+    [dayNumber, levelId, programmeId],
   );
   const [started, setStarted] = useState(false);
   if (!session) {
@@ -521,9 +530,10 @@ function PlayerSession({ session }: { session: RoutineSession }) {
   const resting = player.phase === 'rest';
   const shown = resting && upcoming ? upcoming : move;
   const dose = !resting && move && move.seconds != null && player.secondsLeft != null
-    ? `${player.secondsLeft} s`
+    ? clockText(player.secondsLeft)
     : stepDose(shown ?? { reps: null, repsMax: null, seconds: null, perSide: false });
   if (!move || !shown) return null;
+  const restText = session.programme.sessionType === 'hiit' ? hiitRestLine(session.level.restSeconds) : REST_LOOP_TEXT;
 
   const footer = resting ? (
     <View style={{ gap: 10 }}>
@@ -554,16 +564,18 @@ function PlayerSession({ session }: { session: RoutineSession }) {
     <Screen
       eyebrow="Workouts"
       title={resting ? 'Rest' : move.name}
-      intro={resting ? 'Between moves.' : `${session.programme.name} · Day ${session.day.day}`}
+      intro={resting ? 'Between moves.' : sessionHeading(session.programme.name, session.level.name, session.day.day)}
       footer={footer}
     >
-      <MoveProgress state={player} names={steps.map((step) => step.name)} />
-      <FormLoop pose={resting ? 'rest' : 'move'} animationKey={move.animationKey} name={move.name} />
+      {session.programme.sessionType === 'hiit'
+        ? <RoundProgressRow state={player} rounds={steps.map((step) => step.roundIndex)} />
+        : <MoveProgress state={player} names={steps.map((step) => step.name)} />}
+      <FormLoop pose={resting ? 'rest' : 'move'} animationKey={move.animationKey} name={move.name} restText={restText} />
       <Text
         accessibilityLiveRegion={resting || move.seconds != null ? 'polite' : undefined}
         style={{ fontFamily: theme.font.display, fontSize: 64 * theme.scale, lineHeight: 72 * theme.scale, color: theme.colors.ink }}
       >
-        {resting ? `${player.restLeft} s` : dose}
+        {resting ? clockText(player.restLeft) : dose}
       </Text>
       {resting ? <T variant="muted">Rest {session.level.restLabel}. Next: {upcoming ? upcoming.name : 'Done'}</T> : <SetLine move={move} />}
       {resting ? null : <T variant="muted">Tick Done when you finish.</T>}

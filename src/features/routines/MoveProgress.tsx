@@ -5,6 +5,7 @@ import {
   progressAnnouncement,
   progressFocus,
   progressSegments,
+  roundProgress,
   type PlayerState,
   type ProgressSegment,
 } from '@/features/routines/player';
@@ -93,4 +94,31 @@ export function MoveProgress({ state, names }: { state: PlayerState; names: read
 function dashColor(dash: ProgressSegment, upcoming: boolean, ink: string, line: string): string {
   if (dash === 'ahead' || upcoming) return line;
   return ink;
+}
+
+/** HIIT: one dash per round, with the round named above. */
+export function RoundProgressRow({ state, rounds }: { state: PlayerState; rounds: readonly number[] }) {
+  const theme = useAppTheme();
+  const progress = roundProgress(state, rounds);
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={progress.label} style={{ gap: 6 }}>
+      <Text style={{ fontFamily: theme.font.bodyStrong, fontSize: 15 * theme.scale, lineHeight: 20 * theme.scale, color: theme.colors.ink }}>
+        {progress.label}
+      </Text>
+      <View style={{ flexDirection: 'row', gap: 4 }}>
+        {progress.segments.map((segment, index) => (
+          <View
+            key={index}
+            style={{
+              flex: 1,
+              height: 8,
+              borderRadius: 4,
+              backgroundColor: dashColor(segment, false, theme.colors.ink, theme.colors.line),
+              opacity: segment === 'now' ? 0.45 : 1,
+            }}
+          />
+        ))}
+      </View>
+    </View>
+  );
 }

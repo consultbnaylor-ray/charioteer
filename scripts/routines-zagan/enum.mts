@@ -13,5 +13,5 @@ writeFileSync('steps.json', JSON.stringify(steps));
 console.log('unique full cues', cues.size);
 const names = new Set(steps.map(s=>s.name)); console.log('names', names.size, [...names].join(' | '));
 const sets = new Set(steps.filter(s=>s.setCount>1).map(s=>`Set ${s.setIndex+1} of ${s.setCount}.`)); console.log('sets', [...sets].sort().join(' '));
-const doses = new Set(steps.map(s=> s.seconds!=null ? `${s.seconds} seconds${s.perSide?' each side':''}.` : s.reps!=null && s.repsMax ? `${s.reps} to ${s.repsMax} reps.` : s.reps!=null ? `${s.reps} reps.${s.hold?` Hold ${s.hold} seconds.`:''}` : '(none)'));
+const doses = new Set(steps.map(s=> s.seconds!=null ? `${(s.seconds>=60&&s.seconds%60===0)?(s.seconds===60?'1 minute':`${s.seconds/60} minutes`):`${s.seconds} seconds`}${s.perSide?' each side':''}.` : s.reps!=null && s.repsMax ? `${s.reps} to ${s.repsMax} reps.` : s.reps!=null ? `${s.reps} reps.${s.hold?` Hold ${s.hold} seconds.`:''}` : '(none)'));
 console.log('doses', doses.size, [...doses].sort().join(' | '));

@@ -415,13 +415,38 @@ if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
 /** Bundled programmes: Arms, Legs, Home-gym HIIT, then Build arm muscle, Core, Chest and shoulders. */
 export const ROUTINE_CATALOGUE: RoutineCatalogue = parsed.catalogue;
 
+/** 20 s, 4 min, 1 min 30 s. For lists. */
+export function secondsText(total: number): string {
+  if (total < 60) return `${total} s`;
+  const minutes = Math.floor(total / 60);
+  const rest = total % 60;
+  return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`;
+}
+
+/** The countdown on screen: 45 s under a minute, then 4:00. */
+export function clockText(total: number): string {
+  if (total < 60) return `${total} s`;
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/** What Zagan says for a time: 20 seconds, 1 minute, 4 minutes, or 90 seconds. */
+export function spokenSeconds(total: number): string {
+  if (total >= 60 && total % 60 === 0) {
+    const minutes = total / 60;
+    return minutes === 1 ? '1 minute' : `${minutes} minutes`;
+  }
+  return `${total} seconds`;
+}
+
 export function doseText(move: Pick<RoutineMove, 'sets' | 'reps' | 'repsMax' | 'repsEach' | 'seconds' | 'holdSeconds' | 'perSide'>): string {
   if (move.repsEach && move.repsEach.length > 0) {
     const pyramid = move.repsEach.join('-');
     return move.holdSeconds ? `${pyramid} · hold ${move.holdSeconds} s` : pyramid;
   }
   if (move.seconds != null) {
-    return move.perSide ? `${move.seconds} s each side` : `${move.seconds} s`;
+    const time = secondsText(move.seconds);
+    const lead = move.sets > 1 ? `${move.sets} × ` : '';
+    return move.perSide ? `${lead}${time} each side` : `${lead}${time}`;
   }
   if (move.reps == null) return '';
   const body = move.repsMax ? `${move.reps}–${move.repsMax}` : (move.sets > 1 ? String(move.reps) : `x${move.reps}`);
@@ -433,7 +458,7 @@ export function doseText(move: Pick<RoutineMove, 'sets' | 'reps' | 'repsMax' | '
 
 /** The big figure for the set on screen. */
 export function stepDose(step: Pick<PlayableMove, 'reps' | 'repsMax' | 'seconds' | 'perSide'>): string {
-  if (step.seconds != null) return `${step.seconds} s`;
+  if (step.seconds != null) return secondsText(step.seconds);
   if (step.reps != null && step.repsMax) return `${step.reps}–${step.repsMax}`;
   if (step.reps != null) return `x${step.reps}`;
   return '';
@@ -443,7 +468,7 @@ export function spokenCue(step: Pick<PlayableMove, 'name' | 'reps' | 'repsMax' |
   const set = step.setCount > 1 ? ` Set ${step.setIndex + 1} of ${step.setCount}.` : '';
   if (step.seconds != null) {
     const side = step.perSide ? ' each side' : '';
-    return `${step.name}.${set} ${step.seconds} seconds${side}.`;
+    return `${step.name}.${set} ${spokenSeconds(step.seconds)}${side}.`;
   }
   if (step.reps != null && step.repsMax) return `${step.name}.${set} ${step.reps} to ${step.repsMax} reps.`;
   if (step.reps != null) {
@@ -496,9 +521,12 @@ function stepsForMove(move: ListedMove, roundIndex: number, roundCount: number):
 /** One player step per set, repeated for each round. A HIIT day cycles its moves. */
 export function playableSteps(session: Pick<RoutineSession, 'level' | 'day' | 'moves'>): PlayableMove[] {
   const cycle = session.day.cycleIntervals;
-  const sequence = cycle
-    ? Array.from({ length: cycle }, (_, index) => session.moves[index % session.moves.length]).filter((move): move is ListedMove => Boolean(move))
-    : [...session.moves];
+  if (cycle) {
+    // Every interval is a round: "Round 3 of 8".
+    return Array.from({ length: cycle }, (_, index) => session.moves[index % session.moves.length])
+      .flatMap((move, index) => (move ? stepsForMove(move, index, cycle) : []));
+  }
+  const sequence = [...session.moves];
   const rounds = session.level.rounds;
   return Array.from({ length: rounds }, (_, roundIndex) => sequence.flatMap((move) => stepsForMove(move, roundIndex, rounds))).flat();
 }
