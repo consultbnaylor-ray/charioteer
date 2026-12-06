@@ -61,20 +61,29 @@ def smooth(points, fill, close=True):
 
 
 def head_art(k, skin=None, skin_d=None, hair=None):
-    """The canonical side-view head in a local frame: +x is the way the face looks, -y is the crown.
-    Skull and face, hair over the top and down the back to the nape, ear just behind the middle,
-    brow, eye, nose and mouth on the face side so the facing always reads."""
+    """The ORIGINAL character head, side view, in a local frame: +x is the way the face looks, -y is the crown.
+    Plain skin face with NO eye, brow or mouth drawn: the profile reads only from the silhouette (forehead, small nose,
+    lips, chin, jaw), a small ear, and a full, thick, slightly tousled dark hair cap over the top and back of the head
+    down to the ear and the nape, with a spiky fringe at the front hairline."""
     skin=skin or SKIN; skin_d=skin_d or SKIN_D; hair=hair or HAIR
     P=lambda pts: ' '.join(f'{f(x*k)} {f(y*k)}' for x,y in pts)
     o=[]
-    o.append(f'<ellipse cx="{f(2*k)}" cy="0" rx="{f(25*k)}" ry="{f(30*k)}" fill="{skin}" stroke="{skin_d}" stroke-width="2"/>')
-    o.append(f'<path d="M{P([(16,-23)])} C{P([(8,-34),(-14,-36),(-24,-20)])} C{P([(-29,-8),(-27,10),(-19,22)])} '
-             f'C{P([(-15,14),(-12,8),(-11,2)])} C{P([(-8,-6),(-2,-12),(6,-15)])} C{P([(10,-17),(14,-19),(16,-23)])} Z" fill="{hair}"/>')
-    o.append(f'<ellipse cx="{f(-6*k)}" cy="{f(3*k)}" rx="{f(4*k)}" ry="{f(6.5*k)}" fill="{skin_d}" opacity="0.6"/>')   # ear: kept soft so it never reads as an eye
-    o.append(f'<path d="M{P([(11,-8)])} L{P([(21,-9)])}" stroke="{hair}" stroke-width="{f(3.0*k)}" stroke-linecap="round"/>')
-    o.append(f'<ellipse cx="{f(17*k)}" cy="{f(-1*k)}" rx="{f(3.2*k)}" ry="{f(2.7*k)}" fill="#2A1A10"/>')
-    o.append(f'<path d="M{P([(25,-2)])} L{P([(32,9)])} L{P([(25,11)])}" fill="{skin}" stroke="{skin_d}" stroke-width="{f(1.8*k)}" stroke-linejoin="round"/>')
-    o.append(f'<path d="M{P([(17,17)])} L{P([(23,16)])}" stroke="#9A5A35" stroke-width="{f(2*k)}" stroke-linecap="round"/>')
+    # skull and face in one profile silhouette: forehead, nose, upper lip, lower lip, chin, jaw
+    o.append(f'<path d="M{P([(-22,-4)])} C{P([(-22,-22),(-6,-31),(10,-29)])} C{P([(19,-27),(24,-19),(24,-10)])} '
+             f'C{P([(24,-6),(25,-3),(26,0)])} C{P([(28,3),(31,6),(31.5,8.5)])} C{P([(31,10),(28,10.5),(26.5,11)])} '
+             f'C{P([(27.5,12.5),(27.5,14),(26,15)])} C{P([(26.5,16),(26,17),(24.5,17.5)])} C{P([(26,20),(26,25),(22,29)])} '
+             f'C{P([(17,33),(8,32),(2,28)])} C{P([(-6,26),(-16,22),(-20,14)])} C{P([(-22,8),(-22,2),(-22,-4)])} Z" fill="{skin}"/>')
+    # small ear
+    o.append(f'<ellipse cx="{f(-5*k)}" cy="{f(5*k)}" rx="{f(5.5*k)}" ry="{f(8*k)}" fill="{skin}" stroke="{skin_d}" stroke-width="{f(0.8*k)}" opacity="0.9"/>')
+    o.append(f'<path d="M{P([(-6.5,2)])} C{P([(-4,2),(-3,5),(-5,8)])}" stroke="{skin_d}" stroke-width="{f(0.8*k)}" fill="none" stroke-linecap="round" opacity="0.7"/>')
+    # hair: full cap over the top and back, down behind and around the ear to the nape; spiky fringe at the front
+    o.append(f'<path d="M{P([(24.5,-6)])} C{P([(27,-20),(20,-33),(8,-36)])} C{P([(-4,-40),(-20,-36),(-27,-22)])} '
+             f'L{P([(-29,-20)])} L{P([(-28,-15)])} L{P([(-31,-11)])} L{P([(-28,-6)])} L{P([(-29,1)])} L{P([(-27,6)])} '
+             f'C{P([(-27,14),(-24,22),(-17,28)])} C{P([(-15,23),(-13,17),(-12,10)])} C{P([(-12,2),(-11,-4),(-6,-8)])} '
+             f'C{P([(-2,-8),(4,-7),(8,-8)])} L{P([(11,-2)])} L{P([(13,-8)])} L{P([(17,-3)])} L{P([(19,-10)])} '
+             f'L{P([(23,-5)])} Z" fill="{hair}"/>')
+    # tousled tufts on the crown
+    o.append(f'<path d="M{P([(-6,-37)])} L{P([(-3,-41)])} L{P([(0,-38)])} L{P([(4,-42)])} L{P([(7,-36)])} Z" fill="{hair}"/>')
     return ''.join(o)
 
 class Side:

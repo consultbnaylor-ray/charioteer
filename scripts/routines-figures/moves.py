@@ -422,14 +422,19 @@ def weighted_sit_up(x):
                 near_hold=lambda h,e:dumbbell(h,70),_back=bench,_ground=(30,FL,420))
 
 def ovh_triceps_ext(x):
-    d=sm(x*2)   # 0 straight overhead, 1 behind the head
+    """Standing tall, side view, one dumbbell held in both hands. The upper arms stay vertical with the elbows pointing
+    straight up, close beside the ears, and never move. Only the forearms move: they lower the dumbbell behind the head
+    until the elbow is at about 90 degrees (dumbbell around ear / top-of-neck height, never down the back), then extend
+    to straight arms overhead. Head upright and in front of the arms. Two reps in 6 s."""
+    d=sm(x*2)                                   # 0 straight overhead, 1 lowest
     hip=(260,STAND_HIP); sh=sh_from(hip,0)
-    elbow=(sh[0]+6,sh[1]-UARM*0.97)
-    fang=170*d
-    hand=(elbow[0]+math.sin(math.radians(fang))*FARM*0.98, elbow[1]-math.cos(math.radians(fang))*FARM*0.98)
-    hand=(elbow[0]+math.sin(math.radians(fang))*FARM, elbow[1]-math.cos(math.radians(fang))*FARM)
+    sj=(sh[0], sh[1]+8*S)                       # arm joint (8*S below the shoulder point on the torso axis)
+    elbow=(sj[0]+8, sj[1]-UARM)                 # straight up, beside the ear, fixed
+    a=math.radians(104*d)                       # forearm angle from vertical: 0 straight up, ~90 elbow bent to a right angle
+    hand=(elbow[0]+math.sin(a)*FARM, elbow[1]-math.cos(a)*FARM)
+    def hold(h,e): return dumbbell((h[0]+3,h[1]+16),90)
     return dict(hip=hip,shoulder=sh,near_ankle=(262,ANK),far_ankle=(254,ANK),near_hand=hand,far_hand=(hand[0]+3,hand[1]),
-                near_elbow=elbow,far_elbow=(elbow[0]+3,elbow[1]),near_hold=bell_v(),far_hold=lambda h,e:'' ,tilt=-4)
+                near_elbow=elbow,far_elbow=(elbow[0]+3,elbow[1]),near_hold=hold,far_hold=lambda h,e:'',tilt=0,head_over_arm=True)
 
 # ------------------------------------------------------------------ front views
 def arm_circle(x):
@@ -496,13 +501,9 @@ def rear_delt_fly(x):
         a1=math.radians(up)*side; ex,ey=sx+78*math.sin(a1), sy+78*math.cos(a1)
         a2=math.radians(fo)*side; wx,wy=ex+70*math.sin(a2), ey+70*math.cos(a2)
         p.append(_end_bell(wx+12*math.sin(a2), wy+12*math.cos(a2)))
-    # head in front of the shoulders, neck in line with the back, eyes to the floor: crown and brow show
-    p.append(f'<ellipse cx="214" cy="222" rx="5" ry="8" fill="{SKIN_D}"/><ellipse cx="266" cy="222" rx="5" ry="8" fill="{SKIN_D}"/>')
-    p.append(f'<ellipse cx="240" cy="218" rx="27" ry="28" fill="{SKIN}"/>')
-    p.append(f'<path d="M213 222 C209 196 222 190 240 190 C258 190 271 196 267 222 C262 216 252 214 240 214 C228 214 218 216 213 222 Z" fill="{HAIR}"/>')
-    p.append(f'<path d="M226 226 L237 227 M243 227 L254 226" stroke="{HAIR}" stroke-width="3" fill="none" stroke-linecap="round"/>')
-    p.append(f'<ellipse cx="232" cy="233" rx="3" ry="2" fill="#2A1A10"/><ellipse cx="248" cy="233" rx="3" ry="2" fill="#2A1A10"/>')
-    p.append(f'<path d="M240 236 L239 242" stroke="{SKIN_D}" stroke-width="2.5" stroke-linecap="round"/>')
+    # head in front of the shoulders, neck in line with the back: the ORIGINAL faceless front head, looking down at the floor
+    import headon as _HO
+    p.append(_HO.front_head(240,222,1.0,0.8))
     return svg(''.join(p))
 MOVES.append('rear_delt_fly')
 
@@ -977,6 +978,36 @@ def _ik3(S,W,L1,L2,pole):
     a=(L1*L1-L2*L2+dl*dl)/(2*dl); h=math.sqrt(max(0,L1*L1-a*a))
     pu=sum(p*q for p,q in zip(pole,u)); v=_n(tuple(p-pu*q for p,q in zip(pole,u)))
     return tuple(S[i]+u[i]*a+v[i]*h for i in range(3)), W
+def _bell3(wr, ax):
+    """A real dumbbell in the bench scene's 3D: a short handle gripped in the fist with a round plate (a disc with
+    thickness) at each end, in the same proportions as the side-view dumbbell (handle 26, plates 28 across, 12 thick).
+    The far plate is drawn first, then the handle, then the near plate."""
+    from figure import BELL, BELL_L
+    ax=_n(ax)
+    ref=(0,0,1) if abs(ax[2])<0.9 else (1,0,0)
+    e1=_n((ax[1]*ref[2]-ax[2]*ref[1], ax[2]*ref[0]-ax[0]*ref[2], ax[0]*ref[1]-ax[1]*ref[0]))
+    e2=(ax[1]*e1[2]-ax[2]*e1[1], ax[2]*e1[0]-ax[0]*e1[2], ax[0]*e1[1]-ax[1]*e1[0])
+    def disc(c,t,r=14):
+        pts=[]
+        for q in range(20):
+            a=2*math.pi*q/20
+            p=tuple(c[i]+ax[i]*t+r*(e1[i]*math.cos(a)+e2[i]*math.sin(a)) for i in range(3))
+            pts.append(_bn_proj(p)[0])
+        return ' '.join(f'{x:.1f},{y:.1f}' for x,y in pts)
+    ends=[]
+    for u in (-17,17):
+        c=tuple(wr[i]+ax[i]*u for i in range(3)); ends.append((_bn_proj(c)[1],u,c))
+    ends.sort(key=lambda t:t[0])           # smaller scale = further away: drawn first
+    o=[]
+    def plate(c):
+        for t in (-6,-3,0,3):
+            o.append(f'<polygon points="{disc(c,t)}" fill="{BELL}"/>')
+        o.append(f'<polygon points="{disc(c,6)}" fill="{BELL}" stroke="{BELL_L}" stroke-width="2"/>')
+    plate(ends[0][2])
+    a=_bn_proj(tuple(wr[i]-ax[i]*13 for i in range(3)))[0]; b=_bn_proj(tuple(wr[i]+ax[i]*13 for i in range(3)))[0]
+    o.append(f'<path d="M{a[0]:.1f} {a[1]:.1f} L{b[0]:.1f} {b[1]:.1f}" stroke="#151416" stroke-width="7" stroke-linecap="round"/>')
+    plate(ends[1][2])
+    return ''.join(o)
 FLOOR3D=[]   # (what, lowest z) of every floor-touching 3D element drawn in the last 3D frame; z=0 is the floor plane
 def _f3(what, z, r): FLOOR3D.append((what, z-r))
 def _bench_scene(arm_fn, bar_axis):
@@ -994,10 +1025,7 @@ def _bench_scene(arm_fn, bar_axis):
         s.append(limb(el,wr,22,SKIN_D)); s.append(limb(el,wr,18,SKIN))
         sl=tuple(sh[i]+(el[i]-sh[i])*0.38 for i in range(3)); s.append(limb(sh,sl,32,SHIRT))
         (wx,wy),ws=_bn_proj(wr)
-        ax=bar_axis
-        a,_=_bn_proj((wr[0]+ax[0]*17,wr[1]+ax[1]*17,wr[2])); b,_=_bn_proj((wr[0]-ax[0]*17,wr[1]-ax[1]*17,wr[2]))
-        s.append(f'<path d="M{a[0]:.1f} {a[1]:.1f} L{b[0]:.1f} {b[1]:.1f}" stroke="#151416" stroke-width="{7*ws:.1f}" stroke-linecap="round"/>')
-        for c in (a,b): s.append(f'<ellipse cx="{c[0]:.1f}" cy="{c[1]:.1f}" rx="{12*ws:.1f}" ry="{14*ws:.1f}" fill="{BELL}" stroke="{BELL_L}" stroke-width="2"/>')
+        s.append(_bell3(wr,bar_axis))
         s.append(f'<circle cx="{wx:.1f}" cy="{wy:.1f}" r="{11*ws:.1f}" fill="{SKIN}" stroke="{SKIN_D}" stroke-width="2"/>')
         return ''.join(s)
     near = 1 if _bn_proj((60,200,H))[1] > _bn_proj((-60,200,H))[1] else -1
@@ -1014,9 +1042,9 @@ def _bench_scene(arm_fn, bar_axis):
         o.append(limb((-30,yy,4),(30,yy,4),10,'#2E2E32'))
     o.append(limb((0,10,H-16),(0,250,H-16),10,'#2E2E32'))
     W=30
-    o.append(f'<polygon points="{pts((near*W,-10,H-16),(near*W,285,H-16),(near*W,285,H),(near*W,-10,H))}" fill="#1E1E22"/>')
-    o.append(f'<polygon points="{pts((0-W,285,H-16),(W,285,H-16),(W,285,H),(-W,285,H))}" fill="#26262B"/>')
-    o.append(f'<polygon points="{pts((-W,-10,H),(W,-10,H),(W,285,H),(-W,285,H))}" fill="#2C2C31" stroke="#38383E" stroke-width="2"/>')
+    o.append(f'<polygon points="{pts((near*W,-10,H-16),(near*W,305,H-16),(near*W,305,H),(near*W,-10,H))}" fill="#1E1E22"/>')
+    o.append(f'<polygon points="{pts((0-W,305,H-16),(W,305,H-16),(W,305,H),(-W,305,H))}" fill="#26262B"/>')
+    o.append(f'<polygon points="{pts((-W,-10,H),(W,-10,H),(W,305,H),(-W,305,H))}" fill="#2C2C31" stroke="#38383E" stroke-width="2"/>')
     # legs: thighs along the bench, knees bent, shins down, feet flat on the floor either side
     for sd in (-near, near):
         hip=(sd*22,40,H+16); knee=(sd*44,-44,H+8); ank=(sd*52,-60,24)
@@ -1033,7 +1061,7 @@ def _bench_scene(arm_fn, bar_axis):
     o.append(arm(near))
     # head last, so it always shows resting on the far end of the bench. He lies face up: the camera sees the head
     # roughly in profile, crown toward the far end of the bench, nose up to the ceiling, chin toward the chest.
-    C=(0,262,H+26)
+    C=(0,252,H+30)
     (hx,hy),hs=_bn_proj(C)
     (cx,cy),_=_bn_proj((C[0],C[1]+10,C[2]))       # toward the crown
     (zx,zy),_=_bn_proj((C[0],C[1],C[2]+10))       # toward the ceiling
@@ -1135,7 +1163,7 @@ def skull_crusher(x):
         el=(sh[0]-sd*4, sh[1]+14, sh[2]+76)
         wr=(el[0]-sd*6*(1-d)-sd*0, el[1]+72*math.sin(a), el[2]+72*math.cos(a))
         return sh,el,wr
-    return _bench_scene(arm,(0,1,0))
+    return _bench_scene(arm,(0.6,-0.8,0))
 def close_grip_press(x):
     """Flat bench, three-quarter view. Dumbbells held together over the chest, palms facing in. Lower them to the chest
     with the elbows tucked in along the ribs, then press back up. Two reps in 6 s."""
@@ -1146,7 +1174,7 @@ def close_grip_press(x):
         w=tuple(lo[i]+(hi[i]-lo[i])*_ease(d) for i in range(3))
         el,w=_ik3(sh,w,80,74,(sd*0.35,-0.9,-0.7))
         return sh,el,w
-    return _bench_scene(arm,(0,1,0))
+    return _bench_scene(arm,(0.6,-0.8,0))
 MOVES.extend(['skull_crusher','close_grip_press'])
 
 def concentration_curl(x):
@@ -1237,3 +1265,10 @@ def _render_twist(p):
     out.append(B.torso()); out.append(B.neck_head(p.get('tilt',0)))
     if not behind: out.append(arms())
     return svg(''.join(out),ground)
+
+
+# ------------------------------------------------------------------ head-on prone figures (diamond push-up, plank shoulder taps)
+import headon as HO
+def diamond_push_up(x): return HO.diamond(x)
+def plank_shoulder_tap(x): return HO.plank_shoulder_tap(x)
+MOVES.append('plank_shoulder_tap')

@@ -8,14 +8,14 @@ NAMES={ # move fn -> clip id
  'high_knees':'high-knees','march':'march','thigh_stretch':'thigh-stretch','jump_squat':'jump-squat','single_leg_calf_raise':'single-leg-calf-raise',
  'bulgarian':'bulgarian-split-squat','rdl':'dumbbell-rdl','glute_bridge':'glute-bridge','floor_fly':'dumbbell-floor-fly',
  'mountain_climber':'mountain-climber','long_lever_plank':'long-lever-plank','hollow_rock':'hollow-rock','russian_twist':'dumbbell-russian-twist',
- 'hanging_leg_raise':'hanging-leg-raise','side_plank_hip_dip':'side-plank-hip-dip','side_plank':'side-plank','lateral_raise':'lateral-raise','bench_press':'dumbbell-bench-press','dumbbell_push_up':'dumbbell-push-up','incline_push_up':'incline-push-up','skull_crusher':'skull-crusher','close_grip_press':'close-grip-dumbbell-press','concentration_curl':'concentration-curl','bench_fly':'dumbbell-bench-fly','weighted_sit_up':'weighted-sit-up',
+ 'hanging_leg_raise':'hanging-leg-raise','side_plank_hip_dip':'side-plank-hip-dip','side_plank':'side-plank','lateral_raise':'lateral-raise','bench_press':'dumbbell-bench-press','dumbbell_push_up':'dumbbell-push-up','plank_shoulder_tap':'plank-shoulder-tap','incline_push_up':'incline-push-up','skull_crusher':'skull-crusher','close_grip_press':'close-grip-dumbbell-press','concentration_curl':'concentration-curl','bench_fly':'dumbbell-bench-fly','weighted_sit_up':'weighted-sit-up',
  'ovh_triceps_ext':'overhead-triceps-extension','arm_circle':'arm-circle','shoulder_roll':'shoulder-roll','jumping_jack':'jumping-jack',
  'overhead_press':'dumbbell-overhead-press','rear_delt_fly':'rear-delt-fly','hammer_curl':'hammer-curl','diamond_push_up':'diamond-push-up','spin_bike':'spin-bike','spin_bike_easy':'spin-bike-easy','rower':'rower','rower_easy':'rower-easy','burpee':'burpee','skater_jump':'skater-jump','jumping_lunge':'jumping-lunge'}
 M=34
 # The bike scene is busy, so it needs a higher CRF to stay under the 150 KB clip limit.
 CRF={'spin-bike':28,'spin-bike-easy':26}
 # Always bent over, so drawn a little bigger to read at the same size as the standing moves.
-KCAP={'concentration_curl':1.4,'diamond_push_up':1.3,'dumbbell_push_up':1.3,'rear_delt_fly':1.15,'spin_bike':1.25,'spin_bike_easy':1.25}
+KCAP={'diamond_push_up':1.6,'plank_shoulder_tap':1.6,'concentration_curl':1.4,'dumbbell_push_up':1.3,'rear_delt_fly':1.15,'spin_bike':1.25,'spin_bike_easy':1.25}
 def frame_svg(fn,i,tf=''):
     s=moves.render(getattr(moves,fn)(i/N))
     if tf:
