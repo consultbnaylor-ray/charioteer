@@ -335,7 +335,7 @@ function StatTile({
       {charted ? <TileChart tile={tile} today={today} period={period} meaning="none" /> : null}
       {!charted || tile.span ? <TileValue tile={tile} /> : null}
       {tile.empty || tile.visual.kind === 'bars' ? null : (
-        <TileVisual visual={tile.visual} charted={charted} showCaptions={tile.visual.kind !== 'zone'} />
+        <TileVisual visual={tile.visual} charted={charted} showCaptions={tile.visual.kind !== 'zone'} legend={tile.visual.kind === 'zone'} />
       )}
       {tile.empty || tile.visual.kind !== 'bars' ? null : (
         <MoreInfo about={tile.title} title="Comparison">
@@ -463,7 +463,7 @@ function valueWithPeriod(tile: HealthStatTile): string {
   return `${tile.valueText} ${tile.unit} - ${tile.period}`;
 }
 
-function TileVisual({ visual, charted = false, showCaptions = true }: { visual: HealthStatVisual; charted?: boolean; showCaptions?: boolean }) {
+function TileVisual({ visual, charted = false, showCaptions = true, legend = false }: { visual: HealthStatVisual; charted?: boolean; showCaptions?: boolean; legend?: boolean }) {
   const theme = useAppTheme();
   if (visual.kind === 'line') {
     if (charted) return null;
@@ -504,6 +504,7 @@ function TileVisual({ visual, charted = false, showCaptions = true }: { visual: 
         surface="card"
         mark
         showCaptions={showCaptions}
+        legend={legend}
       />
     );
   }

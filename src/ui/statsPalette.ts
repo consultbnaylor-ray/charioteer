@@ -192,3 +192,12 @@ export function limitStatusInk(status: 'within' | 'above', scheme: Scheme): stri
   if (status === 'within') return scheme === 'dark' ? '#2DE0A0' : '#047857';
   return watchSignalInk(scheme);
 }
+
+/**
+ * Blue for a personal target band on a range bar. The info tone is near white in dark
+ * mode, which does not read as blue beside the green band, so this is a true blue.
+ */
+export function targetBandInk(scheme: Scheme): { bg: string; ink: string } {
+  if (scheme === 'dark') return { bg: '#1D4ED8', ink: '#60A5FA' };
+  return { bg: '#BFDBFE', ink: '#1D4ED8' };
+}

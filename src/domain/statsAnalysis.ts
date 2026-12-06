@@ -1,7 +1,8 @@
 import type { GarminReadings } from '@/domain/garminConnect';
 import { FITNESS_GOAL_LABEL, fuelTradeOffLine } from '@/domain/fitnessGoal';
 import { COMPETITION_CUT_RULES, competitionCutActive } from '@/domain/targetWeight';
-import { athleticVo2Target, publishedCardioBand, vo2ForFitnessGoal } from '@/domain/fitnessSnapshot';
+import { vo2ForFitnessGoal } from '@/domain/fitnessSnapshot';
+import { targetBandFor } from '@/domain/healthRangeBar';
 import { currentRestingHeartRate, currentRestingLine } from '@/domain/currentResting';
 import { currentVo2Line, currentVo2Max } from '@/domain/currentVo2';
 import { vo2TargetReason } from '@/domain/goalProgress';
@@ -114,11 +115,11 @@ function sportGoal(goal: NutritionGoal | null): boolean {
 /** The same targets the fitness-age card uses. A gap is only set when the figure is short of that target. */
 function goalMark(id: AnalysisStatId, value: number, ctx: MetricContext): { goalTarget: string | null; goalGap: number | null } {
   if (ctx.fitnessGoal && id === 'vo2') {
-    const aim = vo2ForFitnessGoal(ctx.age, ctx.sex, ctx.fitnessGoal);
-    if (aim) {
+    const aim = targetBandFor('vo2', ctx);
+    if (aim && aim.high == null && vo2ForFitnessGoal(ctx.age, ctx.sex, ctx.fitnessGoal)) {
       return {
-        goalTarget: `${aim.target} ml/kg/min`,
-        goalGap: value < aim.target ? round(aim.target - value) : null,
+        goalTarget: `${aim.low} ml/kg/min`,
+        goalGap: value < aim.low ? round(aim.low - value) : null,
       };
     }
   }
@@ -130,29 +131,31 @@ function goalMark(id: AnalysisStatId, value: number, ctx: MetricContext): { goal
   }
   if (!sportGoal(ctx.goal)) return { goalTarget: null, goalGap: null };
   if (id === 'vo2') {
-    const boxing = athleticVo2Target(ctx.goal, ctx.sex);
-    if (boxing) {
+    // Same bands as the Health Stats range bar. The fitness-goal aim is handled above.
+    const band = targetBandFor('vo2', { ...ctx, fitnessGoal: null });
+    if (band && band.high != null) {
       return {
-        goalTarget: `${boxing.low}–${boxing.high} ml/kg/min`,
-        goalGap: value < boxing.low ? round(boxing.low - value) : null,
+        goalTarget: `${band.low}–${band.high} ml/kg/min`,
+        goalGap: value < band.low ? round(band.low - value) : null,
       };
     }
-    const ageBand = publishedCardioBand(ctx.age, ctx.sex);
-    if (ageBand) {
+    if (band) {
       return {
-        goalTarget: `at or above ${ageBand.high} ml/kg/min`,
-        goalGap: value < ageBand.high ? round(ageBand.high - value) : null,
+        goalTarget: `at or above ${band.low} ml/kg/min`,
+        goalGap: value < band.low ? round(band.low - value) : null,
       };
     }
   }
   if (id === 'resting_heart_rate') {
+    const band = targetBandFor('resting_heart_rate', ctx);
     const bpm = Math.round(value);
-    return { goalTarget: '40–60 bpm', goalGap: bpm > 60 ? bpm - 60 : null };
+    if (band && band.high != null) return { goalTarget: `${band.low}–${band.high} bpm`, goalGap: bpm > band.high ? bpm - band.high : null };
   }
   if (id === 'body_fat' && ctx.sex) {
-    const high = ctx.sex === 'female' ? 20 : 13;
-    const low = ctx.sex === 'female' ? 14 : 6;
-    return { goalTarget: `${low}–${high}%`, goalGap: value > high ? round(value - high) : null };
+    const band = targetBandFor('body_fat', ctx);
+    if (band && band.high != null) {
+      return { goalTarget: `${band.low}–${band.high}%`, goalGap: value > band.high ? round(value - band.high) : null };
+    }
   }
   if (id === 'vigorous') {
     const minutes = Math.round(value);

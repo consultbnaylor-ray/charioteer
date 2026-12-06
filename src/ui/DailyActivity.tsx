@@ -62,6 +62,11 @@ import {
   restingChartGuide,
   chartStepGoal,
   stepsChartGuide,
+  stepResearchBand,
+  RESTING_TYPICAL_HIGH,
+  RESTING_TYPICAL_LOW,
+  WHO_MODERATE_HIGH,
+  WHO_MODERATE_LOW,
   vigorousChartGuide,
   activeEnergyChartGuide,
   type ChartGuide,
@@ -93,6 +98,9 @@ import { useAppTheme } from '@/ui/theme';
 import { activityTitleIcon } from '@/domain/statIcons';
 import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
 import { GetReadingsSteps } from '@/ui/GetReadingsSteps';
+import { HealthRangeBarView } from '@/ui/HealthRangeBar';
+import { exerciseRangeBar, restingRangeBar, stepsRangeBar, vo2RangeBar, type HealthRangeBar } from '@/domain/healthRangeBar';
+import type { FitnessGoal } from '@/domain/fitnessGoal';
 import { Button, Card, T } from '@/ui/ui';
 
 const BAR_HEIGHT = 88;
@@ -495,6 +503,7 @@ export const MovementCharts = memo(function MovementCharts({
   age = null,
   sex = null,
   goal = null,
+  fitnessGoal = null,
   showIntensity = true,
   framed = true,
   showVo2Chart = true,
@@ -532,6 +541,8 @@ export const MovementCharts = memo(function MovementCharts({
   age?: number | null;
   sex?: NutritionSex | null;
   goal?: NutritionGoal | null;
+  /** Fitness goal for the blue target band on the range bars. Null leaves the target off. */
+  fitnessGoal?: FitnessGoal | null;
   showIntensity?: boolean;
   /** False when this block already sits inside a card, so the metrics do not gain a second edge. */
   framed?: boolean;
@@ -622,6 +633,14 @@ export const MovementCharts = memo(function MovementCharts({
     appleHasReadings: seriesHasValue(sdnnPoints),
   });
   const green = statsToneColors(theme.scheme).good.ink;
+  const targetCtx = { age, sex, goal, fitnessGoal };
+  const stepGuide = stepsChartGuide(
+    chartWindow.period,
+    chartStepGoal(stepPoints, dailies, endDay, chartWindow.period),
+    age,
+    dailyAverage(stepPoints, londonToday()),
+    minuteCtx,
+  );
   function garminCard(chart: (typeof foldDetails)[number] | NonNullable<typeof fitnessChart>) {
     return (
       <ActivityBars
@@ -663,6 +682,8 @@ export const MovementCharts = memo(function MovementCharts({
         format={(point) => `${Math.round(point.value * 10) / 10}`}
         garminNote={chart.latest ? null : chart.sourceLine}
         meaningLines={chart.latest ? vo2MeaningLines({ chart, age, sex }) : null}
+        // Health Stats only. More Garmin Stats keeps the plain Garmin chart.
+        rangeBar={detailsOnly ? null : () => vo2RangeBar(chart.latest?.value ?? null, targetCtx)}
         lead={chart.latest ? null : VO2_NO_READINGS_LEAD}
         emptySteps={chart.latest ? null : [...garminGetReadingSteps('vo2'), VO2_APPLE_STEP]}
         emptyGarminLink={!chart.latest}
@@ -697,13 +718,8 @@ export const MovementCharts = memo(function MovementCharts({
           selected={selected}
           source="both"
           garminNote={[chartSourceCaption(stepPoints), stepPoints.at(-1)?.label === NO_STEPS_YET_TODAY ? NO_STEPS_YET_TODAY : null].filter((line): line is string => line != null).join('\n') || null}
-          guide={stepsChartGuide(
-            chartWindow.period,
-            chartStepGoal(stepPoints, dailies, endDay, chartWindow.period),
-            age,
-            dailyAverage(stepPoints, londonToday()),
-            minuteCtx,
-          )}
+          guide={stepGuide}
+          rangeBar={(average) => stepsRangeBar(average, stepResearchBand(age), stepGuide.target?.value ?? null)}
           onSelect={setSelected}
         />
       ) : null}
@@ -736,6 +752,7 @@ export const MovementCharts = memo(function MovementCharts({
           source="both"
           garminNote={exerciseChartCaption(exercisePoints)}
           guide={exerciseChartGuide(chartWindow.period, minuteCtx, exerciseStats.sum)}
+          rangeBar={(average) => exerciseRangeBar(average, { low: WHO_MODERATE_LOW, high: WHO_MODERATE_HIGH })}
           onSelect={setSelected}
         />
       ) : null}
@@ -794,6 +811,7 @@ export const MovementCharts = memo(function MovementCharts({
             age,
             sex,
           }), minuteCtx)}
+          rangeBar={(average) => restingRangeBar(average, targetCtx, { low: RESTING_TYPICAL_LOW, high: RESTING_TYPICAL_HIGH })}
           onSelect={setSelected}
         />
       ) : null}
@@ -1071,6 +1089,7 @@ function ActivityBars({
   figure = null,
   note = null,
   aboutTitle = null,
+  rangeBar = null,
   onSelect,
 }: {
   title: string;
@@ -1111,6 +1130,11 @@ function ActivityBars({
   divider?: boolean;
   /** Plain lines that lead "What this data means". They carry their own caveat, so the generic one is left off. */
   meaningLines?: readonly string[] | null;
+  /**
+   * Green healthy range, blue target, and a marker, under the chart.
+   * Given the card's own daily average so the bar and the summary line agree.
+   */
+  rangeBar?: ((average: number | null) => HealthRangeBar | null) | null;
   onSelect: (day: string) => void;
 }) {
   const theme = useAppTheme();
@@ -1168,6 +1192,8 @@ function ActivityBars({
       ? format({ day: chosenPoint?.day ?? points[0]?.day ?? '', value: finished.average, source: null, empty: false, label: '' })
       : `${Math.round(finished.average).toLocaleString('en-GB')} ${unit}`.trim());
   const averageLine = activityAverageLine(finished.average, finished.days, averageAmount);
+  const range = hasBars || showLine ? rangeBar?.(finished.average) ?? null : null;
+  const rangeBlock = range ? <HealthRangeBarView bar={range} /> : null;
 
   const body = (
     <>
@@ -1192,6 +1218,7 @@ function ActivityBars({
         />
       ) : null}
       {caption && figure && !aboutTitle ? <T variant="muted">{caption}</T> : null}
+      {aboutTitle ? rangeBlock : null}
       {aboutTitle && (note || caption) ? (
         <MoreInfo title={aboutTitle} about={aboutTitle}>
           {note ? <T>{note}</T> : null}
@@ -1323,6 +1350,7 @@ function ActivityBars({
       {!hasBars && emptySteps && emptySteps.length > 0 ? <GetReadingsSteps steps={emptySteps} garmin={emptyGarminLink} /> : null}
       {hasBars && rangeBars && chosenPoint ? <T>{chosenPoint.label}</T> : null}
       {hasBars && rangeBars ? <T variant="muted">{averageLine}</T> : null}
+      {aboutTitle ? null : rangeBlock}
       {hasBars && chip ? <RatingChip label={chip} /> : null}
       <DataMeaning about={title}>
         {(meaningLines ?? []).map((line) => <T key={line.slice(0, 48)}>{line}</T>)}

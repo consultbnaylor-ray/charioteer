@@ -4,6 +4,7 @@ import { AppState, Platform, View } from 'react-native';
 
 import { useRepository, useSnapshot } from '@/data';
 import type { HealthKind, NewHealthSample } from '@/data/types';
+import { resolvedFitnessGoal } from '@/domain/fitnessGoal';
 import { isoDay, startOfLocalDay } from '@/domain/dates';
 import { shownError } from '@/domain/errors';
 import { OUTSIDE_CRISIS_LINE } from '@/domain/outdoorRoute';
@@ -420,6 +421,7 @@ export default function Health() {
         age={snap.nutrition.goalAge}
         sex={snap.nutrition.goalSex}
         goal={snap.nutrition.goal}
+        fitnessGoal={resolvedFitnessGoal(snap.nutrition)}
         showVo2Chart={false}
         showIntensity={false}
         healthVo2Samples={vo2Samples}

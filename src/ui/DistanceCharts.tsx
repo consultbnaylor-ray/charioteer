@@ -4,7 +4,7 @@ import Svg, { Circle, Line, Path, Polyline } from 'react-native-svg';
 
 import type { ChartBar } from '@/domain/distance';
 import { STATS_SIGNAL, type StatsTone } from '@/domain/statsOverview';
-import { statsToneColors, watchArcInk, watchSignalInk } from '@/ui/statsPalette';
+import { statsToneColors, targetBandInk, watchArcInk, watchSignalInk } from '@/ui/statsPalette';
 import { useAppTheme } from '@/ui/theme';
 import { closedRingPath, ringArcPath, ringSeam, ringShown, ringStroke } from '@/ui/ringClose';
 import { T } from '@/ui/ui';
@@ -321,6 +321,23 @@ export function TrendLine({ points, color }: { points: number[]; color: string }
   );
 }
 
+/** First sentence of a band caption, for the short colour key under a bar. */
+export function firstSentence(text: string): string {
+  const trimmed = text.trim();
+  const stop = trimmed.indexOf('. ');
+  return (stop === -1 ? trimmed : trimmed.slice(0, stop)).replace(/\.$/, '');
+}
+
+function KeyRow({ swatch, label }: { swatch: string; label: string }) {
+  const theme = useAppTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ width: 12, height: 12, borderRadius: 2, backgroundColor: swatch }} />
+      <T style={{ flex: 1, fontSize: 13 * theme.scale, lineHeight: 18 * theme.scale }}>{label}</T>
+    </View>
+  );
+}
+
 export function RangeTrack({
   value,
   zoneLow,
@@ -340,6 +357,7 @@ export function RangeTrack({
   signal,
   monochrome = false,
   showCaptions = true,
+  legend = false,
 }: {
   value: number;
   zoneLow: number;
@@ -362,10 +380,13 @@ export function RangeTrack({
   monochrome?: boolean;
   /** Legend lines. A status card can keep the bar and move these behind More info. */
   showCaptions?: boolean;
+  /** Short colour key under the bar: a swatch beside each band's caption. Used when showCaptions is off. */
+  legend?: boolean;
 }) {
   const theme = useAppTheme();
   const motion = useChartMotion();
   const colors = statsToneColors(theme.scheme);
+  const blue = targetBandInk(theme.scheme);
   const span = scaleMax - scaleMin || 1;
   const place = (point: number) => Math.max(0, Math.min(1, (point - scaleMin) / span));
   const zoneStart = place(zoneLow);
@@ -403,10 +424,10 @@ export function RangeTrack({
                 width: `${Math.max(1.5, ((goalHigh == null ? 1 : place(goalHigh)) - place(goalLow)) * 100)}%`,
                 top: 0,
                 bottom: 0,
-                backgroundColor: colors.info.bg,
+                backgroundColor: blue.bg,
                 borderLeftWidth: 2,
                 borderRightWidth: goalHigh == null ? 0 : 2,
-                borderColor: colors.info.ink,
+                borderColor: blue.ink,
               }}
             />
           ) : null}
@@ -432,6 +453,12 @@ export function RangeTrack({
       ) : null}
       {showCaptions && goalCaption ? (
         <T style={{ fontSize: 13 * theme.scale, lineHeight: 18 * theme.scale, color: colors.info.ink }}>{goalCaption}</T>
+      ) : null}
+      {legend && !showCaptions ? (
+        <View accessibilityElementsHidden style={{ gap: 2 }}>
+          {firstSentence(zoneCaption) ? <KeyRow swatch={colors.good.ink} label={firstSentence(zoneCaption)} /> : null}
+          {goalLow != null && goalCaption ? <KeyRow swatch={blue.ink} label={goalCaption} /> : null}
+        </View>
       ) : null}
       {mark ? <SignalRow tone={tone} signal={signal} monochrome={monochrome} /> : null}
       {showStatus ? <T style={{ color: surface === 'tile' ? markerInk : theme.colors.ink }}>{status}</T> : null}
