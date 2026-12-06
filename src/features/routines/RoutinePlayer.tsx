@@ -87,15 +87,19 @@ function stopSpeech() {
   void import('expo-speech').then((Speech) => Speech.stop()).catch(() => undefined);
 }
 
-function talk(line: string) {
-  stopRoutineCue();
-  if (playRoutineCue(line)) {
+/**
+ * Say a line. It waits for the line already being said, so a cue is never cut off halfway.
+ * `cut` is for Skip and Back, which leave the old move at once; then the old line stops too.
+ */
+function talk(line: string, cut = false) {
+  if (playRoutineCue(line, { cut })) {
     stopSpeech();
     return;
   }
+  if (cut) stopRoutineCue();
   void import('expo-speech')
     .then((Speech) => {
-      Speech.stop();
+      if (cut) Speech.stop();
       Speech.speak(line, { language: 'en-GB', rate: 0.95 });
     })
     .catch(() => undefined);
@@ -336,6 +340,8 @@ function PlayerSession({ session }: { session: RoutineSession }) {
   const [player, setPlayer] = useState<PlayerState>(() => createPlayer(clocks, session.level.restSeconds));
   const playerRef = useRef(player);
   playerRef.current = player;
+  /** Set by Skip and Back, so the next cue replaces the one being said instead of waiting for it. */
+  const cutNext = useRef(false);
   const startedAt = useRef(new Date().toISOString());
   const logId = useRef(randomId());
   const [speechOn, setSpeechOn] = useState(false);
@@ -392,14 +398,18 @@ function PlayerSession({ session }: { session: RoutineSession }) {
   }, [clocks, player.phase]);
 
   useEffect(() => {
-    if (!speechOn || player.phase !== 'move') {
-      if (!speechOn) stopTalk();
-      return undefined;
+    // The session ending or the switch going off stops the voice at once. A new move waits for the
+    // line still being said; only Skip and Back cut it short.
+    if (!speechOn || player.phase === 'done') {
+      stopTalk();
+      return;
     }
+    if (player.phase !== 'move') return;
     const move = steps[player.index];
-    if (!move) return undefined;
-    talk(spokenCue(move));
-    return () => stopTalk();
+    if (!move) return;
+    const cut = cutNext.current;
+    cutNext.current = false;
+    talk(spokenCue(move), cut);
   }, [player.index, player.phase, speechOn, steps]);
 
   useEffect(() => {
@@ -469,7 +479,10 @@ function PlayerSession({ session }: { session: RoutineSession }) {
   }, [finished]);
 
   function apply(step: PlayerStep) {
-    if (step.state === playerRef.current) return;
+    if (step.state === playerRef.current) {
+      cutNext.current = false;
+      return;
+    }
     playerRef.current = step.state;
     setPlayer(step.state);
     if (step.event === 'advanced' || step.event === 'finished') buzz();
@@ -537,8 +550,8 @@ function PlayerSession({ session }: { session: RoutineSession }) {
 
   const footer = resting ? (
     <View style={{ gap: 10 }}>
-      <Button label="Skip rest" onPress={() => apply(skipRest(player, clocks))} />
-      <Button label="Back" tone="quiet" onPress={() => apply(back(player, clocks))} />
+      <Button label="Skip rest" onPress={() => { cutNext.current = true; apply(skipRest(player, clocks)); }} />
+      <Button label="Back" tone="quiet" onPress={() => { cutNext.current = true; apply(back(player, clocks)); }} />
     </View>
   ) : (
     <View style={{ gap: 10 }}>
@@ -550,11 +563,11 @@ function PlayerSession({ session }: { session: RoutineSession }) {
             tone="quiet"
             disabled={player.index === 0}
             disabledReason={player.index === 0 ? 'This is the first move.' : undefined}
-            onPress={() => apply(back(player, clocks))}
+            onPress={() => { cutNext.current = true; apply(back(player, clocks)); }}
           />
         </View>
         <View style={{ flex: 1 }}>
-          <Button label="Skip" tone="quiet" onPress={() => apply(skip(player, clocks))} />
+          <Button label="Skip" tone="quiet" onPress={() => { cutNext.current = true; apply(skip(player, clocks)); }} />
         </View>
       </View>
     </View>
