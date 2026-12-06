@@ -23,7 +23,14 @@ vi.mock('@/audio/wimHofCueSources', () => ({
   WIM_HOF_CUE_SOURCES: new Proxy({}, { get: (_target, key) => (typeof key === 'string' ? key : undefined) }),
 }));
 
+vi.mock('@/activity/speakLine', () => ({ TESTFLIGHT_SPEECH_ON: true }));
+
+const modes: unknown[] = [];
+
 vi.mock('expo-audio', () => ({
+  setAudioModeAsync: async (mode: unknown) => {
+    modes.push(mode);
+  },
   createAudioPlayer: (source: string, options: unknown) => {
     const player: FakePlayer = {
       id: source,

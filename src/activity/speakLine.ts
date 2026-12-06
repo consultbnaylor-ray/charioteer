@@ -27,19 +27,32 @@ function speakWithExpoSpeech(text: string): void {
   }).catch(() => undefined);
 }
 
-export function stopSpeaking(): void {
+/** True while the last line was said by the phone's own voice, so it needs stopping before the next line. */
+let speechMayBeSpeaking = false;
+
+/** The user's own tap (Pause, Stop, Breathe in) or leaving the screen. Nothing automatic calls this. */
+export function stopSpeaking(reason: 'user' | 'leave' = 'user'): void {
   if (!TESTFLIGHT_SPEECH_ON) return;
-  void import('@/audio/wimHofCuePlayer').then((cues) => cues.stopCue()).catch(() => undefined);
+  speechMayBeSpeaking = false;
+  void import('@/audio/wimHofCuePlayer').then((cues) => cues.stopCue(reason)).catch(() => undefined);
   void import('expo-speech').then((Speech) => Speech.stop()).catch(() => undefined);
 }
 
 export function speakIfGated(text: string, spoken: boolean): void {
   if (!spoken || !TESTFLIGHT_SPEECH_ON) return;
   void import('@/audio/wimHofCuePlayer').then((cues) => {
-    void import('expo-speech').then((Speech) => Speech.stop()).catch(() => undefined);
-    if (cues.playCue(text)) return;
+    if (cues.playCue(text)) {
+      // A bundled Zagan clip: expo-speech is left alone unless the phone's voice was speaking a moment ago.
+      if (speechMayBeSpeaking) {
+        speechMayBeSpeaking = false;
+        void import('expo-speech').then((Speech) => Speech.stop()).catch(() => undefined);
+      }
+      return;
+    }
+    speechMayBeSpeaking = true;
     speakWithExpoSpeech(text);
   }).catch(() => {
+    speechMayBeSpeaking = true;
     speakWithExpoSpeech(text);
   });
 }

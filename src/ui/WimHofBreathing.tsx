@@ -22,7 +22,7 @@ import {
   wimHofFigure,
   wimHofLengthText,
   wimHofScale,
-  wimHofSpokenLine,
+  wimHofLineForStep,
   wimHofTotalMs,
   type WimHofEmptyHolds,
   type WimHofRounds,
@@ -87,19 +87,18 @@ export function WimHofBreathing() {
   }
 
   function cueStep(step: WimHofStep, previous: WimHofStep | undefined) {
-    const capped = step.kind === 'bigIn' && previous?.kind === 'emptyHold' && !tappedRef.current;
+    const { line, capped } = wimHofLineForStep(step, previous, tappedRef.current, rounds);
     if (step.kind === 'bigIn') tappedRef.current = false;
     if (capped) {
       // A gentle nudge at the safety cap: one soft tap and a calm spoken line.
       if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      speakIfGated(wimHofCapSpoken(), spokenRef.current);
+      speakIfGated(line ?? wimHofCapSpoken(), spokenRef.current);
       return;
     }
     if (Platform.OS !== 'web') {
       const style = step.cue === 'out' ? Haptics.ImpactFeedbackStyle.Soft : step.cue === 'ready' ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium;
       void Haptics.impactAsync(style);
     }
-    const line = wimHofSpokenLine(step, rounds);
     if (line) speakIfGated(line, spokenRef.current);
   }
 
@@ -140,7 +139,7 @@ export function WimHofBreathing() {
 
   useEffect(() => () => {
     statusRef.current = 'idle';
-    stopSpeaking();
+    stopSpeaking('leave');
   }, []);
 
   function onPress() {

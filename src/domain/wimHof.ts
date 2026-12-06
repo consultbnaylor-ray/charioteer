@@ -243,6 +243,21 @@ export function wimHofSpokenLine(step: WimHofStep, rounds: number): string | nul
   }
 }
 
+/**
+ * What the screen says when the session clock enters `step`, and whether that is the 3 minute safety nudge.
+ * `tapped` is true when the user ended the empty-lungs hold with Breathe in; reaching the big breath without a tap
+ * means the cap was hit, and the cap line is said instead of the usual big-breath line.
+ */
+export function wimHofLineForStep(
+  step: WimHofStep,
+  previous: WimHofStep | undefined,
+  tapped: boolean,
+  rounds: number,
+): { line: string | null; capped: boolean } {
+  const capped = step.kind === 'bigIn' && previous?.kind === 'emptyHold' && !tapped;
+  return { line: capped ? wimHofCapSpoken() : wimHofSpokenLine(step, rounds), capped };
+}
+
 /** Said instead of the usual big-breath line when the empty-lungs hold reaches the safety cap. */
 export function wimHofCapSpoken(): string {
   return 'Three minutes. Breathe in now, gently.';

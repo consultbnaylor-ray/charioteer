@@ -1,4 +1,5 @@
 import { WIM_HOF_CUE_SOURCES } from '@/audio/wimHofCueSources';
+import { ensureCueAudioMode } from '@/audio/cueAudioMode';
 import { setCueDuck } from '@/audio/cueDuck';
 import { wimHofCueForLine } from '@/domain/wimHofCues';
 
@@ -16,6 +17,11 @@ type CuePlayer = {
 /** The clip being loaded or spoken. player is null while expo-audio is still loading. */
 type Current = {
   gen: number;
+  id: string;
+  /** True once iOS has said this clip is playing. A later playing:false that is not our doing is an outside pause. */
+  everPlaying: boolean;
+  /** Times an outside pause has been undone for this clip. */
+  resumes: number;
   player: CuePlayer | null;
   sub: { remove(): void } | null;
   timer: ReturnType<typeof setTimeout> | null;
@@ -41,6 +47,34 @@ const CUE_SAFETY_MS = 15_000;
  * still at 0) must not make it fire before the clip has been heard.
  */
 export const CUE_SAFETY_CEILING_MS = 5_000;
+
+/** Most times one clip is resumed after an outside pause (an interruption, a route change, the app backgrounding). */
+const MAX_RESUMES = 4;
+
+/**
+ * Why a clip was stopped. Only the user's own tap (pause, Stop, Breathe in) or leaving the screen may cut a clip off.
+ * Nothing in the automatic flow calls stopCue at all: a new line waits for the clip, a timer only fires well after its end.
+ */
+export type CueStopReason = 'user' | 'leave';
+
+export type CueTraceEvent = {
+  at: number;
+  event: 'play' | 'queued' | 'finished' | 'stop' | 'outside-pause' | 'resume' | 'safety';
+  id?: string;
+  reason?: string;
+};
+const trace: CueTraceEvent[] = [];
+function note(event: CueTraceEvent['event'], id?: string, reason?: string): void {
+  trace.push({ at: Date.now(), event, id, reason });
+  if (trace.length > 200) trace.shift();
+}
+/** What the cue player did, in order. For tests and for finding out afterwards why a clip ended. */
+export function cueTrace(): readonly CueTraceEvent[] {
+  return trace;
+}
+export function clearCueTrace(): void {
+  trace.length = 0;
+}
 
 let generation = 0;
 let current: Current | null = null;
@@ -93,6 +127,7 @@ function finish(gen: number): void {
   const playing = current;
   if (!playing || playing.gen !== gen) return;
   current = null;
+  note('finished', playing.id);
   try {
     playing.sub?.remove();
   } catch {
@@ -126,11 +161,13 @@ function safety(gen: number): void {
     playing.timer = setTimeout(() => safety(gen), waitMs);
     return;
   }
+  note('safety', playing.id);
   finish(gen);
 }
 
 /** Stop the current clip now, drop any waiting line, and restore the music volume. */
-export function stopCue(): void {
+export function stopCue(reason: CueStopReason = 'user'): void {
+  if (current) note('stop', current.id, reason);
   generation += 1;
   pending = null;
   clearUnduck();
@@ -146,11 +183,15 @@ function start(text: string): boolean {
   const gen = ++generation;
   releaseCurrent();
   clearUnduck();
-  current = { gen, player: null, sub: null, timer: null, startedAt: Date.now(), status: null };
+  current = { gen, id: cue!.id, everPlaying: false, resumes: 0, player: null, sub: null, timer: null, startedAt: Date.now(), status: null };
+  note('play', cue!.id);
   current.timer = setTimeout(() => safety(gen), CUE_SAFETY_MS);
   setCueDuck(true);
   void import('expo-audio')
-    .then((audio) => {
+    .then(async (audio) => {
+      // The session mode is set before the clip exists, so nothing reconfigures the session while it plays.
+      const { TESTFLIGHT_SPEECH_ON } = await import('@/activity/speakLine');
+      await ensureCueAudioMode(audio, TESTFLIGHT_SPEECH_ON);
       const loading = current;
       if (!loading || loading.gen !== gen) return;
       // keepAudioSessionActive: otherwise expo-audio deactivates the iOS audio session about
@@ -166,6 +207,21 @@ function start(text: string): boolean {
         if (status.didJustFinish) {
           finish(gen);
           return;
+        }
+        if (status.playing === true) playing.everPlaying = true;
+        const left = status.duration - (status.currentTime ?? status.duration);
+        // Not within 0.3 s of the end: right at the end iOS also reports playing:false just before didJustFinish.
+        if (status.playing === false && playing.everPlaying && playing.resumes < MAX_RESUMES && status.duration > 0 && left > 0.3) {
+          // Something outside the screen paused a clip that had been playing and had not ended: an audio
+          // interruption, a route change, or the app going to the background. Carry on from where it stopped.
+          playing.resumes += 1;
+          note('outside-pause', playing.id);
+          try {
+            player.play();
+            note('resume', playing.id);
+          } catch {
+            // The native player is gone; the safety timer ends the cue.
+          }
         }
         playing.status = {
           playing: status.playing !== false,
@@ -203,6 +259,7 @@ export function playCue(text: string): boolean {
   if (current) {
     // Still loading or speaking. Keep only the newest waiting line.
     pending = text;
+    note('queued', cue.id);
     return true;
   }
   return start(text);
