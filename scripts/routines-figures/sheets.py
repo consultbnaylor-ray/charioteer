@@ -3,7 +3,7 @@ from PIL import Image,ImageDraw
 OUT='/workspace/routine-figures-v2'
 os.makedirs(OUT+'/sheets',exist_ok=True)
 P={'high-knees':24,'march':48,'jump-squat':48,'mountain-climber':48,'hollow-rock':48,'dumbbell-russian-twist':72,'side-plank-hip-dip':48,
-   'overhead-triceps-extension':72,'arm-circle':36,'shoulder-roll':36,'jumping-jack':36,'rear-delt-fly':72,'hammer-curl':72,'diamond-push-up':72,'spin-bike':18,'spin-bike-easy':24,'rower-easy':72,'rower':48,'burpee':48}
+   'overhead-triceps-extension':72,'arm-circle':36,'shoulder-roll':36,'jumping-jack':36,'rear-delt-fly':72,'hammer-curl':72,'diamond-push-up':72,'spin-bike':18,'spin-bike-easy':24,'rower-easy':72,'rower':48,'burpee':48,'skater-jump':12,'jumping-lunge':36}
 def frame(path,n):
     subprocess.run(['ffmpeg','-v','error','-y','-i',path,'-vf',f'select=eq(n\\,{n})','-vframes','1','/tmp/_f.png'],check=True)
     return Image.open('/tmp/_f.png').convert('RGB')

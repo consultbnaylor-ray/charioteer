@@ -150,6 +150,11 @@
       "file": "name-bulgarian-split-squats.m4a",
       "durationMs": 2354
     },
+    "name-burpees": {
+      "text": "Burpees.",
+      "file": "name-burpees.m4a",
+      "durationMs": 1048
+    },
     "name-calf-raises": {
       "text": "Calf raises.",
       "file": "name-calf-raises.m4a",
@@ -275,6 +280,11 @@
       "file": "name-jumping-jacks.m4a",
       "durationMs": 1412
     },
+    "name-jumping-lunges": {
+      "text": "Jumping lunges.",
+      "file": "name-jumping-lunges.m4a",
+      "durationMs": 1698
+    },
     "name-knee-push-ups": {
       "text": "Knee push-ups.",
       "file": "name-knee-push-ups.m4a",
@@ -354,6 +364,11 @@
       "text": "Single-leg calf raises.",
       "file": "name-single-leg-calf-raises.m4a",
       "durationMs": 2393
+    },
+    "name-skater-jumps": {
+      "text": "Skater jumps.",
+      "file": "name-skater-jumps.m4a",
+      "durationMs": 1561
     },
     "name-squats": {
       "text": "Squats.",
@@ -435,6 +450,7 @@
     "Bicep curls": "name-bicep-curls",
     "Bird dog": "name-bird-dog",
     "Bulgarian split squats": "name-bulgarian-split-squats",
+    "Burpees": "name-burpees",
     "Calf raises": "name-calf-raises",
     "Dead bug": "name-dead-bug",
     "Diamond push-ups": "name-diamond-push-ups",
@@ -460,6 +476,7 @@
     "Incline push-ups": "name-incline-push-ups",
     "Jump squats": "name-jump-squats",
     "Jumping jacks": "name-jumping-jacks",
+    "Jumping lunges": "name-jumping-lunges",
     "Knee push-ups": "name-knee-push-ups",
     "Lateral raise": "name-lateral-raise",
     "Long-lever plank": "name-long-lever-plank",
@@ -476,6 +493,7 @@
     "Side plank": "name-side-plank",
     "Side plank hip dips": "name-side-plank-hip-dips",
     "Single-leg calf raises": "name-single-leg-calf-raises",
+    "Skater jumps": "name-skater-jumps",
     "Squats": "name-squats",
     "Tricep dips": "name-tricep-dips",
     "Wall sit": "name-wall-sit",
@@ -611,6 +629,10 @@
       "name-bulgarian-split-squats",
       "set-4-of-4",
       "dose-8-to-12-reps"
+    ],
+    "Burpees. 40 seconds.": [
+      "name-burpees",
+      "dose-40-seconds"
     ],
     "Calf raises. Set 1 of 2. 8 to 12 reps.": [
       "name-calf-raises",
@@ -1095,9 +1117,9 @@
       "name-high-knees",
       "dose-20-seconds"
     ],
-    "High knees. 30 seconds.": [
+    "High knees. 40 seconds.": [
       "name-high-knees",
-      "dose-30-seconds"
+      "dose-40-seconds"
     ],
     "Hollow hold. 20 seconds.": [
       "name-hollow-hold",
@@ -1128,9 +1150,9 @@
       "set-2-of-2",
       "dose-8-to-12-reps"
     ],
-    "Jump squats. 30 seconds.": [
+    "Jump squats. 40 seconds.": [
       "name-jump-squats",
-      "dose-30-seconds"
+      "dose-40-seconds"
     ],
     "Jump squats. Set 1 of 3. 10 to 12 reps.": [
       "name-jump-squats",
@@ -1166,9 +1188,9 @@
       "name-jumping-jacks",
       "dose-20-seconds"
     ],
-    "Jumping jacks. 30 seconds.": [
-      "name-jumping-jacks",
-      "dose-30-seconds"
+    "Jumping lunges. 40 seconds.": [
+      "name-jumping-lunges",
+      "dose-40-seconds"
     ],
     "Knee push-ups. Set 1 of 2. 10 to 12 reps.": [
       "name-knee-push-ups",
@@ -1276,6 +1298,10 @@
     "Mountain climbers. 30 seconds.": [
       "name-mountain-climbers",
       "dose-30-seconds"
+    ],
+    "Mountain climbers. 40 seconds.": [
+      "name-mountain-climbers",
+      "dose-40-seconds"
     ],
     "Overhead triceps extension. Set 1 of 2. 10 to 12 reps.": [
       "name-overhead-triceps-extension",
@@ -1603,6 +1629,10 @@
       "name-single-leg-calf-raises",
       "set-4-of-4",
       "dose-10-to-15-reps"
+    ],
+    "Skater jumps. 40 seconds.": [
+      "name-skater-jumps",
+      "dose-40-seconds"
     ],
     "Squats. 20 seconds.": [
       "name-squats",

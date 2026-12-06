@@ -500,7 +500,7 @@ def rower(x, strokes=3):
     Straight, neutral back all the way: he hinges at the hips, never rounds.
     Catch: shins vertical, body leaning forward to about 1 o'clock, arms straight.
     Drive: legs first, then the hips swing the body back, then the arms pull.
-    Finish: legs flat, body only slightly back (about 11 o'clock), handle to the lower ribs, elbows past the body,
+    Finish: legs flat, body only 10-15 degrees past upright, shoulders just behind the hips, handle to the lower ribs, elbows past the body,
     head in line and eyes forward. Recovery in reverse: arms, then body, then knees."""
     u=(x*strokes)%1.0
     DR=0.36 if strokes==3 else 0.30
@@ -511,7 +511,7 @@ def rower(x, strokes=3):
         r=(u-DR)/(1-DR); A=1-ramp(r,0.0,0.28); B=1-ramp(r,0.2,0.5); L=1-ramp(r,0.45,1.0)
     ank=(204,378)
     hip=(260+114*L, 362)
-    lean=30-50*B                                   # +30 forward at the catch, -20 back at the finish
+    lean=30-42*B                                   # +30 forward at the catch, only -12 back at the finish (nearly upright)
     sh=sh_from(hip,lean)
     catch=(-123,22)                                # arms long, reaching just above the knees
     # handle to the lower ribs: a point on the front of the torso a little over half way up
@@ -609,3 +609,103 @@ def burpee(x):
 def spin_bike_easy(x): return spin_bike(x,5,34)
 def rower_easy(x): return rower(x,2)
 for _m in ('spin_bike','spin_bike_easy','rower','rower_easy','burpee'): MOVES.append(_m)
+
+# ------------------------------------------------------------------ Intermediate HIIT: skater jumps, jumping lunges
+def _front_body(shift=0.0, bob=0.0, legs=None, left=None, right=None, k=0.82, shadow_x=0.0, lift=0.0):
+    """Front-on rest figure with a knee in each leg. legs: {side: (knee, ankle)} in figure coordinates.
+    shift moves the whole man sideways (a skater's bound); bob moves him up (positive) or down."""
+    from figure import SKIN, SKIN_D, HAIR, SHIRT, SHIRT_D, SHORTS, STRIPE, SOCK, BG
+    by=-bob
+    p=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480"><rect width="480" height="480" fill="{BG}"/><g transform="translate(240 436) scale({k}) translate(-240 -436)">']
+    p.append(f'<ellipse cx="{240+shadow_x:.1f}" cy="430" rx="70" ry="7" fill="#151515" opacity="{max(0.25,1-lift/60):.2f}"/>')
+    p.append(f'<g transform="translate({shift:.1f} 0)">')
+    hipy=290+by
+    for side in (-1,1):
+        hx=240+side*23
+        knee,ank=legs[side]
+        for col,wu in ((SKIN_D,35),(SKIN,31)):
+            p.append(f'<path d="M{hx} {hipy:.1f} L{knee[0]:.1f} {knee[1]:.1f} L{ank[0]:.1f} {ank[1]:.1f}" stroke="{col}" stroke-width="{wu}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>')
+        p.append(f'<rect x="{ank[0]-14:.1f}" y="{ank[1]-6:.1f}" width="28" height="14" rx="3" fill="{SOCK}"/>')
+        p.append(FR.shoe(ank[0], ank[1]+34, side))
+    p.append(f'<g transform="translate(0 {by:.2f})">')
+    p.append(f'<rect x="228" y="96" width="24" height="34" rx="6" fill="{SKIN_D}"/>')
+    p.append(f'<path d="M228 116 Q240 120 252 116 Q280 118 292 124 Q302 130 300 146 Q290 190 280 236 L200 236 Q190 190 180 146 Q178 130 188 124 Q200 118 228 116 Z" fill="{SHIRT}"/>')
+    p.append(f'<path d="M224 118 Q240 132 256 118" stroke="{SHIRT_D}" stroke-width="5" fill="none" stroke-linecap="round"/>')
+    p.append(f'<path d="M199 230 L281 230 L289 300 L246 302 L240 272 L234 302 L191 300 Z" fill="{SHORTS}"/>')
+    p.append(f'<path d="M199 233 L192 298" stroke="{STRIPE}" stroke-width="6"/><path d="M281 233 L288 298" stroke="{STRIPE}" stroke-width="6"/>')
+    p.append(f'<rect x="199" y="228" width="82" height="7" rx="2" fill="#151417"/>')
+    p.append(f'<ellipse cx="213" cy="80" rx="6" ry="9" fill="{SKIN_D}"/><ellipse cx="267" cy="80" rx="6" ry="9" fill="{SKIN_D}"/>')
+    p.append(f'<ellipse cx="240" cy="74" rx="27" ry="33" fill="{SKIN}"/>')
+    p.append(f'<path d="M213 74 C208 50 216 36 232 33 C238 28 252 29 258 34 C270 38 274 54 268 74 C266 62 262 56 256 54 C250 58 240 59 232 56 C224 54 218 60 213 74 Z" fill="{HAIR}"/>')
+    for side,a in ((-1,left),(1,right)):
+        p.append(FR.arm(side,240+side*56,132,a['upper'],a['fore']))
+    p.append('</g></g></g></svg>')
+    return ''.join(p)
+
+def skater_jump(x):
+    """Front view. Bounds side to side, landing softly on one leg with the other swept behind it,
+    arms swinging across. Six bounds in 6 s."""
+    u=(x*3)%1.0
+    half=0 if u<0.5 else 1
+    h=(u*2)%1.0
+    sgn=1 if half==0 else -1                 # +1: travelling from viewer-right to viewer-left
+    A=78
+    if h<0.30:                                # landed, absorbing: deep on the landing leg
+        t=h/0.30; X=A*sgn; air=0; dip=26*math.sin(math.pi*min(1,t*1.2+0.2))
+    elif h<0.75:                              # bound across
+        t=(h-0.30)/0.45; e=_ease(t); X=A*sgn*(1-2*e); air=46*math.sin(math.pi*t); dip=0
+    else:                                     # touch down on the other leg
+        t=(h-0.75)/0.25; X=-A*sgn; air=0; dip=26*math.sin(math.pi*t*0.5)
+    land=sgn if h<0.75 else -sgn             # the side (viewer) of the leg he is standing on
+    hipy=290-air+dip
+    legs={}
+    for side in (-1,1):
+        hx=240+side*23
+        if air>0 and h>=0.30 and h<0.75:
+            # in the air: legs together, knees a little bent
+            ank=(hx+side*2, hipy+92); knee=(hx+side*6, hipy+48)
+        elif side==land:
+            ank=(hx+side*6, 388); knee=(hx+side*16, (hipy+388)/2)
+        else:
+            # swept behind and across the standing leg, foot off the floor
+            ank=(240+land*30, 360); knee=(hx+land*4, (hipy+360)/2-6)
+        legs[side]=(knee,ank)
+    # arms swing as a pair with the bound: toward the landing side, the far arm reaching across the body
+    sv=max(-1.0,min(1.0,X/A))                 # +1 landed viewer-right, -1 landed viewer-left
+    out=dict(upper=62, fore=52); across=dict(upper=-22, fore=-64); hang=dict(upper=14, fore=18)
+    def mixa(a,b,t): return dict(upper=a['upper']+(b['upper']-a['upper'])*t, fore=a['fore']+(b['fore']-a['fore'])*t)
+    right=mixa(hang,out,sv) if sv>=0 else mixa(hang,across,-sv)
+    left=mixa(hang,across,sv) if sv>=0 else mixa(hang,out,-sv)
+    return _front_body(shift=X, bob=air-dip, legs=legs, left=left, right=right, shadow_x=X*0.82, lift=air)
+
+def _lunge(front_near=True):
+    fx=250
+    hip=(fx+42, STAND_HIP+88); sh=sh_from(hip,6)
+    back_ball=(fx+176, FL-4); back=foot_ankle(back_ball,68)
+    frontank=(fx,ANK)
+    near,far=(frontank,back) if front_near else (back,frontank)
+    nf,ff=(0,68) if front_near else (68,0)
+    # opposite arm forward
+    fwd=(sh[0]-46, sh[1]+92); bk=(sh[0]+40, sh[1]+96)
+    nh,fh=(bk,fwd) if front_near else (fwd,bk)
+    return dict(hip=hip,shoulder=sh,near_ankle=near,far_ankle=far,near_foot=nf,far_foot=ff,near_hand=nh,far_hand=fh,
+                tilt=0,leg_prefer=(-1,0.15),arm_prefer=(0.5,1))
+def _lunge_air(h):
+    fx=250; hip=(fx+42, STAND_HIP-6-h); sh=sh_from(hip,4)
+    a=(hip[0]-10, hip[1]+LEG*0.9); b=(hip[0]+20, hip[1]+LEG*0.86)
+    hand=(sh[0]-10, sh[1]+UARM+FARM-10)
+    return dict(hip=hip,shoulder=sh,near_ankle=a,far_ankle=b,near_foot=20,far_foot=30,near_hand=hand,far_hand=(hand[0]+8,hand[1]),
+                tilt=0,leg_prefer=(-1,0.15),arm_prefer=(0.5,1))
+def jumping_lunge(x):
+    """Side view. Low lunge, jump, switch legs in the air, land softly in the other lunge. Four switches in 6 s."""
+    u=(x*2)%1.0
+    A=_lunge(True); B=_lunge(False)
+    def seg(a,b,t0,t1): return _mixp(a,b,_ease((u-t0)/(t1-t0)))
+    if u<0.12: p=dict(A)
+    elif u<0.24: p=seg(A,_lunge_air(30),0.12,0.24)
+    elif u<0.36: p=seg(_lunge_air(30),B,0.24,0.36)
+    elif u<0.62: p=dict(B) if u<0.50 else seg(B,_lunge_air(30),0.50,0.62)
+    elif u<0.74: p=seg(_lunge_air(30),A,0.62,0.74)
+    else: p=dict(A)
+    return p
+for _m in ('skater_jump','jumping_lunge'): MOVES.append(_m)

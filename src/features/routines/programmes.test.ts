@@ -156,7 +156,7 @@ describe('levels progress', () => {
     expect(rest('core')).toEqual([30, 45, 60]);
     expect(rest('build-arm-muscle')).toEqual([60, 90, 120]);
     expect(rest('chest-shoulders')).toEqual([60, 90, 120]);
-    expect(rest('home-gym-hiit')).toEqual([40, 30, 0]);
+    expect(rest('home-gym-hiit')).toEqual([40, 20, 0]);
   });
 
   it('states the equipment', () => {
@@ -216,14 +216,19 @@ describe('HIIT in three levels', () => {
     expect(steps.map((step) => [step.roundIndex, step.roundCount])).toEqual(Array.from({ length: 8 }, (_, i) => [i, 8]));
   });
 
-  it('Intermediate is 10 rounds of 30 s on, 30 s rest', () => {
+  it('Intermediate is 12 rounds of 40 s on, 20 s rest, six hard moves twice through', () => {
     const run = session('home-gym-hiit', 'intermediate');
     const steps = playableSteps(run);
-    expect(steps).toHaveLength(10);
-    expect(steps.every((step) => step.seconds === 30)).toBe(true);
-    expect(run.level.restSeconds).toBe(30);
-    expect(steps[9]?.roundIndex).toBe(9);
-    expect(steps[9]?.roundCount).toBe(10);
+    expect(steps).toHaveLength(12);
+    expect(steps.every((step) => step.seconds === 40)).toBe(true);
+    expect(run.level.restSeconds).toBe(20);
+    expect(run.level.schedule).toBe('12 rounds of 40 s on, 20 s rest. About 12 min.');
+    const six = ['Burpees', 'Jump squats', 'Mountain climbers', 'Skater jumps', 'High knees', 'Jumping lunges'];
+    expect(steps.map((step) => step.name)).toEqual([...six, ...six]);
+    expect(steps.map((step) => [step.roundIndex + 1, step.roundCount])).toEqual(Array.from({ length: 12 }, (_, i) => [i + 1, 12]));
+    expect(steps.map((step) => step.animationKey)).toEqual(
+      ['burpee', 'jump-squat', 'mountain-climber', 'skater-jump', 'high-knees', 'jumping-lunge', 'burpee', 'jump-squat', 'mountain-climber', 'skater-jump', 'high-knees', 'jumping-lunge'],
+    );
   });
 
   it('Advanced is the Norwegian 4×4: 4 minutes hard, 3 minutes easy, four times, no rest stops, on a spin bike by default', () => {
@@ -310,7 +315,7 @@ describe('HIIT in three levels', () => {
     };
     expect(play('advanced')).toEqual({ seconds: 4 * (240 + 180), done: 8, total: 8 });
     expect(play('beginner')).toEqual({ seconds: 8 * 20 + 7 * 40, done: 8, total: 8 });
-    expect(play('intermediate')).toEqual({ seconds: 10 * 30 + 9 * 30, done: 10, total: 10 });
+    expect(play('intermediate')).toEqual({ seconds: 12 * 40 + 11 * 20, done: 12, total: 12 });
   });
 
   it('saves the time that actually passed', () => {

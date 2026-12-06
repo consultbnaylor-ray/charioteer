@@ -285,6 +285,24 @@
       "defaultSeconds": 180
     },
     {
+      "id": "burpee",
+      "name": "Burpees",
+      "cues": ["Hands down, feet back, chest to the floor.", "Feet in, then jump.", "Step back and in if jumping is too much."],
+      "defaultSeconds": 40
+    },
+    {
+      "id": "skater-jump",
+      "name": "Skater jumps",
+      "cues": ["Bound sideways onto one foot.", "Land softly, knee bent, other leg behind.", "Swing your arms and bound back."],
+      "defaultSeconds": 40
+    },
+    {
+      "id": "jumping-lunge",
+      "name": "Jumping lunges",
+      "cues": ["Drop into a lunge, back knee low.", "Jump and switch legs in the air.", "Land softly. Step the switch if jumping is too much."],
+      "defaultSeconds": 40
+    },
+    {
       "id": "hard-burpees",
       "name": "Hard burpees",
       "cues": ["Hands down, feet back, chest down, push up.", "Feet in, then jump. Step back and in if jumping is too much.", "Steady rhythm, 8 out of 10. Don't rush the first minutes."],
@@ -564,19 +582,21 @@
         {
           "id": "intermediate",
           "name": "Intermediate",
-          "restSeconds": 30,
-          "schedule": "10 rounds of 30 s on, 30 s rest.",
-          "note": "Stop early if your form slips.",
+          "restSeconds": 20,
+          "schedule": "12 rounds of 40 s on, 20 s rest. About 12 min.",
+          "note": "Six moves, twice through. Stop early if your form slips.",
           "rounds": 1,
           "days": [
             {
               "day": 1,
-              "cycleIntervals": 10,
+              "cycleIntervals": 12,
               "moves": [
-                { "exerciseId": "high-knees", "seconds": 30 },
-                { "exerciseId": "jump-squat", "seconds": 30 },
-                { "exerciseId": "mountain-climber", "seconds": 30 },
-                { "exerciseId": "jumping-jack", "seconds": 30 }
+                { "exerciseId": "burpee", "seconds": 40 },
+                { "exerciseId": "jump-squat", "seconds": 40 },
+                { "exerciseId": "mountain-climber", "seconds": 40 },
+                { "exerciseId": "skater-jump", "seconds": 40 },
+                { "exerciseId": "high-knees", "seconds": 40 },
+                { "exerciseId": "jumping-lunge", "seconds": 40 }
               ]
             }
           ]

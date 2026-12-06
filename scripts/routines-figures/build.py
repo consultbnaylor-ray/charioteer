@@ -10,7 +10,7 @@ NAMES={ # move fn -> clip id
  'mountain_climber':'mountain-climber','long_lever_plank':'long-lever-plank','hollow_rock':'hollow-rock','russian_twist':'dumbbell-russian-twist',
  'hanging_leg_raise':'hanging-leg-raise','side_plank_hip_dip':'side-plank-hip-dip','weighted_sit_up':'weighted-sit-up',
  'ovh_triceps_ext':'overhead-triceps-extension','arm_circle':'arm-circle','shoulder_roll':'shoulder-roll','jumping_jack':'jumping-jack',
- 'overhead_press':'dumbbell-overhead-press','rear_delt_fly':'rear-delt-fly','hammer_curl':'hammer-curl','diamond_push_up':'diamond-push-up','spin_bike':'spin-bike','spin_bike_easy':'spin-bike-easy','rower':'rower','rower_easy':'rower-easy','burpee':'burpee'}
+ 'overhead_press':'dumbbell-overhead-press','rear_delt_fly':'rear-delt-fly','hammer_curl':'hammer-curl','diamond_push_up':'diamond-push-up','spin_bike':'spin-bike','spin_bike_easy':'spin-bike-easy','rower':'rower','rower_easy':'rower-easy','burpee':'burpee','skater_jump':'skater-jump','jumping_lunge':'jumping-lunge'}
 M=34
 # The bike scene is busy, so it needs a higher CRF to stay under the 150 KB clip limit.
 CRF={'spin-bike':28,'spin-bike-easy':26}

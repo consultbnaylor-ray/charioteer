@@ -6,8 +6,8 @@ import { hardLeftLine } from './copy';
 import { blockProgress, createPlayer, roundProgress, tickMove, tickRest, type MoveClock, type PlayerState } from './player';
 
 /** Run a session from the timer alone, one tick a second, and record what the progress row says each second. */
-function run(optionId: string) {
-  const session = findRoutineSession(ROUTINE_CATALOGUE, 'home-gym-hiit', 'advanced', 1, optionId)!;
+function run(optionId: string | null, levelId = 'advanced') {
+  const session = findRoutineSession(ROUTINE_CATALOGUE, 'home-gym-hiit', levelId, 1, optionId)!;
   const steps = playableSteps(session);
   const clocks: MoveClock[] = steps.map((step) => ({ seconds: step.seconds }));
   const rounds = steps.map((step) => step.roundIndex);
@@ -69,6 +69,24 @@ describe('spin bike and rower progress', () => {
       expect(result.seen.find((row) => row.t === 1260)!.round).toBe('Round 4 of 4');
     });
   }
+});
+
+describe('Intermediate 12 × 40 s progress', () => {
+  const result = run(null, 'intermediate');
+  const at = (t: number) => result.seen.find((row) => row.t === t)!;
+
+  it('moves on by itself every 40 s move and 20 s rest, 12 rounds in 11 min 40 s', () => {
+    expect(result.total).toBe(12 * 40 + 11 * 20);
+    expect(result.done).toBe(12);
+  });
+
+  it('counts Round 1 of 12 to Round 12 of 12 and has no blocks', () => {
+    expect(at(0).round).toBe('Round 1 of 12');
+    expect(at(60).round).toBe('Round 2 of 12');
+    expect(at(360).round).toBe('Round 7 of 12');
+    expect(at(660).round).toBe('Round 12 of 12');
+    expect(result.seen.every((row) => row.block === null)).toBe(true);
+  });
 });
 
 describe('HIIT player screen', () => {
