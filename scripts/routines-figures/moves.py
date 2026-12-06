@@ -1032,3 +1032,54 @@ def concentration_curl(x):
                 near_hand=hand,near_elbow=el,far_hand=rest,far_elbow=(rest[0]+22,rest[1]-26),near_hold=bell,tilt=30,
                 arm_prefer=(1,0.2),leg_prefer=(-1,0.1),_back=back)
 MOVES.append('concentration_curl')
+
+# ------------------------------------------------------------------ incline push-up on a flat bench
+INC_BENCH_TOP=FL-84
+def incline_push_up(x):
+    """Side view. Hands on the long edge of a flat workout bench (seen end-on, running across his body), shoulder width.
+    The body stays in one straight line pivoting on the toes; the chest lowers to the bench edge and the head passes
+    clear in front of the bench. Hands and feet stay planted. Two reps in 6 s."""
+    from figure import SKIN_D
+    d=sm(2*x)
+    top=INC_BENCH_TOP
+    hand=(150, top-10)
+    reach=(UARM+FARM)*0.995
+    R=TORSO+LEG*0.99                      # shoulder to ankle, straight body
+    th=52                                 # toes on the floor
+    ball0=(0,FL-4); a0=foot_ankle(ball0,th); off=(a0[0]-ball0[0],a0[1]-ball0[1])
+    ank_y=a0[1]
+    off8=8*S
+    def joint(sh,ank):                    # the arm joint sits 8*S behind the shoulder point along the torso axis
+        ax=unit(sub(sh,ank)); return (sh[0]-ax[0]*off8, sh[1]-ax[1]*off8)
+    # top: arms straight and square to the body line (shoulders a little behind the hands); solve the body angle
+    # so the straight body lands its toes on the floor
+    def top_pose(phi):
+        jt=(hand[0]+reach*math.sin(0.55*phi), hand[1]-reach*math.cos(0.55*phi))
+        sh=(jt[0]-math.cos(phi)*off8, jt[1]-math.sin(phi)*off8)
+        return sh,(sh[0]+R*math.cos(phi), sh[1]+R*math.sin(phi))
+    lo_p,hi_p=0.05,1.2
+    for _ in range(60):
+        m=(lo_p+hi_p)/2; _,a=top_pose(m)
+        if a[1]<ank_y: lo_p=m
+        else: hi_p=m
+    phi_top=(lo_p+hi_p)/2
+    sh_top,ank=top_pose(phi_top); ank=(ank[0],ank_y)
+    def sh_at(phi): return (ank[0]-R*math.cos(phi), ank[1]-R*math.sin(phi))
+    # bottom: chest down to the bench edge (shoulder point about 34 px above the pad)
+    lo=top-34
+    phi_bot=math.asin((ank[1]-lo)/R)
+    phi=phi_top+(phi_bot-phi_top)*d
+    sh=sh_at(phi)
+    hip=add(sh, mul(unit(sub(ank,sh)),TORSO))
+    bx0=hand[0]-34; bw=68; dx,dy=34,-20          # the bench runs away from the camera: far end up and to the right
+    back=(f'<rect x="{bx0+bw/2-6+dx}" y="{top+14+dy}" width="12" height="{FL-top-18-dy*0.2}" fill="#232326"/>'
+          f'<rect x="{bx0+6+dx}" y="{FL-8+dy*0.4}" width="{bw-12}" height="7" rx="3" fill="#232326"/>'
+          f'<path d="M{bx0} {top} L{bx0+dx} {top+dy} L{bx0+bw+dx} {top+dy} L{bx0+bw} {top} Z" fill="#34343A" stroke="#3C3C42" stroke-width="2" stroke-linejoin="round"/>'
+          f'<path d="M{bx0+bw} {top} L{bx0+bw+dx} {top+dy} L{bx0+bw+dx} {top+dy+16} L{bx0+bw} {top+16} Z" fill="#202024"/>'
+          f'<rect x="{bx0+bw/2-6}" y="{top+14}" width="12" height="{FL-top-18}" fill="#2E2E32"/>'
+          f'<rect x="{bx0+6}" y="{FL-8}" width="{bw-12}" height="8" rx="3" fill="#2E2E32"/>'
+          f'<rect x="{bx0}" y="{top}" width="{bw}" height="16" rx="4" fill="#2C2C31" stroke="#38383E" stroke-width="2"/>')
+    return dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=th,far_ankle=(ank[0]+8,ank[1]),far_foot=th,
+                near_hand=hand,far_hand=(hand[0]+6,hand[1]),tilt=30,leg_prefer=(-0.6,0.8),arm_prefer=(1,-0.35),
+                _back=back,_ground=(40,FL,440))
+MOVES.append('incline_push_up')

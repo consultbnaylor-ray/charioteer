@@ -147,7 +147,7 @@
     {
       "id": "incline-push-up",
       "name": "Incline push-ups",
-      "cues": ["Hands on a sturdy chair or step.", "Body in one line.", "Knee push-ups are fine instead."],
+      "cues": ["Hands on the edge of a sturdy bench or step.", "Body in one line.", "Knee push-ups are fine instead."],
       "defaultReps": 10
     },
     {
