@@ -71,21 +71,21 @@ def head_art(k, skin=None, skin_d=None, hair=None):
     # skull and face in one profile silhouette: forehead, nose, upper lip, lower lip, chin, jaw
     o.append(f'<path d="M{P([(-22,-4)])} C{P([(-22,-22),(-6,-31),(10,-29)])} C{P([(19,-27),(24,-19),(24,-10)])} '
              f'C{P([(24,-6),(25,-3),(26,0)])} C{P([(28,3),(31,6),(31.5,8.5)])} C{P([(31,10),(28,10.5),(26.5,11)])} '
-             f'C{P([(27.5,12.5),(27.5,14),(26,15)])} C{P([(26.5,16),(26,17),(24.5,17.5)])} C{P([(26,20),(26,25),(22,29)])} '
-             f'C{P([(17,33),(8,32),(2,28)])} C{P([(-6,26),(-16,22),(-20,14)])} C{P([(-22,8),(-22,2),(-22,-4)])} Z" fill="{skin}"/>')
-    # small ear
-    o.append(f'<ellipse cx="{f(-5*k)}" cy="{f(5*k)}" rx="{f(5.5*k)}" ry="{f(8*k)}" fill="{skin}" stroke="{skin_d}" stroke-width="{f(0.8*k)}" opacity="0.9"/>')
-    o.append(f'<path d="M{P([(-6.5,2)])} C{P([(-4,2),(-3,5),(-5,8)])}" stroke="{skin_d}" stroke-width="{f(0.8*k)}" fill="none" stroke-linecap="round" opacity="0.7"/>')
+             f'C{P([(27.5,12.5),(27.5,14),(26,15)])} C{P([(26.5,16),(26,17),(24.5,17.5)])} C{P([(25.5,20),(24.5,24),(21,26.5)])} '
+             f'C{P([(16.5,29.5),(9,29.5),(3,27)])} C{P([(-5,24.5),(-15,20.5),(-20,13)])} C{P([(-22,8),(-22,2),(-22,-4)])} Z" fill="{skin}"/>')
     # hair: a close-fitting cap over a round skull (like the original dead-bug figure). Smooth rounded top just above the
-    # skull, a few small spikes at the back of the crown, the back follows the skull and curves in behind the ear to the
-    # nape (nothing sticking out backwards or hanging down the neck), a small sideburn hook in front of the ear to about
-    # mid-ear, and a short fringe that sweeps forward and down to a pointed tip above the brow with a couple of small spikes.
+    # skull, a few small spikes at the back of the crown, and the back is one ROUND convex curve hugging the skull down to
+    # the nape: everything behind the ear is hair (no bare skull, no diagonal cut, nothing puffy). A small sideburn hook in
+    # front of the ear to about mid-ear, and a short fringe that sweeps forward and down to a pointed tip above the brow.
     o.append(f'<path d="M{P([(27.5,-11)])} C{P([(26,-16),(24.5,-20),(22,-23)])} C{P([(17,-31),(7,-35),(-4,-34.5)])} '
              f'L{P([(-11,-33.5)])} L{P([(-13.5,-36.5)])} L{P([(-15.5,-32.5)])} L{P([(-19.5,-33)])} L{P([(-20.5,-28.5)])} '
-             f'C{P([(-23.5,-24),(-25,-20),(-24.5,-15)])} C{P([(-24.5,-7),(-23.5,0),(-20,5)])} C{P([(-18,8.5),(-15.5,10.5),(-13.5,11.5)])} '
-             f'C{P([(-12.5,7),(-12,2),(-11,-2)])} C{P([(-9,-5.5),(-3,-6),(0.5,-4.5)])} '
+             f'C{P([(-24,-24),(-26,-15),(-26,-5)])} C{P([(-26,3),(-23,10.5),(-17.5,16)])} C{P([(-15,15.5),(-12.5,14.5),(-10.5,13.8)])} '
+             f'C{P([(-8,13.3),(-5,13),(-3,11.5)])} L{P([(-2,-4)])} C{P([(-1,-5),(0,-5),(0.5,-4.5)])} '
              f'L{P([(1.5,4.5)])} L{P([(4,5)])} L{P([(6.5,-8)])} C{P([(7,-12),(9,-14.5),(12,-15)])} '
              f'L{P([(15,-12)])} L{P([(17,-16)])} L{P([(20,-11.5)])} L{P([(22,-14.5)])} Z" fill="{hair}"/>')
+    # small ear, drawn over the hair so it always shows
+    o.append(f'<ellipse cx="{f(-5*k)}" cy="{f(5*k)}" rx="{f(5.5*k)}" ry="{f(8*k)}" fill="{skin}" stroke="{skin_d}" stroke-width="{f(0.8*k)}"/>')
+    o.append(f'<path d="M{P([(-6.5,2)])} C{P([(-4,2),(-3,5),(-5,8)])}" stroke="{skin_d}" stroke-width="{f(0.8*k)}" fill="none" stroke-linecap="round" opacity="0.7"/>')
     return ''.join(o)
 
 class Side:
