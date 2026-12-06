@@ -49,6 +49,19 @@ def reverse_lunge(x):
     return dict(hip=hip,shoulder=sh,near_ankle=near,far_ankle=back_ank,far_foot=(40+30*d)*min(1,d*4),near_hand=hand,far_hand=fhand,tilt=0,
                 arm_prefer=(1,0.1),near_elbow=None)
 
+def _lift_feet(p, body=False):
+    """Keep every shoe on or above the floor: a tipped-up foot (rear lunge foot, calf raise) is lifted so the toe
+    just touches the floor instead of poking through it. body=True lifts the whole body with it (calf raises)."""
+    lift_body=0
+    for sd in ('near','far'):
+        a=p[sd+'_ankle']; low=a[1]+_shoe_low(p.get(sd+'_foot',0))-(FL+1)
+        if low>0:
+            p[sd+'_ankle']=(a[0],a[1]-low); lift_body=max(lift_body,low)
+    if body and lift_body>0:
+        for k in ('hip','shoulder','near_hand','far_hand','near_elbow','far_elbow'):
+            if p.get(k) is not None: p[k]=(p[k][0],p[k][1]-lift_body)
+    return p
+
 def calf_raise(x):
     d=sm(x); ball=(236,FL-4)
     th=62*d
@@ -56,8 +69,8 @@ def calf_raise(x):
     ank=foot_ankle(ball, th)
     hip=(ank[0]+4, ank[1]-LEG*0.985); sh=sh_from(hip,2)
     hand=(sh[0]-6, sh[1]+UARM+FARM-10)
-    return dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=th,far_ankle=(ank[0]+8,ank[1]),far_foot=th,
-                near_hand=hand,far_hand=(hand[0]+4,hand[1]-3),arm_prefer=(1,0.2))
+    return _lift_feet(dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=th,far_ankle=(ank[0]+8,ank[1]),far_foot=th,
+                near_hand=hand,far_hand=(hand[0]+4,hand[1]-3),arm_prefer=(1,0.2)), body=True)
 
 def wall_sit(x):
     d=hold(x,0.25); wallX=372
@@ -81,7 +94,15 @@ def _gait(x, k, lift_h, arm_a, knee_up=1.0, fx=262, bounce=8):
         raised=(hip[0]-THIGH*0.9*knee_up, hip[1]+SHIN*0.92)
         raised=(raised[0], max(raised[1], ANK-lift_h))
         a=(stance[0]+(raised[0]-stance[0])*l, stance[1]+(raised[1]-stance[1])*l)
-        return a, 30*l
+        foot=30*l
+        # on the bounce the stance leg would have to stretch past its length: come up onto the ball of the foot instead
+        if l==0 and math.dist(hip,a)>THIGH+SHIN-2:
+            # rise onto the ball: tip the foot down just enough, with the toe still touching the floor
+            for fdeg in range(0,61,2):
+                a2=(a[0], FL+1-_shoe_low(fdeg))
+                if math.dist(hip,a2)<=THIGH+SHIN-2: break
+            a=a2; foot=fdeg
+        return a, foot
     na,nf=leg(ph); fa,ff=leg(ph+math.pi)
     def armp(p):
         al=arm_a*math.sin(p)                # upper arm swing, + forward
@@ -127,22 +148,33 @@ def single_leg_calf_raise(x):
     p['leg_prefer']=(-1,0.2)
     return p
 
+def _shoe_low(dirdeg):
+    """How far below the ankle the lowest point of the shoe sits for a toe direction (see Side.shoe)."""
+    r=math.radians(dirdeg); d=(-math.cos(r), math.sin(r)); p=(d[1],-d[0])
+    pts=[(-15,-8),(4,-10),(24,2),(46,12),(48,20),(-16,20),(-17,22),(49,25)]
+    return max(d[1]*u+p[1]*w for u,w in pts)
 def bulgarian(x):
-    d=hold(x,0.28); fx=232; benchX=398; benchTop=FL-92
+    """Side view. Front foot flat with the knee over it; rear foot resting laces-down on the bench behind.
+    Lowering: the rear knee drops toward the floor under the hip, the rear shin angles back up to the bench.
+    Torso upright to slightly forward, dumbbells at the sides."""
+    d=hold(x,0.28); fx=232
     near=(fx,ANK)
-    rear=(benchX-4, benchTop-16)   # ankle resting on the bench, toes down
-    hip=(fx+88-8*d, STAND_HIP+104*d - 18)   # stand-start is hip above between feet
-    hip=(fx+84, STAND_HIP-10+112*d)
-    sh=sh_from(hip, 8+6*d)
+    rear_deg=160                                   # toe pointing back and a little down, laces on the bench
+    rear=(410,352)
+    benchTop=rear[1]+_shoe_low(rear_deg)           # the top of the foot touches the seat
+    benchX=388
+    hip=(290+28*d, 256+82*d)
+    sh=sh_from(hip, 6+6*d)
     hand=(sh[0]+2, sh[1]+UARM+FARM-4)
-    back=(f'<rect x="{benchX-30}" y="{benchTop}" width="96" height="16" rx="6" fill="#2A2A2D"/>'
-          f'<rect x="{benchX-14}" y="{benchTop+14}" width="10" height="{FL-benchTop-12}" fill="#202022"/><rect x="{benchX+40}" y="{benchTop+14}" width="10" height="{FL-benchTop-12}" fill="#202022"/>')
-    return dict(hip=hip,shoulder=sh,near_ankle=near,far_ankle=rear,far_foot=75,near_hand=hand,far_hand=(hand[0]+4,hand[1]-2),
-                near_hold=bell_h(),far_hold=bell_h(),tilt=-6*d,arm_prefer=(1,0.2),_back=back,leg_prefer=(-1,0.1))
+    back=(f'<rect x="{benchX-24}" y="{benchTop:.1f}" width="104" height="16" rx="6" fill="#2A2A2D"/>'
+          f'<rect x="{benchX-8}" y="{benchTop+14:.1f}" width="10" height="{FL-benchTop-12:.1f}" fill="#202022"/><rect x="{benchX+56}" y="{benchTop+14:.1f}" width="10" height="{FL-benchTop-12:.1f}" fill="#202022"/>')
+    return dict(hip=hip,shoulder=sh,near_ankle=near,near_foot=0,far_ankle=rear,far_foot=rear_deg,near_hand=hand,far_hand=(hand[0]+4,hand[1]-2),
+                near_hold=bell_h(),far_hold=bell_h(),tilt=-6*d,arm_prefer=(1,0.2),_back=back,
+                near_leg_prefer=(-1,0.1), far_leg_prefer=(-0.2,1))
 
 def rdl(x):
     d=sm(x); ax=262
-    hip=(ax+56*d+2, STAND_HIP+6*d); lean=4+76*d; sh=sh_from(hip,lean)
+    hip=(ax+56*d+2, STAND_HIP+3+16*d); lean=4+76*d; sh=sh_from(hip,lean)   # soft knees throughout, never locked
     hand=(sh[0]-6+0, sh[1]+UARM+FARM-6); 
     return dict(hip=hip,shoulder=sh,near_ankle=(ax,ANK),far_ankle=(ax-8,ANK),near_hand=hand,far_hand=(hand[0]+4,hand[1]-3),
                 near_hold=bell_h(),far_hold=bell_h(),tilt=-30*d,arm_prefer=(1,0.2),leg_prefer=(-1,0))
@@ -897,3 +929,9 @@ def bench_fly(x):
         return sh,el,wr
     return _bench_scene(arm,(0,1,0))
 MOVES.extend(['bench_press','bench_fly'])
+
+# keep the tipped-up rear foot on the floor surface (toe touching, not through it)
+_reverse_lunge_raw=reverse_lunge
+def reverse_lunge(x): return _lift_feet(_reverse_lunge_raw(x))
+_jumping_lunge_raw=jumping_lunge
+def jumping_lunge(x): return _lift_feet(_jumping_lunge_raw(x))

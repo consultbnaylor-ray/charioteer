@@ -163,9 +163,9 @@ def compose(p, ground=None, back='', front_extra=''):
     out=[back]
     far_arm,_=B.arm(p['far_hand'],True,p.get('arm_prefer',(1,0.3)),hold=p.get('far_hold'),elbow=p.get('far_elbow'))
     out.append(far_arm)
-    fl,fk=B.leg(p['far_ankle'],p.get('far_foot',0),True,p.get('leg_prefer',(-1,0)))
+    fl,fk=B.leg(p['far_ankle'],p.get('far_foot',0),True,p.get('far_leg_prefer',p.get('leg_prefer',(-1,0))))
     out.append(fl); out.append(B.shorts(fk,True))
-    nl,nk=B.leg(p['near_ankle'],p.get('near_foot',0),False,p.get('leg_prefer',(-1,0)))
+    nl,nk=B.leg(p['near_ankle'],p.get('near_foot',0),False,p.get('near_leg_prefer',p.get('leg_prefer',(-1,0))))
     out.append(nl); out.append(B.shorts(nk,False))
     out.append(B.torso())
     out.append(B.neck_head(p.get('tilt',0)))
