@@ -59,6 +59,24 @@ def smooth(points, fill, close=True):
         d+=f' Q{f(p[0])} {f(p[1])} {f(m[0])} {f(m[1])}'
     return f'<path d="{d} Z" fill="{fill}"/>'
 
+
+def head_art(k, skin=None, skin_d=None, hair=None):
+    """The canonical side-view head in a local frame: +x is the way the face looks, -y is the crown.
+    Skull and face, hair over the top and down the back to the nape, ear just behind the middle,
+    brow, eye, nose and mouth on the face side so the facing always reads."""
+    skin=skin or SKIN; skin_d=skin_d or SKIN_D; hair=hair or HAIR
+    P=lambda pts: ' '.join(f'{f(x*k)} {f(y*k)}' for x,y in pts)
+    o=[]
+    o.append(f'<ellipse cx="{f(2*k)}" cy="0" rx="{f(25*k)}" ry="{f(30*k)}" fill="{skin}" stroke="{skin_d}" stroke-width="2"/>')
+    o.append(f'<path d="M{P([(16,-23)])} C{P([(8,-34),(-14,-36),(-24,-20)])} C{P([(-29,-8),(-27,10),(-19,22)])} '
+             f'C{P([(-15,14),(-12,8),(-11,2)])} C{P([(-8,-6),(-2,-12),(6,-15)])} C{P([(10,-17),(14,-19),(16,-23)])} Z" fill="{hair}"/>')
+    o.append(f'<ellipse cx="{f(-5*k)}" cy="{f(3*k)}" rx="{f(5*k)}" ry="{f(8*k)}" fill="{skin_d}"/>')
+    o.append(f'<path d="M{P([(11,-8)])} L{P([(21,-9)])}" stroke="{hair}" stroke-width="{f(2.6*k)}" stroke-linecap="round"/>')
+    o.append(f'<ellipse cx="{f(17*k)}" cy="{f(-1*k)}" rx="{f(2.6*k)}" ry="{f(2.1*k)}" fill="#2A1A10"/>')
+    o.append(f'<path d="M{P([(25,-1)])} L{P([(30.5,8)])} L{P([(25,10)])}" fill="{skin}" stroke="{skin_d}" stroke-width="{f(1.8*k)}" stroke-linejoin="round"/>')
+    o.append(f'<path d="M{P([(17,17)])} L{P([(23,16)])}" stroke="#9A5A35" stroke-width="{f(2*k)}" stroke-linecap="round"/>')
+    return ''.join(o)
+
 class Side:
     """Facing left. All joints are given in world px."""
     def __init__(self, hip, shoulder, sign=1):
@@ -66,10 +84,15 @@ class Side:
         self.axis=unit(sub(shoulder,hip))
         self.n=mul((self.axis[1], -self.axis[0]), sign)     # front of the body
     # ---- pieces
-    def shoe(self, ankle, dirdeg, far=False, bend=False):
+    def _note_low(self, pts):
+        # lowest painted point of a shoe (sole stroke is 8 wide, so +4 on the sole line)
+        y=max(q[1] for q in pts)+4
+        self.lowest=max(getattr(self,'lowest',-1e9), y)
+    def shoe(self, ankle, dirdeg, far=False, bend=False, flip=False):
         """dirdeg: toe direction. 0 = pointing left. positive = toe pointing down.
         bend=True: the foot bends at the ball (a calf raise): heel to ball tilts by dirdeg, the toes stay flat on the floor."""
         r=math.radians(dirdeg); d=(-math.cos(r), math.sin(r)); p=(d[1],-d[0])
+        if flip: p=(-p[0],-p[1])          # mirrored shoe: toes pointing right with the sole still underneath
         def W(u,w): return (ankle[0]+d[0]*u+p[0]*w, ankle[1]+d[1]*u+p[1]*w)
         col=SHOE_F if far else SHOE
         if bend and dirdeg>0.5:
@@ -80,6 +103,7 @@ class Side:
             o.append(f'<path d="M{f(a[0])} {f(a[1])} L{f(b[0])} {f(b[1])} L{f(c[0])} {f(c[1])}" stroke="{SOLE if not far else "#B24F15"}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>')
             l0=W(8,-2); l1=W(18,3)
             o.append(f'<path d="M{f(l0[0])} {f(l0[1])} L{f(l1[0])} {f(l1[1])}" stroke="#4A484B" stroke-width="2.5" stroke-linecap="round"/>')
+            self._note_low([a,b,c]+[W(-15,-8),W(4,-10),W(18,-1),F(34,6),F(46,12),F(48,20)])
             return ''.join(o)
         up=[W(-15,-6),W(4,-9),W(22,2),W(42,10),W(46,16),W(-16,16)]
         o=[]
@@ -87,15 +111,16 @@ class Side:
         o.append(smooth([W(-15,-8),W(4,-10),W(24,2),W(46,12),W(48,20),W(-16,20)],col))
         o.append(f'<path d="M{f(W(-17,18)[0])} {f(W(-17,18)[1])} L{f(W(49,21)[0])} {f(W(49,21)[1])}" stroke="{SOLE if not far else "#B24F15"}" stroke-width="8" stroke-linecap="round"/>')
         o.append(f'<path d="M{f(W(10,0)[0])} {f(W(10,0)[1])} L{f(W(24,6)[0])} {f(W(24,6)[1])}" stroke="#4A484B" stroke-width="2.5" stroke-linecap="round"/>')
+        self._note_low([W(-17,18),W(49,21),W(-15,-8),W(4,-10),W(24,2),W(46,12),W(48,20),W(-16,20)])
         return ''.join(o)
-    def leg(self, ankle, foot_deg, far, prefer=(-1,0), bend=False):
+    def leg(self, ankle, foot_deg, far, prefer=(-1,0), bend=False, flip=False):
         knee=ik(self.hip, ankle, THIGH, SHIN, prefer)
         skin=SKIN_F if far else SKIN; od=SKIN_D if not far else '#9A6540'
         s=[]
         # sock + shin + thigh
         s.append(cap(knee, ankle, 20*S, 14.5*S, skin, od, 2.4))
         s.append(cap(self.hip, knee, 29*S, 21*S, skin, od, 2.4))
-        s.append(self.shoe(ankle, foot_deg, far, bend))
+        s.append(self.shoe(ankle, foot_deg, far, bend, flip))
         return ''.join(s), knee
     def shorts(self, knee, far):
         col=SHORTS_F if far else SHORTS
@@ -127,11 +152,7 @@ class Side:
         s=[cap(add(sh,mul(up,2)), neck_top, 14*S, 12*S, SKIN_D, None)]
         dn=mul(up,-1)
         k=S*1.32
-        s.append(f'<g transform="matrix({f(nrm[0])} {f(nrm[1])} {f(dn[0])} {f(dn[1])} {f(c[0])} {f(c[1])})">'
-                 f'<ellipse cx="{f(3*k)}" cy="0" rx="{f(25*k)}" ry="{f(30*k)}" fill="{SKIN}" stroke="{SKIN_D}" stroke-width="2"/>'
-                 f'<ellipse cx="{f(-6*k)}" cy="{f(3*k)}" rx="{f(5*k)}" ry="{f(8*k)}" fill="{SKIN_D}"/>'
-                 f'<path d="M{f(-24*k)} {f(2*k)} C{f(-32*k)} {f(-24*k)} {f(-10*k)} {f(-36*k)} {f(6*k)} {f(-34*k)} C{f(24*k)} {f(-32*k)} {f(30*k)} {f(-14*k)} {f(27*k)} {f(-8*k)} C{f(18*k)} {f(-18*k)} {f(10*k)} {f(-22*k)} {f(2*k)} {f(-19*k)} C{f(-6*k)} {f(-15*k)} {f(-9*k)} {f(-8*k)} {f(-11*k)} {f(2*k)} C{f(-14*k)} {f(-4*k)} {f(-20*k)} {f(0*k)} {f(-24*k)} {f(2*k)} Z" fill="{HAIR}"/>'
-                 f'</g>')
+        s.append(f'<g transform="matrix({f(nrm[0])} {f(nrm[1])} {f(dn[0])} {f(dn[1])} {f(c[0])} {f(c[1])})">'+head_art(k)+'</g>')
         return ''.join(s)
     def arm(self, hand, far, prefer=(1,0.3), shoulder_off=(0,0), hold=None, elbow=None):
         sh=add(self.shoulder, mul(self.axis,-8*S)); sh=add(sh, shoulder_off)
@@ -167,19 +188,39 @@ def svg(body, ground=None):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480"><rect width="480" height="480" fill="{BG}"/>{g}{body}</svg>'
 
 
+def shoe_drop(dirdeg, bend=False, flip=False):
+    """How far the lowest painted point of a shoe sits below its ankle point."""
+    t=Side((0,0),(0,-10)); t.shoe((0,0),dirdeg,False,bend,flip); return t.lowest
+ANKLE_FIXES=[]
+FLOOR_TOL=1.0  # up to 1 px overlap into the 5 px floor line is contact, not penetration
+LIFTS=[]
 def compose(p, ground=None, back='', front_extra=''):
     """p: dict with hip, shoulder, sign, tilt, near/far ankle + foot deg, hands, prefers, hold fns."""
     B=Side(p['hip'],p['shoulder'],p.get('sign',1))
+    if ground:   # FLOOR RULE, per foot: raise an ankle just enough that its shoe never goes through the floor line
+        p=dict(p)
+        for s_ in ('near','far'):
+            a=p[s_+'_ankle']; off=shoe_drop(p.get(s_+'_foot',0),p.get(s_+'_foot_bend',False),p.get(s_+'_foot_flip',False))
+            if a[1]+off > ground[1]+FLOOR_TOL:
+                ANKLE_FIXES.append(a[1]+off-ground[1]); p[s_+'_ankle']=(a[0],ground[1]-off)
     out=[back]
     far_arm,_=B.arm(p['far_hand'],True,p.get('arm_prefer',(1,0.3)),hold=p.get('far_hold'),elbow=p.get('far_elbow'))
     out.append(far_arm)
-    fl,fk=B.leg(p['far_ankle'],p.get('far_foot',0),True,p.get('far_leg_prefer',p.get('leg_prefer',(-1,0))),p.get('far_foot_bend',False))
+    fl,fk=B.leg(p['far_ankle'],p.get('far_foot',0),True,p.get('far_leg_prefer',p.get('leg_prefer',(-1,0))),p.get('far_foot_bend',False),p.get('far_foot_flip',False))
     out.append(fl); out.append(B.shorts(fk,True))
-    nl,nk=B.leg(p['near_ankle'],p.get('near_foot',0),False,p.get('near_leg_prefer',p.get('leg_prefer',(-1,0))),p.get('near_foot_bend',False))
+    nl,nk=B.leg(p['near_ankle'],p.get('near_foot',0),False,p.get('near_leg_prefer',p.get('leg_prefer',(-1,0))),p.get('near_foot_bend',False),p.get('near_foot_flip',False))
     out.append(nl); out.append(B.shorts(nk,False))
     out.append(B.torso())
-    out.append(B.neck_head(p.get('tilt',0)))
+    head=B.neck_head(p.get('tilt',0))
+    if not p.get('head_over_arm'): out.append(head)
     na,_=B.arm(p['near_hand'],False,p.get('arm_prefer',(1,0.3)),hold=p.get('near_hold'),elbow=p.get('near_elbow'))
     out.append(na)
+    if p.get('head_over_arm'): out.append(head)      # arms overhead by the ears: keep the face readable
     out.append(front_extra)
+    # FLOOR RULE: no shoe (heel, sole or toe) may ever go below the floor line. If a pose would push one through,
+    # the whole figure is lifted so the lowest shoe point sits exactly on the floor.
+    if ground and getattr(B,'lowest',-1e9) > ground[1]+FLOOR_TOL:
+        lift=B.lowest-ground[1]
+        LIFTS.append(lift)
+        return svg(back+f'<g transform="translate(0 {-lift:.2f})">'+''.join(out[1:])+'</g>',ground)
     return svg(''.join(out),ground)

@@ -5,6 +5,7 @@ import front as FR
 FL=440
 ANK=FL-24
 LEG=THIGH+SHIN
+def dist(a,b): return math.hypot(a[0]-b[0],a[1]-b[1])
 def sm(x): return 0.5-0.5*math.cos(2*math.pi*(x%1.0))
 def sine(x,k=1,ph=0): return math.sin(2*math.pi*(k*x+ph))
 def hold(x, ramp=0.22):
@@ -46,7 +47,7 @@ def reverse_lunge(x):
     back_ank=(fx+10+(back_ank[0]-fx-10)*k, ANK+(back_ank[1]-ANK)*k) if d>0.02 else (fx+10,ANK)
     hip=(fx+34*d+6, STAND_HIP+90*d); sh=sh_from(hip,4+4*d)
     hand=(hip[0]-10, hip[1]-16); fhand=(hand[0]+6,hand[1])
-    return dict(hip=hip,shoulder=sh,near_ankle=near,far_ankle=back_ank,far_foot=(40+30*d)*min(1,d*4),near_hand=hand,far_hand=fhand,tilt=0,
+    return dict(hip=hip,shoulder=sh,near_ankle=near,far_ankle=back_ank,far_foot=(40+30*d)*min(1,d*4),far_foot_bend=True,near_hand=hand,far_hand=fhand,tilt=0,
                 arm_prefer=(1,0.1),near_elbow=None)
 
 def _lift_feet(p, body=False):
@@ -82,8 +83,8 @@ def wall_sit(x):
     ank=(hip[0]-THIGH, ANK)
     sh=(hip[0]+2, hip[1]-TORSO-1.6*br)
     hand=(sh[0]-34, sh[1]+34-1.2*br)             # forearms folded across the chest
-    back=(f'<rect x="{wallX+6}" y="-400" width="1200" height="{FL+4+800}" fill="#131315"/>'
-          f'<rect x="{wallX}" y="-400" width="8" height="{FL+4+800}" fill="#222225"/>')
+    back=(f'<rect x="{wallX+6}" y="-400" width="1200" height="{FL+400}" fill="#131315"/>'
+          f'<rect x="{wallX}" y="-400" width="8" height="{FL+400}" fill="#222225"/>')
     return dict(hip=hip,shoulder=sh,near_ankle=ank,far_ankle=(ank[0]+6,ank[1]),near_hand=hand,far_hand=(hand[0]+8,hand[1]-6),
                 tilt=0,arm_prefer=(-0.4,1),leg_prefer=(-1,-0.2),_back=back)
 
@@ -197,98 +198,198 @@ def rdl(x):
 FLOOR=FL-6
 def glute_bridge(x):
     d=hold(x,0.28); th=math.radians(34*d)
-    sh=(150, FLOOR-27)
+    sh=(150, FLOOR-32)
     hip=(sh[0]+TORSO*math.cos(th), sh[1]-TORSO*math.sin(th)+ (0 if d==0 else 0))
     hip=(hip[0], hip[1]+0) 
     ank=(sh[0]+TORSO+THIGH*0.82+14, FLOOR-24)
     hand=(sh[0]+UARM+FARM-8, FLOOR-14)
-    return dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=0,far_ankle=(ank[0]-14,ank[1]),far_foot=0,
-                near_hand=hand,far_hand=(hand[0]-4,hand[1]),tilt=0,leg_prefer=(0,-1),arm_prefer=(0,1),_ground=(30,FLOOR,420))
+    return dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=180,far_ankle=(ank[0]-14,ank[1]),far_foot=180,
+                near_foot_flip=True,far_foot_flip=True,   # heels under the knees, toes pointing away from the body
+                near_hand=hand,far_hand=(hand[0]-4,hand[1]),tilt=34*d,leg_prefer=(0,-1),arm_prefer=(0,-1),_ground=(30,FLOOR,420))
 
 def mountain_climber(x):
+    """High plank, side view: hands under the shoulders, arms straight, body in one line, hips level, head neutral
+    looking at the floor just ahead of the hands. Knees drive alternately toward the chest; the trailing foot stays on
+    its toes on the floor. Three drives per leg in 6 s."""
     k=3; ph=2*math.pi*k*x
-    sh=(172,300); hand=(168,FL-12)
-    ball=(430,FL-4); plank_ank=foot_ankle(ball,64)
-    hip0=add(sh, mul(unit(sub(plank_ank,sh)),TORSO))
-    hip=(hip0[0],hip0[1]-2+2*math.sin(2*ph))
+    base=_pushup_side(0, FL-12)
+    sh=base['shoulder']; hip0=base['hip']; plank_ank=base['near_ankle']; hand=base['near_hand']
+    hip=(hip0[0],hip0[1]-8*max(0,math.sin(ph))-8*max(0,math.sin(ph+math.pi)))
     def leg(p):
         l=max(0,math.sin(p))
-        drive=(hip[0]-30, FL-34)
-        a=(plank_ank[0]+(drive[0]-plank_ank[0])*l, plank_ank[1]+(drive[1]-plank_ank[1])*l - 22*l*(1-l)*2)
-        return a, 64*(1-l)+25*l
-    na,nf=leg(ph); fa,ff=leg(ph+math.pi)
-    return dict(hip=hip,shoulder=sh,near_ankle=na,near_foot=nf,far_ankle=fa,far_foot=ff,near_hand=hand,far_hand=(hand[0]+8,hand[1]),
-                tilt=34,leg_prefer=(-0.6,0.8),arm_prefer=(1,0.1),_ground=(60,FL,380))
-
+        drive=(hip[0]-34, FL-62)                  # knee up under the chest, foot off the floor
+        ly=l**0.35                                # the foot lifts first, then travels forward: knee clears the floor
+        a=(plank_ank[0]+(drive[0]-plank_ank[0])*l, plank_ank[1]+(drive[1]-plank_ank[1])*ly)
+        return a, base['near_foot']*(1-l)+40*l, l<0.12, (-0.6-0.4*min(1,l*3), 0.8-0.6*min(1,l*3))
+    na,nf,nb,npf=leg(ph); fa,ff,fb,fpf=leg(ph+math.pi)
+    # the driving knee passes under the hips: lift the hips just enough that it never brushes through the floor
+    for a_,pf_ in ((na,npf),(fa,fpf)):
+        kn=ik(hip,a_,THIGH,SHIN,pf_)
+        if kn[1]>FL-24: hip=(hip[0],hip[1]-(kn[1]-(FL-24)))
+    return dict(hip=hip,shoulder=sh,near_ankle=na,near_foot=nf,far_ankle=fa,far_foot=ff,near_foot_bend=nb,far_foot_bend=fb,near_leg_prefer=npf,far_leg_prefer=fpf,near_hand=hand,far_hand=(hand[0]+3,hand[1]),
+                tilt=14,leg_prefer=(-0.6,0.8),arm_prefer=(1,-0.35),_ground=(60,FL,380))
 def long_lever_plank(x):
-    sway=6*sine(x,1)
-    sh=(158+sway,350); 
-    ball=(432,FL-4); ank=foot_ankle(ball,64)
-    hip=add(sh, mul(unit(sub(ank,sh)),TORSO))
-    elbow=(98,FL-18); hand=(44+0,FL-16)
-    return dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=64,far_ankle=(ank[0]+8,ank[1]),far_foot=64,
-                near_hand=hand,far_hand=(hand[0]+6,hand[1]),near_elbow=elbow,far_elbow=(elbow[0]+6,elbow[1]),tilt=32,
-                leg_prefer=(0,-1),arm_prefer=(0,1),_ground=(30,FL,420))
-
+    """Forearm plank with the elbows a little ahead of the shoulders: forearms on the mat, body one rigid straight line
+    from head to heels, hips level, on the toes, head neutral looking at the floor. Static hold, only breathing."""
+    br=1.0*math.sin(2*math.pi*2*x)
+    elbow=(150,FL-14); hand=(92,FL-15)
+    ea=math.radians(24)                              # upper arm leans back: elbows ahead of the shoulders
+    sh=(elbow[0]+UARM*math.sin(ea)+8*S*0.4, elbow[1]-UARM*math.cos(ea)-8*S*0.9)
+    R=TORSO+LEG*0.992
+    th=60; b0=(0,FL-4); a0=foot_ankle(b0,th); off=(a0[0]-b0[0],a0[1]-b0[1])
+    ank_y=a0[1]
+    ank=(sh[0]+math.sqrt(R*R-(ank_y-sh[1])**2), ank_y)
+    hip=add(sh, mul(unit(sub(ank,sh)),TORSO)); hip=(hip[0],hip[1]+br)
+    return dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=th,far_ankle=(ank[0]+6,ank[1]),far_foot=th,near_foot_bend=True,far_foot_bend=True,
+                near_hand=hand,far_hand=(hand[0]+5,hand[1]),near_elbow=elbow,far_elbow=(elbow[0]+5,elbow[1]),tilt=6,
+                leg_prefer=(-0.6,0.8),arm_prefer=(1,0.2),_ground=(30,FL,420))
 def hollow_rock(x):
-    ph=2*math.pi*x*3
+    """On the back in a rigid hollow (boat) shape: lower back on the mat, shoulders and head lifted with the chin a
+    little tucked, arms straight overhead by the ears, straight legs together lifted. The whole shape rocks head to toe
+    about its middle, rolling on the curved back. Three rocks in 6 s."""
     rock=sine(x,3)
-    hip=(300+20*rock, FLOOR-34)
-    ta=math.radians(24+7*rock)
-    sh=(hip[0]-TORSO*math.cos(ta), hip[1]-TORSO*math.sin(ta))
-    la=math.radians(20-7*rock)
-    ank=(hip[0]+(LEG*0.99)*math.cos(la), hip[1]-(LEG*0.99)*math.sin(la))
-    aa=math.radians(33+7*rock)
-    hand=(sh[0]-(UARM+FARM)*0.99*math.cos(aa), sh[1]-(UARM+FARM)*0.99*math.sin(aa))
-    return dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=-35,far_ankle=(ank[0]-3,ank[1]-3),far_foot=-35,
-                near_hand=hand,far_hand=(hand[0]-3,hand[1]-3),tilt=-25,leg_prefer=(0,-1),arm_prefer=(0,-1),_ground=(30,FLOOR,420))
-
+    th=math.radians(7*rock)                        # whole-body rotation, + = feet down / head up
+    P=(272, FLOOR)                                 # contact under the lower back
+    hipL=(0,-30)
+    shL=(hipL[0]-TORSO*math.cos(math.radians(22)), hipL[1]-TORSO*math.sin(math.radians(22)))
+    L=LEG*0.995
+    ankL=(hipL[0]+L*math.cos(math.radians(18)), hipL[1]-L*math.sin(math.radians(18)))
+    reach=(UARM+FARM)*0.99
+    handL=(shL[0]-reach*math.cos(math.radians(24)), shL[1]-reach*math.sin(math.radians(24)))
+    roll=-150*th                                   # rolling on the curved back moves the contact point
+    def T(p):
+        c,s_=math.cos(-th),math.sin(-th)
+        return (P[0]+roll+p[0]*c-p[1]*s_, P[1]+p[0]*s_+p[1]*c)
+    hip=T(hipL); sh=T(shL); ank=T(ankL); hand=T(handL)
+    v=unit(sub(ank,hip)); fd=180+math.degrees(math.atan2(-v[1],v[0]))   # toes pointed along the legs
+    return dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=fd,far_ankle=(ank[0]-3,ank[1]-3),far_foot=fd,
+                near_foot_flip=True,far_foot_flip=True,
+                near_hand=hand,far_hand=(hand[0]-3,hand[1]-3),tilt=-14,head_over_arm=True,leg_prefer=(0,-1),arm_prefer=(0,-1),_ground=(30,FLOOR,420))
 def russian_twist(x):
-    rock=sine(x,2)       # side to side, 2 per loop
-    z=math.cos(2*math.pi*2*x)
-    hip=(318,FLOOR-30); ta=math.radians(52); 
-    sh=(hip[0]+TORSO*math.sin(ta)*1.0, hip[1]-TORSO*math.cos(ta))
-    ank=(hip[0]-THIGH*0.95-SHIN*0.62, hip[1]-60)
-    c=(sh[0]-34-14*rock*0-10, sh[1]+54)         # in front of the chest
-    hand=(c[0]-56*rock, c[1]+6*abs(rock))
-    pose=dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=25,far_ankle=(ank[0]-6,ank[1]-4),far_foot=25,
-              near_hand=hand,far_hand=(hand[0]-6,hand[1]-4),tilt=-6,leg_prefer=(0,-1),arm_prefer=(0.3,1),
-              near_hold=lambda h,e:dumbbell(h,35),_ground=(30,FLOOR,420),_z=z)
-    return pose
+    """Side view. Sitting on the floor, torso leaning back about 45 degrees with a straight back, knees bent, feet
+    lifted. Both hands hold one dumbbell end-on in front of the chest. The torso turns so the dumbbell taps beside the
+    near hip (in front of the body) and then beside the far hip (behind the body, partly hidden). Two taps each side."""
+    tw=math.sin(2*math.pi*2*x)                   # +1 near hip, -1 far hip
+    e=abs(tw)**0.8
+    hip=(318,FLOOR-30); ta=math.radians(45)
+    sh=(hip[0]+TORSO*math.sin(ta), hip[1]-TORSO*math.cos(ta))
+    axis=unit(sub(sh,hip)); front=(axis[1],-axis[0])           # toward the knees and up
+    ank=(hip[0]-THIGH*0.95-SHIN*0.62, hip[1]-52)
+    c0=add(add(sh, mul(axis,-40*S)), mul(front,54*S))          # dumbbell in front of the chest
+    tap=(hip[0]-30, FLOOR-22)                                  # beside the hip, just above the floor
+    c=lerp(c0,tap,e)
+    behind = tw<0
+    return dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=25,far_ankle=(ank[0]-6,ank[1]-4),far_foot=25,
+                near_hand=(c[0]+5,c[1]+2),far_hand=(c[0]-5,c[1]-2),tilt=-4,leg_prefer=(0,-1),arm_prefer=(front[0]*0.2-axis[0]*0.2+0.8,1),
+                _bell=c,_behind=behind,_ground=(30,FLOOR,420))
 
 def hanging_leg_raise(x):
-    d=hold(x,0.3); barY=36
-    hx=262
-    hand=(hx-12,barY+4); fhand=(hx+14,barY+4)
-    sh=(hx+8-6*d, barY+4+ (UARM+FARM)*0.96); 
-    hip=(sh[0]+4*d, sh[1]+TORSO)
-    down=(hip[0]-6,hip[1]+LEG*0.9-0)
-    up=(hip[0]-THIGH*0.9-SHIN*0.72, hip[1]-10)
-    ank=(down[0]+(up[0]-down[0])*d, down[1]+(up[1]-down[1])*d)
-    back=(f'<rect x="150" y="{barY-6}" width="240" height="12" rx="6" fill="#3A3A3E"/><rect x="146" y="{barY-6}" width="10" height="{FL-barY+10}" fill="#1F1F22"/><rect x="384" y="{barY-6}" width="10" height="{FL-barY+10}" fill="#1F1F22"/>')
-    return dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=40*d+10,far_ankle=(ank[0]+8,ank[1]-4),far_foot=40*d+10,near_hand=hand,far_hand=fhand,
-                tilt=-6,leg_prefer=(-1,-0.1),arm_prefer=(1,0.0),_back=back,_hands_over=True)
+    """Side view. Hanging from a bar, arms straight overhead, body vertical, head facing forward with the chin well
+    clear of the bar. Straight legs rise to hip height with the toes pointed, then lower slowly. One rep in 6 s."""
+    d=hold(x,0.3); barY=-30
+    hx=258
+    reach=(UARM+FARM)*0.99
+    hand=(hx+16,barY+2); fhand=(hx+22,barY+2)   # hands a touch behind the head line so the face shows
+    sh=(hx+2, barY+2+math.sqrt(reach**2-14**2)+8*S)          # arm joint sits 8*S below the shoulder point
+    hip=(sh[0]+1, sh[1]+TORSO)
+    a=math.radians(4+86*d)               # 4 = hanging, 90 = legs level with the hips
+    L=LEG*0.997
+    ank=(hip[0]-L*math.sin(a), hip[1]+L*math.cos(a))
+    foot=90-math.degrees(a)+8            # toes pointed, following the shin
+    back=(f'<rect x="150" y="{barY-6}" width="240" height="12" rx="6" fill="#3A3A3E"/><rect x="146" y="{barY-6}" width="10" height="{FL-barY+6}" fill="#1F1F22"/><rect x="384" y="{barY-6}" width="10" height="{FL-barY+6}" fill="#1F1F22"/>')
+    return dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=foot,far_ankle=(ank[0]+7,ank[1]-3),far_foot=foot,near_hand=hand,far_hand=fhand,
+                tilt=10,head_over_arm=True,leg_prefer=(-1,0),arm_prefer=(1,0.0),_back=back,_hands_over=True)
+
+_LL={}
+def _legs_low(inner, ang, Fb):
+    key=(hash(inner),ang)
+    if key not in _LL:
+        import cairosvg, io, numpy as np
+        from PIL import Image
+        g=(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480">'
+           '<defs><clipPath id="legs"><rect x="-400" y="250" width="1300" height="900"/></clipPath></defs>'
+           f'<g transform="translate(240 200) rotate({ang:.3f}) translate({-Fb[0]} {-Fb[1]})"><g clip-path="url(#legs)">{inner}</g></g></svg>')
+        a=np.array(Image.open(io.BytesIO(cairosvg.svg2png(bytestring=g.encode(),output_width=480,output_height=480))).convert('RGBA'))[:,:,3]
+        rows=np.where((a>100).any(1))[0]
+        _LL[key]=rows[-1]+1-200
+    return _LL[key]
+def _side_plank_front(dip, top_arm, bell=False, breath=0.0):
+    """Front view, the way a side plank is usually shown: lying on his left side, propped on the forearm with the elbow
+    under the shoulder (forearm pointing toward the camera), feet stacked on the floor at the right, body in one straight
+    line rising to the shoulders at the left, head in line, face to the camera. dip 0..1 lowers the hips toward the
+    floor: the legs pivot on the feet and the torso pivots so the shoulder stays over the elbow."""
+    import front as FR
+    from figure import SKIN, SKIN_D, SHIRT, BG
+    up_d,fore_d=top_arm
+    body=FR.front(dict(upper=0,fore=0),dict(upper=up_d,fore=fore_d),ground=False)
+    # strip the svg wrapper and the bottom (viewer-left) arm; the bottom arm is drawn on its own below
+    inner=body[body.index('<g transform="translate(240 436)'):body.rindex('</svg>')]
+    inner=inner.replace(FR.arm(-1,240-56,132,0,0,0,None),'')
+    inner=inner.replace('<rect width="480" height="480" fill="'+BG+'"/>','')
+    def R(p,ang,c=(0,0)):
+        r=math.radians(ang); dx,dy=p[0]-c[0],p[1]-c[1]
+        return (dx*math.cos(r)-dy*math.sin(r), dx*math.sin(r)+dy*math.cos(r))
+    Fb=(240,428)
+    def legs_low(ang):                           # lowest painted point of the rotated legs, relative to the pivot
+        return _legs_low(inner, round(ang,1), Fb)
+    phiL=-62.3-10*dip
+    Fs=(398, FL-legs_low(phiL))                  # feet contact: the lower shoe sits ON the floor line, never through it
+    Hb=(240,262)                                 # bend point at the hips
+    Sb=(184,132)                                 # bottom shoulder socket
+    phi=-62.3
+    d0=R((Hb[0]-Fb[0],Hb[1]-Fb[1]),phi); H0=(Fs[0]+d0[0],Fs[1]+d0[1])
+    s0=R((Sb[0]-Fb[0],Sb[1]-Fb[1]),phi); S0=(Fs[0]+s0[0],Fs[1]+s0[1])
+    E=(S0[0],FL-14)                              # elbow on the floor under the shoulder
+    ua=E[1]-S0[1]
+    phiL=phi-10*dip                              # legs pivot on the feet, hips go down
+    dl=R((Hb[0]-Fb[0],Hb[1]-Fb[1]),phiL); H=(Fs[0]+dl[0],Fs[1]+dl[1]+breath)
+    rT=math.dist(Hb,Sb)
+    # shoulder: on the circle round the elbow (upper arm length) and at torso length from the hips
+    dd=math.dist(H,E); aa=(rT*rT-ua*ua+dd*dd)/(2*dd); hh=math.sqrt(max(0,rT*rT-aa*aa))
+    ux,uy=(E[0]-H[0])/dd,(E[1]-H[1])/dd
+    S1=(H[0]+ux*aa+uy*hh, H[1]+uy*aa-ux*hh); S2=(H[0]+ux*aa-uy*hh, H[1]+uy*aa+ux*hh)
+    S=S1 if S1[1]<S2[1] else S2
+    vb=(Sb[0]-Hb[0],Sb[1]-Hb[1]); vs=(S[0]-H[0],S[1]-H[1])
+    phiT=math.degrees(math.atan2(vs[1],vs[0])-math.atan2(vb[1],vb[0]))
+    def grp(ang,piv_b,piv_s,clip):
+        return (f'<g transform="translate({piv_s[0]:.2f} {piv_s[1]:.2f}) rotate({ang:.3f}) translate({-piv_b[0]} {-piv_b[1]})">'
+                f'<g clip-path="url(#{clip})">{inner}</g></g>')
+    o=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480"><rect width="480" height="480" fill="{BG}"/>',
+       '<defs><clipPath id="legs"><rect x="-400" y="250" width="1300" height="900"/></clipPath>'
+       '<clipPath id="upper"><rect x="-400" y="-600" width="1300" height="872"/></clipPath></defs>',
+       f'<rect x="40" y="{FL}" width="400" height="5" rx="2" fill="#1B1B1D"/>']
+    o.append(grp(phiL,Fb,Fs,'legs'))
+    # bottom arm: upper arm from the shoulder down to the elbow on the floor; the forearm points at the camera
+    lim=lambda a,b,w,c: f'<path d="M{a[0]:.1f} {a[1]:.1f} L{b[0]:.1f} {b[1]:.1f}" stroke="{c}" stroke-width="{w}" stroke-linecap="round"/>'
+    o.append(lim(S,E,25,SKIN_D)); o.append(lim(S,E,21,SKIN))
+    fe=(E[0]-10,E[1]+3)
+    o.append(lim(E,fe,24,SKIN_D)); o.append(lim(E,fe,20,SKIN))
+    o.append(f'<ellipse cx="{fe[0]-6:.1f}" cy="{fe[1]+1:.1f}" rx="12" ry="9" fill="{SKIN}" stroke="{SKIN_D}" stroke-width="2"/>')
+    up=grp(phiT,Hb,H,'upper')
+    if bell:
+        # dumbbell held end-on in the top hand (a disc reads the same at any angle)
+        a1=math.radians(up_d); ex,ey=296+78*math.sin(a1),132+78*math.cos(a1)
+        a2=math.radians(fore_d); wx,wy=ex+70*math.sin(a2),ey+70*math.cos(a2)
+        hx,hy=wx+12*math.sin(a2),wy+12*math.cos(a2)
+        up=up.replace('</g></g>',_end_bell(hx,hy)+'</g></g>',1) if False else up[:-len('</g></g>')]+_end_bell(hx,hy)+'</g></g>'
+    o.append(up)
+    # sleeve over the top of the bottom upper arm
+    sl=(S[0]+(E[0]-S[0])*0.42,S[1]+(E[1]-S[1])*0.42)
+    o.append(lim(S,sl,32,SHIRT))
+    o.append('</svg>')
+    return ''.join(o)
 
 def side_plank_hip_dip(x):
-    d=sm(x*3)           # 3 dips per loop
-    # on the forearm: elbow under the shoulder, forearm on the floor
-    elbow=(160,FL-14); hand=(124,FL-12); sh=(160,FL-14-UARM*0.98)
-    ank=(412,FL-26)
-    hip0=add(sh, mul(unit(sub(ank,sh)),TORSO))
-    hip=(hip0[0], hip0[1]+40*d)
-    top=(sh[0]-4, sh[1]-(UARM+FARM)*0.97)   # top arm straight up, holding a dumbbell
-    return dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=70,far_ankle=(ank[0]+10,ank[1]-6),far_foot=70,
-                near_hand=hand,near_elbow=elbow,far_hand=top,tilt=90,far_hold=lambda h,e:dumbbell(h,0),leg_prefer=(0,-1),arm_prefer=(1,0.2),_ground=(60,FL,380))
+    """Front view: forearm side plank, elbow under the shoulder, body straight; the hips dip toward the floor and lift,
+    three dips per loop. Top arm straight up holding a dumbbell, as the cue suggests."""
+    d=sm(x*3)
+    return _side_plank_front(d,(117.7,117.7),bell=True)
 
 def side_plank(x):
-    """Forearm side plank: elbow under the shoulder, hips lifted in a straight line, top arm up. A small breathing sway."""
-    b=3*math.sin(2*math.pi*x*2)
-    elbow=(160,FL-14); hand=(124,FL-12); sh=(160,FL-14-UARM*0.98)
-    ank=(412,FL-26)
-    hip=add(sh, mul(unit(sub(ank,sh)),TORSO)); hip=(hip[0],hip[1]+b)
-    top=(sh[0]-2, sh[1]-(UARM+FARM)*0.97)
-    return dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=70,far_ankle=(ank[0]+10,ank[1]-6),far_foot=70,
-                near_hand=hand,near_elbow=elbow,far_hand=top,tilt=90,leg_prefer=(0,-1),arm_prefer=(1,0.2),_ground=(60,FL,380))
+    """Front view: forearm side plank held, elbow under the shoulder, hips lifted in one straight line, top hand on the
+    hip. Only a small breathing movement."""
+    b=1.2*math.sin(2*math.pi*x*2)
+    return _side_plank_front(0,(12,-30),breath=b)
 
 def weighted_sit_up(x):
     d=hold(x,0.30); a=math.radians(20)
@@ -306,16 +407,18 @@ def weighted_sit_up(x):
     nrm=(-axis[1],axis[0]) if False else (axis[1],-axis[0])
     hand=add(add(sh, mul(axis,-30)), mul(nrm,-1*0))
     hand=add(sh,(-10*0,0)); 
-    hand=add(add(sh,mul(axis,-58*S)),mul(nrm,-1*34*S*(-1)))
-    ps=[(bx-250*u[0],by-250*u[1]),(bx+170*u[0],by+170*u[1])]
+    front=(-nrm[0],-nrm[1])                  # he faces his knees
+    hand=add(add(sh,mul(axis,-52*S)),mul(front,34*S))   # dumbbell held against the chest
+    eprefer=(front[0]*0.35-axis[0],front[1]*0.35-axis[1])  # elbows point down toward the hips
+    ps=[(bx-190*u[0],by-190*u[1]),(bx+170*u[0],by+170*u[1])]
     bench=f'<g><path d="M{f(ps[0][0])} {f(ps[0][1])} L{f(ps[1][0])} {f(ps[1][1])}" stroke="#2A2A2D" stroke-width="26" stroke-linecap="round"/><path d="M{f(ps[0][0])} {f(ps[0][1])} L{f(ps[1][0])} {f(ps[1][1])}" stroke="#3A3A3E" stroke-width="14" stroke-linecap="round"/>'
     for t in (-120,120):
         px=bx+t*u[0]; py=by+t*u[1]
         bench+=f'<rect x="{f(px-5)}" y="{f(py+10)}" width="10" height="{f(FL-py-8)}" fill="#1F1F22"/>'
     pad=add((bx,by), mul(u,THIGH*0.6+SHIN*0.4+60)); 
     bench+=f'<circle cx="{f(pad[0]+10)}" cy="{f(pad[1]-6)}" r="13" fill="#4A4A4E"/></g>'
-    return dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=25,far_ankle=(ank[0]-8,ank[1]),far_foot=25,
-                near_hand=hand,far_hand=(hand[0]+3,hand[1]-3),tilt=-(20*(1-d)),leg_prefer=(0,-1),arm_prefer=(0,1),
+    return dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=155,far_ankle=(ank[0]-8,ank[1]),far_foot=155,near_foot_flip=True,far_foot_flip=True,
+                near_hand=hand,far_hand=(hand[0]+3,hand[1]-3),tilt=-(20*(1-d)),leg_prefer=(0,-1),arm_prefer=eprefer,
                 near_hold=lambda h,e:dumbbell(h,70),_back=bench,_ground=(30,FL,420))
 
 def ovh_triceps_ext(x):
@@ -350,6 +453,7 @@ def render(pose):
     back=pose.pop('_back','') if '_back' in pose else ''
     ground=pose.pop('_ground',(40,FL,400))
     pose.pop('_hands_over',None); z=pose.pop('_z',None)
+    if '_bell' in pose: pose['_ground']=ground; return _render_twist(pose)
     front=pose.pop('_front','')
     return compose(pose, ground, back, front)
 MOVES = ['squat','dumbbell_squat','reverse_lunge','calf_raise','wall_sit','high_knees','march','thigh_stretch','jump_squat',
@@ -591,9 +695,10 @@ def rev_fly(x, strokes=3):
 
 def _mixp(a,b,t):
     out={}
-    for k in a:
-        va,vb=a[k],b[k]
-        if isinstance(va,tuple): out[k]=tuple(va[i]+(vb[i]-va[i])*t for i in range(len(va)))
+    for k in set(a)|set(b):
+        va,vb=a.get(k,b.get(k)),b.get(k,a.get(k))
+        if isinstance(va,bool) or va is None: out[k]=va if t<0.5 else vb
+        elif isinstance(va,tuple): out[k]=tuple(va[i]+(vb[i]-va[i])*t for i in range(len(va)))
         elif isinstance(va,(int,float)): out[k]=va+(vb-va)*t
         else: out[k]=va
     return out
@@ -606,11 +711,14 @@ def _bk_crouch():
     return dict(hip=hip,shoulder=sh,near_ankle=(274,ANK),far_ankle=(266,ANK),near_foot=0,far_foot=0,near_hand=hand,far_hand=(hand[0]+8,hand[1]),
                 tilt=-10,leg_prefer=(-1,0),arm_prefer=(0.6,0.9))
 def _bk_plank(drop=0.0):
-    sh=(196,300+66*drop); hand=(190,428)
+    hand=(190,428)
     ball=(452,FL-4); ank=foot_ankle(ball,64)
+    # rigid straight body pivoting on the toes: legs stay straight in the chest drop (no knee through the floor)
+    R=dist((196,300),ank); sy=300+66*drop
+    sh=(ank[0]-math.sqrt(R*R-(ank[1]-sy)**2), sy)
     hip=add(sh, mul(unit(sub(ank,sh)),TORSO))
     hip=(hip[0],hip[1]-2)
-    return dict(hip=hip,shoulder=sh,near_ankle=ank,far_ankle=(ank[0]+8,ank[1]),near_foot=64,far_foot=64,near_hand=hand,far_hand=(hand[0]+8,hand[1]),
+    return dict(hip=hip,shoulder=sh,near_ankle=ank,far_ankle=(ank[0]+8,ank[1]),near_foot=64,far_foot=64,near_foot_bend=True,far_foot_bend=True,near_hand=hand,far_hand=(hand[0]+8,hand[1]),
                 tilt=34-8*drop,leg_prefer=(-0.6,0.8),arm_prefer=(1,0.1))
 def _bk_air(h):
     ax=272; hip=(268,STAND_HIP-h); sh=sh_from(hip,2); L=UARM+FARM
@@ -626,13 +734,15 @@ def burpee(x):
     if u<0.14: p=seg(S0,CR,0.0,0.14)
     elif u<0.26:
         p=seg(CR,PL,0.14,0.26)
-        w=(u-0.14)/0.12; hop=-34*math.sin(math.pi*w)       # feet kick back with a small hop
+        w=(u-0.14)/0.12; hop=-40*math.sin(math.pi*w)       # feet kick back with a small hop
+        p['hip']=(p['hip'][0],p['hip'][1]-26*math.sin(math.pi*w))   # hips stay up while the feet travel
         p['near_ankle']=(p['near_ankle'][0],p['near_ankle'][1]+hop); p['far_ankle']=(p['far_ankle'][0],p['far_ankle'][1]+hop*0.9)
     elif u<0.35: p=seg(PL,DN,0.26,0.35)
     elif u<0.44: p=seg(DN,PL,0.35,0.44)
     elif u<0.56:
         p=seg(PL,CR,0.44,0.56)
-        w=(u-0.44)/0.12; hop=-34*math.sin(math.pi*w)
+        w=(u-0.44)/0.12; hop=-40*math.sin(math.pi*w)
+        p['hip']=(p['hip'][0],p['hip'][1]-26*math.sin(math.pi*w))   # hips stay up while the feet travel
         p['near_ankle']=(p['near_ankle'][0],p['near_ankle'][1]+hop); p['far_ankle']=(p['far_ankle'][0],p['far_ankle'][1]+hop*0.9)
     elif u<0.66:
         p=seg(CR,_bk_air(0),0.56,0.66)
@@ -729,7 +839,7 @@ def _lunge(front_near=True):
     # opposite arm forward
     fwd=(sh[0]-46, sh[1]+92); bk=(sh[0]+40, sh[1]+96)
     nh,fh=(bk,fwd) if front_near else (fwd,bk)
-    return dict(hip=hip,shoulder=sh,near_ankle=near,far_ankle=far,near_foot=nf,far_foot=ff,near_hand=nh,far_hand=fh,
+    return dict(hip=hip,shoulder=sh,near_ankle=near,far_ankle=far,near_foot=nf,far_foot=ff,near_foot_bend=not front_near,far_foot_bend=front_near,near_hand=nh,far_hand=fh,
                 tilt=0,leg_prefer=(-1,0.15),arm_prefer=(0.5,1))
 def _lunge_air(h):
     fx=250; hip=(fx+42, STAND_HIP-6-h); sh=sh_from(hip,4)
@@ -772,15 +882,16 @@ def floor_fly(x):
         (ax,ay),sa=_ff_proj(a); (bx,by),sb=_ff_proj(b)
         return f'<path d="M{ax:.1f} {ay:.1f} L{bx:.1f} {by:.1f}" stroke="{col}" stroke-width="{w*(sa+sb)/2:.1f}" stroke-linecap="round"/>'
     o=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480"><rect width="480" height="480" fill="{BG}"/>']
+    FLOOR3D.clear()
     # mat on the floor
     o.append(f'<polygon points="{pts((-120,-190,0),(120,-190,0),(120,330,0),(-120,330,0))}" fill="#16161A" stroke="#202026" stroke-width="4" stroke-linejoin="round"/>')
     # legs (furthest away): knees bent up, feet flat on the mat
     for sd in (LEG_ORDER):
-        hip=(sd*24,40,18); knee=(sd*30,-34,104); ank=(sd*32,-104,14)
+        hip=(sd*24,40,18); knee=(sd*30,-34,104); ank=(sd*32,-104,22)
         o.append(limb(hip,knee,36,SKIN_D)); o.append(limb(hip,knee,32,SKIN))
         o.append(limb(knee,ank,32,SKIN_D)); o.append(limb(knee,ank,28,SKIN))
         o.append(limb(hip,(hip[0]+(knee[0]-hip[0])*0.3,hip[1]+(knee[1]-hip[1])*0.3,hip[2]+(knee[2]-hip[2])*0.3+4),38,SHORTS))   # shorts leg
-        o.append(limb((sd*32,-102,12),(sd*32,-108,8),26,SOCK))
+        o.append(limb((sd*32,-102,20),(sd*32,-108,15),22,SOCK)); _f3('sock',15,11); _f3('sole',4,3)
         # shoe flat on the mat, toe toward the camera
         (tx,ty),ts=_ff_proj((sd*32,-136,4)); (bx,by),_=_ff_proj((sd*32,-110,4))
         o.append(f'<path d="M{tx-16*ts:.1f} {ty+6*ts:.1f} Q{tx-17*ts:.1f} {by-4:.1f} {bx:.1f} {by-8:.1f} Q{tx+17*ts:.1f} {by-4:.1f} {tx+16*ts:.1f} {ty+6*ts:.1f} Z" fill="{SHOE}"/>')
@@ -791,11 +902,12 @@ def floor_fly(x):
     o.append(f'<path d="M{P((-14,214,22))[0]:.1f} {P((-14,214,22))[1]:.1f} Q{P((0,200,22))[0]:.1f} {P((0,200,22))[1]:.1f} {P((14,214,22))[0]:.1f} {P((14,214,22))[1]:.1f}" stroke="{SHIRT_D}" stroke-width="4" fill="none"/>')
     # shorts
     o.append(f'<polygon points="{pts((-42,76,18),(42,76,18),(46,30,20),(4,22,24),(-4,22,24),(-46,30,20))}" fill="{SHORTS}" stroke="{SHORTS}" stroke-width="8" stroke-linejoin="round"/>')
-    # head (nearest the camera), face up: crown and hair toward us, the face beyond it
-    (hx,hy),hs=_ff_proj((0,270,20)); (fx,fy),_=_ff_proj((0,252,30))
-    o.append(f'<ellipse cx="{hx:.1f}" cy="{hy:.1f}" rx="{27*hs:.1f}" ry="{23*hs:.1f}" fill="{HAIR}"/>')
-    o.append(f'<ellipse cx="{fx:.1f}" cy="{fy:.1f}" rx="{22*hs:.1f}" ry="{17*hs:.1f}" fill="{SKIN}"/>')
-    o.append(f'<path d="M{fx-12*hs:.1f} {fy-3*hs:.1f} Q{fx-2*hs:.1f} {fy-9*hs:.1f} {fx+10*hs:.1f} {fy-6*hs:.1f}" stroke="{HAIR}" stroke-width="{5*hs:.1f}" fill="none" stroke-linecap="round"/>')
+    # head (nearest the camera), canonical head lying face up: nose to the ceiling, crown toward the camera end
+    from figure import head_art
+    C=(0,262,22)
+    (hx,hy),hs=_ff_proj(C); (cx,cy),_=_ff_proj((0,272,22)); (zx,zy),_=_ff_proj((0,262,32))
+    U=_n((cx-hx,cy-hy,0)); V=_n((zx-hx,zy-hy,0))
+    o.append(f'<g transform="matrix({V[0]:.4f} {V[1]:.4f} {-U[0]:.4f} {-U[1]:.4f} {hx:.1f} {hy:.1f})">'+head_art(hs*0.95)+'</g>')
     # arms: the arc. theta 0 is straight up from the shoulder; open is out to the side, upper arm on the floor.
     th=math.radians(-11+(97)*d)
     L1,L2=80,74; soft=math.radians(14)
@@ -804,7 +916,7 @@ def floor_fly(x):
         el=(sh[0]+sd*L1*math.sin(th), sh[1]-4, sh[2]+L1*math.cos(th))
         fa=th-soft                                        # soft bend: the forearm a little higher than the upper arm
         wr=(el[0]+sd*L2*math.sin(fa), el[1]-2, el[2]+L2*math.cos(fa))
-        wr=(wr[0], wr[1], max(wr[2],12))
+        wr=(wr[0], wr[1], max(wr[2],15)); _f3('dumbbell',wr[2],14)   # dumbbells rest on the mat, never through it
         o.append(limb(sh,el,24,SKIN_D)); o.append(limb(sh,el,20,SKIN))
         o.append(limb(el,wr,22,SKIN_D)); o.append(limb(el,wr,18,SKIN))
         # sleeve
@@ -865,6 +977,8 @@ def _ik3(S,W,L1,L2,pole):
     a=(L1*L1-L2*L2+dl*dl)/(2*dl); h=math.sqrt(max(0,L1*L1-a*a))
     pu=sum(p*q for p,q in zip(pole,u)); v=_n(tuple(p-pu*q for p,q in zip(pole,u)))
     return tuple(S[i]+u[i]*a+v[i]*h for i in range(3)), W
+FLOOR3D=[]   # (what, lowest z) of every floor-touching 3D element drawn in the last 3D frame; z=0 is the floor plane
+def _f3(what, z, r): FLOOR3D.append((what, z-r))
 def _bench_scene(arm_fn, bar_axis):
     """Lying on a flat bench, feet flat on the floor either side. arm_fn(side) -> (shoulder, elbow, wrist)."""
     from figure import SKIN, SKIN_D, HAIR, SHIRT, SHIRT_D, SHORTS, SOCK, SHOE, SOLE, BG, BELL, BELL_L
@@ -887,6 +1001,10 @@ def _bench_scene(arm_fn, bar_axis):
         s.append(f'<circle cx="{wx:.1f}" cy="{wy:.1f}" r="{11*ws:.1f}" fill="{SKIN}" stroke="{SKIN_D}" stroke-width="2"/>')
         return ''.join(s)
     near = 1 if _bn_proj((60,200,H))[1] > _bn_proj((-60,200,H))[1] else -1
+    FLOOR3D.clear()
+    for sd in (-1,1):
+        _,_,wr=arm_fn(sd); _f3('dumbbell',wr[2],14)
+    _f3('bench foot',4,5)
     o=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480"><rect width="480" height="480" fill="{BG}"/>']
     o.append(f'<polygon points="{pts((-170,-170,0),(170,-170,0),(170,330,0),(-170,330,0))}" fill="#121214"/>')   # floor patch
     o.append(arm(-near))
@@ -901,21 +1019,29 @@ def _bench_scene(arm_fn, bar_axis):
     o.append(f'<polygon points="{pts((-W,-10,H),(W,-10,H),(W,285,H),(-W,285,H))}" fill="#2C2C31" stroke="#38383E" stroke-width="2"/>')
     # legs: thighs along the bench, knees bent, shins down, feet flat on the floor either side
     for sd in (-near, near):
-        hip=(sd*22,40,H+16); knee=(sd*44,-44,H+8); ank=(sd*52,-60,12)
+        hip=(sd*22,40,H+16); knee=(sd*44,-44,H+8); ank=(sd*52,-60,24)
         o.append(limb(hip,knee,36,SKIN_D)); o.append(limb(hip,knee,32,SKIN))
         o.append(limb(knee,ank,32,SKIN_D)); o.append(limb(knee,ank,28,SKIN))
         o.append(limb(hip,tuple(hip[i]+(knee[i]-hip[i])*0.32 for i in range(3)),38,SHORTS))
-        o.append(limb((ank[0],ank[1],ank[2]+4),(ank[0],ank[1],ank[2]-2),26,SOCK))
-        heel=(sd*52,-58,4); toe=(sd*52,-96,4)
-        o.append(limb(heel,toe,26,SHOE)); o.append(limb((heel[0],heel[1],0),(toe[0],toe[1],0),10,SOLE))
+        o.append(limb((ank[0],ank[1],ank[2]+2),(ank[0],ank[1],ank[2]-4),24,SOCK)); _f3('sock',ank[2]-4,12)
+        heel=(sd*52,-58,14); toe=(sd*52,-96,14)       # feet flat ON the floor: the sole's underside sits at z=0
+        o.append(limb(heel,toe,26,SHOE)); o.append(limb((heel[0],heel[1],5),(toe[0],toe[1],5),10,SOLE))
+        _f3('shoe',14,13); _f3('sole',5,5)
     o.append(limb((0,240,H+18),(0,214,H+18),26,SKIN_D))
     o.append(f'<polygon points="{pts((-50,214,H+20),(50,214,H+20),(54,196,H+22),(40,70,H+18),(-40,70,H+18),(-54,196,H+22))}" fill="{SHIRT}" stroke="{SHIRT}" stroke-width="10" stroke-linejoin="round"/>')
     o.append(f'<polygon points="{pts((-42,76,H+18),(42,76,H+18),(46,30,H+20),(4,22,H+24),(-4,22,H+24),(-46,30,H+20))}" fill="{SHORTS}" stroke="{SHORTS}" stroke-width="8" stroke-linejoin="round"/>')
     o.append(arm(near))
-    # head last, so it always shows resting on the far end of the bench (the arms read as behind it)
-    (hx,hy),hs=_bn_proj((0,268,H+20)); (fx,fy),_=_bn_proj((0,256,H+34))
-    o.append(f'<ellipse cx="{hx:.1f}" cy="{hy:.1f}" rx="{26*hs:.1f}" ry="{24*hs:.1f}" fill="{HAIR}"/>')
-    o.append(f'<ellipse cx="{fx:.1f}" cy="{fy:.1f}" rx="{20*hs:.1f}" ry="{19*hs:.1f}" fill="{SKIN}"/>')
+    # head last, so it always shows resting on the far end of the bench. He lies face up: the camera sees the head
+    # roughly in profile, crown toward the far end of the bench, nose up to the ceiling, chin toward the chest.
+    C=(0,262,H+26)
+    (hx,hy),hs=_bn_proj(C)
+    (cx,cy),_=_bn_proj((C[0],C[1]+10,C[2]))       # toward the crown
+    (zx,zy),_=_bn_proj((C[0],C[1],C[2]+10))       # toward the ceiling
+    U=_n((cx-hx,cy-hy,0)); V=_n((zx-hx,zy-hy,0))
+    from figure import head_art
+    k=hs*0.95
+    # canonical head: local +x (face) -> up toward the ceiling, local +y (chin side) -> away from the crown
+    o.append(f'<g transform="matrix({V[0]:.4f} {V[1]:.4f} {-U[0]:.4f} {-U[1]:.4f} {hx:.1f} {hy:.1f})">'+head_art(k)+'</g>')
     o.append('</svg>')
     return ''.join(o)
 
@@ -960,14 +1086,25 @@ def _pushup_side(d, hand_y, bell=False, diamond=False, bottom=38, hand_dx=0):
     jx=176
     hx=jx+hand_dx
     jy_top=hand_y-math.sqrt(reach**2-hand_dx**2); jy_bot=FL-bottom+6
+    def place(jx,jy):
+        sh=(jx,jy)
+        for _ in range(4):                   # the arm joint sits 8*S behind the shoulder point along the torso axis
+            ax=unit(sub(sh,ank)); sh=(jx+ax[0]*8*S, jy+ax[1]*8*S)
+        return sh
+    sh_top=place(jx,jy_top); R=dist(sh_top,ank)
+    # the body is one rigid plank pivoting on the toes: the shoulders travel on an arc round the ankles, so the legs
+    # stay straight (no knee buckling down through the floor) and the shoulders drift a little ahead of the hands
     jy=jy_top+(jy_bot-jy_top)*d
-    sh=(jx,jy)
-    for _ in range(4):                       # the arm joint sits 8*S behind the shoulder point along the torso axis
-        ax=unit(sub(sh,ank)); sh=(jx+ax[0]*8*S, jy+ax[1]*8*S)
+    sh=place(jx,jy)
+    for _ in range(6):
+        v=sub(sh,ank); sy_=sh[1]; sx_=ank[0]-math.sqrt(max(1,R*R-(ank[1]-sy_)**2)); sh=(sx_,sy_)
     hip=add(sh, mul(unit(sub(ank,sh)),TORSO))
-    hand=(hx, hand_y)
+    # hands set between where the shoulders are at the top and at the bottom, so they stay under the chest throughout
+    shb=place(jx,jy_bot)
+    for _ in range(6): shb=(ank[0]-math.sqrt(max(1,R*R-(ank[1]-shb[1])**2)), shb[1])
+    hand=(hx+(shb[0]-sh_top[0])*0.5, hand_y)
     hold=(lambda h,e: f'<g transform="translate({h[0]:.1f} {h[1]:.1f}) scale(1.3) translate({-h[0]:.1f} {-h[1]:.1f})">'+dumbbell(h,0)+'</g>') if bell else None
-    pose=dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=64,far_ankle=(ank[0]+8,ank[1]),far_foot=64,
+    pose=dict(hip=hip,shoulder=sh,sign=1,near_ankle=ank,near_foot=64,far_ankle=(ank[0]+8,ank[1]),far_foot=64,near_foot_bend=True,far_foot_bend=True,
               near_hand=hand,far_hand=(hand[0]+3,hand[1]),tilt=34,leg_prefer=(-0.6,0.8),arm_prefer=(1,-0.35),
               near_hold=hold,far_hold=hold,_ground=(60,FL,380))
     return pose
@@ -978,13 +1115,13 @@ def diamond_push_up(x):
     p=_pushup_side(d, FL-12, diamond=True, hand_dx=12)
     hx=188
     p['_front']=(f'<path d="M{hx-22} {FL-1} L{hx} {FL-7} L{hx+22} {FL-1} L{hx} {FL+5} Z" fill="#26262B" stroke="#B9794A" stroke-width="2" stroke-linejoin="round"/>') if False else ''
-    p['_back']=f'<path d="M{hx-24} {FL+2} L{hx} {FL-6} L{hx+24} {FL+2} L{hx} {FL+10} Z" fill="#0A0A0A" stroke="#C88550" stroke-width="2.5" stroke-linejoin="round"/>'
+    p['_back']=f'<path d="M{hx-26} {FL-4} L{hx} {FL-9} L{hx+26} {FL-4} L{hx} {FL} Z" fill="#0A0A0A" stroke="#C88550" stroke-width="2.5" stroke-linejoin="round"/>'
     return p
 def dumbbell_push_up(x):
     """Side-on. Hands grip dumbbells lying on the floor, handles parallel (pointing forward). The chest goes below hand
     level for a deeper range, then presses back up. Two reps in 6 s."""
     d=sm(2*x)
-    return _pushup_side(d, FL-30, bell=True, bottom=30, hand_dx=6)
+    return _pushup_side(d, FL-30, bell=True, bottom=40, hand_dx=6)
 MOVES.append('dumbbell_push_up')
 
 # ------------------------------------------------------------------ Arms on the flat bench
@@ -1079,7 +1216,24 @@ def incline_push_up(x):
           f'<rect x="{bx0+bw/2-6}" y="{top+14}" width="12" height="{FL-top-18}" fill="#2E2E32"/>'
           f'<rect x="{bx0+6}" y="{FL-8}" width="{bw-12}" height="8" rx="3" fill="#2E2E32"/>'
           f'<rect x="{bx0}" y="{top}" width="{bw}" height="16" rx="4" fill="#2C2C31" stroke="#38383E" stroke-width="2"/>')
-    return dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=th,far_ankle=(ank[0]+8,ank[1]),far_foot=th,
+    return dict(hip=hip,shoulder=sh,sign=1,near_ankle=ank,near_foot=th,far_ankle=(ank[0]+8,ank[1]),far_foot=th,near_foot_bend=True,far_foot_bend=True,
                 near_hand=hand,far_hand=(hand[0]+6,hand[1]),tilt=30,leg_prefer=(-0.6,0.8),arm_prefer=(1,-0.35),
                 _back=back,_ground=(40,FL,440))
 MOVES.append('incline_push_up')
+
+def _render_twist(p):
+    """compose() with both arms and the dumbbell drawn either in front of the torso or behind it."""
+    from figure import Side, svg
+    c=p.pop('_bell'); behind=p.pop('_behind'); ground=p.pop('_ground')
+    B=Side(p['hip'],p['shoulder'],1)
+    bell=_end_bell(c[0],c[1])
+    def arms():
+        fa,_=B.arm(p['far_hand'],True,p['arm_prefer']); na,_=B.arm(p['near_hand'],False,p['arm_prefer'])
+        return fa+bell+na
+    out=[]
+    if behind: out.append(arms())
+    fl,fk=B.leg(p['far_ankle'],p['far_foot'],True,p['leg_prefer']); out+= [fl,B.shorts(fk,True)]
+    nl,nk=B.leg(p['near_ankle'],p['near_foot'],False,p['leg_prefer']); out+= [nl,B.shorts(nk,False)]
+    out.append(B.torso()); out.append(B.neck_head(p.get('tilt',0)))
+    if not behind: out.append(arms())
+    return svg(''.join(out),ground)

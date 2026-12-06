@@ -9,7 +9,7 @@ describe('Equipment needed? row on the programme list', () => {
   it('uses the approved wording', () => {
     expect(EQUIPMENT_TITLE).toBe('Equipment needed?');
     expect(EQUIPMENT_TEXT).toBe(
-      'Only simple equipment needed for the more advanced strength sessions: dumbbells and a simple workout bench. Optional rowing machine and spin bike for the HIIT sessions, plus HIIT with no kit.',
+      'Only simple equipment needed for the more advanced strength sessions: dumbbells, a simple workout bench and a pull-up bar. Optional rowing machine and spin bike for the HIIT sessions, plus HIIT with no kit.',
     );
   });
 
