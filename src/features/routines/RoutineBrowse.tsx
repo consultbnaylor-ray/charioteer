@@ -11,9 +11,10 @@ import {
   moveLine,
   type RoutineCatalogue,
 } from '@/features/routines/catalogue';
-import { HIIT_DAY_HINT, HIIT_PREVIEW_HINT, MOVE_UP_LINE, OPTION_PICKER_HINT, OPTION_PICKER_TITLE, ROUTINE_SAFETY, roundsNoRestLine, routineSource, sessionHeading, showsMoveUp, stepsToggleLabel, WATCH_START_LINE } from '@/features/routines/copy';
+import { EQUIPMENT_TEXT, EQUIPMENT_TITLE, HIIT_DAY_HINT, HIIT_PREVIEW_HINT, MOVE_UP_LINE, OPTION_PICKER_HINT, OPTION_PICKER_TITLE, ROUTINE_SAFETY, roundsNoRestLine, routineSource, sessionHeading, showsMoveUp, stepsToggleLabel, WATCH_START_LINE } from '@/features/routines/copy';
 import { OptionPicker, useRoutineOption } from '@/features/routines/OptionPicker';
 import { StepList } from '@/features/routines/StepList';
+import { ExpandableRow } from '@/ui/ExpandableRow';
 import { radius, useAppTheme } from '@/ui/theme';
 import { Button, Card, Screen, T } from '@/ui/ui';
 
@@ -76,12 +77,24 @@ export function ProgrammeMore({ programmeId, levelCount }: { programmeId: string
   );
 }
 
+/** "Equipment needed?", closed until tapped. Opens in place under the row. */
+export function EquipmentNeeded() {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ alignSelf: 'stretch', gap: 8 }}>
+      <ExpandableRow label={EQUIPMENT_TITLE} expanded={open} onPress={() => setOpen((value) => !value)} hint={open ? 'Hide' : 'Show'} />
+      {open ? <T>{EQUIPMENT_TEXT}</T> : null}
+    </View>
+  );
+}
+
 export function ProgrammeList({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: RoutineCatalogue }) {
   const router = useRouter();
   const [infoId, setInfoId] = useState<string | null>(null);
   const info = catalogue.programmes.find((item) => item.id === infoId);
   return (
     <Screen eyebrow="Workouts" title="Guided routines" intro="Pick a programme.">
+      <EquipmentNeeded />
       {catalogue.programmes.map((programme) => (
         <Card key={programme.id}>
           <Pressable

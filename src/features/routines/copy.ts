@@ -105,3 +105,8 @@ export function routineOptionKey(programmeId: string, levelId: string): string {
 export function hardLeftLine(clock: string): string {
   return `${clock} left in this hard interval`;
 }
+
+/** The folded row at the top of the programme list. */
+export const EQUIPMENT_TITLE = 'Equipment needed?';
+export const EQUIPMENT_TEXT =
+  'Only simple equipment needed for the more advanced strength sessions: dumbbells and a simple workout bench. Optional rowing machine and spin bike for the HIIT sessions, plus HIIT with no kit.';
