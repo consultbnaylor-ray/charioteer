@@ -36,6 +36,8 @@ export const ROUTINE_ZAGAN_SOURCES: Record<string, number> = {
   'name-calf-raises': require('../../../assets/audio/routines-zagan/name-calf-raises.m4a'),
   'name-dead-bug': require('../../../assets/audio/routines-zagan/name-dead-bug.m4a'),
   'name-diamond-push-ups': require('../../../assets/audio/routines-zagan/name-diamond-push-ups.m4a'),
+  'name-dumbbell-bench-fly': require('../../../assets/audio/routines-zagan/name-dumbbell-bench-fly.m4a'),
+  'name-dumbbell-bench-press': require('../../../assets/audio/routines-zagan/name-dumbbell-bench-press.m4a'),
   'name-dumbbell-floor-fly': require('../../../assets/audio/routines-zagan/name-dumbbell-floor-fly.m4a'),
   'name-dumbbell-floor-press': require('../../../assets/audio/routines-zagan/name-dumbbell-floor-press.m4a'),
   'name-dumbbell-overhead-press': require('../../../assets/audio/routines-zagan/name-dumbbell-overhead-press.m4a'),

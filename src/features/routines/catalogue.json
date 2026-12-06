@@ -175,6 +175,18 @@
       "defaultReps": 12
     },
     {
+      "id": "dumbbell-bench-press",
+      "name": "Dumbbell bench press",
+      "cues": ["Lie on a flat bench, feet flat on the floor.", "Lower to just outside your chest, elbows about 45 degrees out.", "Press up until your arms are straight over your chest."],
+      "defaultReps": 10
+    },
+    {
+      "id": "dumbbell-bench-fly",
+      "name": "Dumbbell bench fly",
+      "cues": ["Lie on a flat bench, a soft bend in your elbows.", "Open wide until your hands reach chest level.", "Squeeze back together over your chest."],
+      "defaultReps": 10
+    },
+    {
       "id": "dumbbell-floor-fly",
       "name": "Dumbbell floor fly",
       "cues": ["Lie down, a slight bend in the elbows.", "Open your arms to the floor.", "Keep the weights under control."],
@@ -849,14 +861,15 @@
           "restSeconds": 120,
           "restLabel": "60–120 s",
           "schedule": "2–3 days a week, not back to back.",
+          "note": "Needs dumbbells and a flat bench.",
           "rounds": 1,
           "days": [
             {
               "day": 1,
               "moves": [
                 { "exerciseId": "push-up", "sets": 4, "reps": 10, "repsMax": 15, "note": "3 s lowering." },
-                { "exerciseId": "dumbbell-floor-press", "sets": 4, "reps": 8, "repsMax": 12 },
-                { "exerciseId": "dumbbell-floor-fly", "sets": 3, "reps": 10, "repsMax": 15 },
+                { "exerciseId": "dumbbell-bench-press", "sets": 4, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "dumbbell-bench-fly", "sets": 3, "reps": 10, "repsMax": 15 },
                 { "exerciseId": "pike-push-up", "sets": 3, "reps": 6, "repsMax": 12 },
                 { "exerciseId": "dumbbell-overhead-press", "sets": 4, "reps": 8, "repsMax": 12 },
                 { "exerciseId": "lateral-raise", "sets": 4, "reps": 12, "repsMax": 20 },

@@ -159,11 +159,27 @@ describe('levels progress', () => {
     expect(rest('home-gym-hiit')).toEqual([40, 20, 0]);
   });
 
+  it('Chest and shoulders Advanced presses and flies on a flat bench; Beginner and Intermediate stay on the floor', () => {
+    const ids = (programmeId: string, levelId: string) => new Set(programme(programmeId).levels.find((level) => level.id === levelId)?.days.flatMap((day) => day.moves.map((move) => move.exerciseId)));
+    const advanced = ids('chest-shoulders', 'advanced');
+    expect(advanced.has('dumbbell-bench-press')).toBe(true);
+    expect(advanced.has('dumbbell-bench-fly')).toBe(true);
+    expect(advanced.has('dumbbell-floor-press')).toBe(false);
+    expect(advanced.has('dumbbell-floor-fly')).toBe(false);
+    expect(ids('chest-shoulders', 'intermediate').has('dumbbell-floor-press')).toBe(true);
+    expect(ids('chest-shoulders', 'intermediate').has('dumbbell-floor-fly')).toBe(true);
+    expect(ids('chest-shoulders', 'beginner').has('dumbbell-floor-press')).toBe(true);
+    const press = session('chest-shoulders', 'advanced').moves.find((move) => move.exerciseId === 'dumbbell-bench-press');
+    expect(press?.name).toBe('Dumbbell bench press');
+    expect(press?.animationKey).toBe('dumbbell-bench-press');
+  });
+
   it('states the equipment', () => {
     expect(programme('arms').blurb).toContain('chair');
     expect(programme('legs').levels[2]?.note).toBe('Needs dumbbells and a bench.');
     expect(programme('build-arm-muscle').blurb).toContain('dumbbells');
     expect(programme('chest-shoulders').blurb).toContain('dumbbells');
+    expect(programme('chest-shoulders').levels[2]?.note).toBe('Needs dumbbells and a flat bench.');
     expect(programme('core').levels[2]?.note).toBe('Needs a dumbbell. Decline bench best; no bench, use the floor.');
   });
 });

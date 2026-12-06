@@ -170,6 +170,16 @@
       "file": "name-diamond-push-ups.m4a",
       "durationMs": 1720
     },
+    "name-dumbbell-bench-fly": {
+      "text": "Dumbbell bench fly.",
+      "file": "name-dumbbell-bench-fly.m4a",
+      "durationMs": 1737
+    },
+    "name-dumbbell-bench-press": {
+      "text": "Dumbbell bench press.",
+      "file": "name-dumbbell-bench-press.m4a",
+      "durationMs": 1929
+    },
     "name-dumbbell-floor-fly": {
       "text": "Dumbbell floor fly.",
       "file": "name-dumbbell-floor-fly.m4a",
@@ -454,6 +464,8 @@
     "Calf raises": "name-calf-raises",
     "Dead bug": "name-dead-bug",
     "Diamond push-ups": "name-diamond-push-ups",
+    "Dumbbell bench fly": "name-dumbbell-bench-fly",
+    "Dumbbell bench press": "name-dumbbell-bench-press",
     "Dumbbell floor fly": "name-dumbbell-floor-fly",
     "Dumbbell floor press": "name-dumbbell-floor-press",
     "Dumbbell overhead press": "name-dumbbell-overhead-press",
@@ -817,29 +829,49 @@
       "set-4-of-4",
       "dose-8-to-12-reps"
     ],
+    "Dumbbell bench fly. Set 1 of 3. 10 to 15 reps.": [
+      "name-dumbbell-bench-fly",
+      "set-1-of-3",
+      "dose-10-to-15-reps"
+    ],
+    "Dumbbell bench fly. Set 2 of 3. 10 to 15 reps.": [
+      "name-dumbbell-bench-fly",
+      "set-2-of-3",
+      "dose-10-to-15-reps"
+    ],
+    "Dumbbell bench fly. Set 3 of 3. 10 to 15 reps.": [
+      "name-dumbbell-bench-fly",
+      "set-3-of-3",
+      "dose-10-to-15-reps"
+    ],
+    "Dumbbell bench press. Set 1 of 4. 8 to 12 reps.": [
+      "name-dumbbell-bench-press",
+      "set-1-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell bench press. Set 2 of 4. 8 to 12 reps.": [
+      "name-dumbbell-bench-press",
+      "set-2-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell bench press. Set 3 of 4. 8 to 12 reps.": [
+      "name-dumbbell-bench-press",
+      "set-3-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Dumbbell bench press. Set 4 of 4. 8 to 12 reps.": [
+      "name-dumbbell-bench-press",
+      "set-4-of-4",
+      "dose-8-to-12-reps"
+    ],
     "Dumbbell floor fly. Set 1 of 2. 10 to 15 reps.": [
       "name-dumbbell-floor-fly",
       "set-1-of-2",
       "dose-10-to-15-reps"
     ],
-    "Dumbbell floor fly. Set 1 of 3. 10 to 15 reps.": [
-      "name-dumbbell-floor-fly",
-      "set-1-of-3",
-      "dose-10-to-15-reps"
-    ],
     "Dumbbell floor fly. Set 2 of 2. 10 to 15 reps.": [
       "name-dumbbell-floor-fly",
       "set-2-of-2",
-      "dose-10-to-15-reps"
-    ],
-    "Dumbbell floor fly. Set 2 of 3. 10 to 15 reps.": [
-      "name-dumbbell-floor-fly",
-      "set-2-of-3",
-      "dose-10-to-15-reps"
-    ],
-    "Dumbbell floor fly. Set 3 of 3. 10 to 15 reps.": [
-      "name-dumbbell-floor-fly",
-      "set-3-of-3",
       "dose-10-to-15-reps"
     ],
     "Dumbbell floor press. Set 1 of 2. 10 to 12 reps.": [
@@ -852,11 +884,6 @@
       "set-1-of-3",
       "dose-8-to-12-reps"
     ],
-    "Dumbbell floor press. Set 1 of 4. 8 to 12 reps.": [
-      "name-dumbbell-floor-press",
-      "set-1-of-4",
-      "dose-8-to-12-reps"
-    ],
     "Dumbbell floor press. Set 2 of 2. 10 to 12 reps.": [
       "name-dumbbell-floor-press",
       "set-2-of-2",
@@ -867,24 +894,9 @@
       "set-2-of-3",
       "dose-8-to-12-reps"
     ],
-    "Dumbbell floor press. Set 2 of 4. 8 to 12 reps.": [
-      "name-dumbbell-floor-press",
-      "set-2-of-4",
-      "dose-8-to-12-reps"
-    ],
     "Dumbbell floor press. Set 3 of 3. 8 to 12 reps.": [
       "name-dumbbell-floor-press",
       "set-3-of-3",
-      "dose-8-to-12-reps"
-    ],
-    "Dumbbell floor press. Set 3 of 4. 8 to 12 reps.": [
-      "name-dumbbell-floor-press",
-      "set-3-of-4",
-      "dose-8-to-12-reps"
-    ],
-    "Dumbbell floor press. Set 4 of 4. 8 to 12 reps.": [
-      "name-dumbbell-floor-press",
-      "set-4-of-4",
       "dose-8-to-12-reps"
     ],
     "Dumbbell overhead press. Set 1 of 2. 10 to 12 reps.": [

@@ -802,3 +802,97 @@ def lateral_raise(x):
     s=FR.front(L,L,k=0.8)
     return _with_bells(s,[_end_bell(*_palm(side,up,fo)) for side in (-1,1)])
 MOVES.append('lateral_raise')
+
+# ------------------------------------------------------------------ flat-bench dumbbell press and fly, three-quarter view
+BN_YAW=math.radians(38); BN_ELEV=math.radians(20); BN_H=100      # bench top height
+def _bn_proj(p, D=1000.0, X0=260, Y0=360):
+    x0,y0,z=p
+    x=x0*math.cos(BN_YAW)-y0*math.sin(BN_YAW); y=x0*math.sin(BN_YAW)+y0*math.cos(BN_YAW)
+    depth=y*math.cos(BN_ELEV)-z*math.sin(BN_ELEV); up=y*math.sin(BN_ELEV)+z*math.cos(BN_ELEV)
+    s=D/(D+depth)
+    return (X0+x*s, Y0-up*s), s
+def _v(a,b): return (b[0]-a[0],b[1]-a[1],b[2]-a[2])
+def _n(a): l=math.sqrt(sum(c*c for c in a)) or 1; return tuple(c/l for c in a)
+def _ik3(S,W,L1,L2,pole):
+    d=_v(S,W); dl=math.sqrt(sum(c*c for c in d)); dl=min(dl,L1+L2-0.5); u=_n(d)
+    W=(S[0]+u[0]*dl,S[1]+u[1]*dl,S[2]+u[2]*dl)
+    a=(L1*L1-L2*L2+dl*dl)/(2*dl); h=math.sqrt(max(0,L1*L1-a*a))
+    pu=sum(p*q for p,q in zip(pole,u)); v=_n(tuple(p-pu*q for p,q in zip(pole,u)))
+    return tuple(S[i]+u[i]*a+v[i]*h for i in range(3)), W
+def _bench_scene(arm_fn, bar_axis):
+    """Lying on a flat bench, feet flat on the floor either side. arm_fn(side) -> (shoulder, elbow, wrist)."""
+    from figure import SKIN, SKIN_D, HAIR, SHIRT, SHIRT_D, SHORTS, SOCK, SHOE, SOLE, BG, BELL, BELL_L
+    H=BN_H
+    P=lambda p: _bn_proj(p)[0]
+    def pts(*ps): return ' '.join(f'{P(p)[0]:.1f},{P(p)[1]:.1f}' for p in ps)
+    def limb(a,b,w,col):
+        (ax,ay),sa=_bn_proj(a); (bx,by),sb=_bn_proj(b)
+        return f'<path d="M{ax:.1f} {ay:.1f} L{bx:.1f} {by:.1f}" stroke="{col}" stroke-width="{w*(sa+sb)/2:.1f}" stroke-linecap="round"/>'
+    def arm(side):
+        sh,el,wr=arm_fn(side); s=[]
+        s.append(limb(sh,el,24,SKIN_D)); s.append(limb(sh,el,20,SKIN))
+        s.append(limb(el,wr,22,SKIN_D)); s.append(limb(el,wr,18,SKIN))
+        sl=tuple(sh[i]+(el[i]-sh[i])*0.38 for i in range(3)); s.append(limb(sh,sl,32,SHIRT))
+        (wx,wy),ws=_bn_proj(wr)
+        ax=bar_axis
+        a,_=_bn_proj((wr[0]+ax[0]*17,wr[1]+ax[1]*17,wr[2])); b,_=_bn_proj((wr[0]-ax[0]*17,wr[1]-ax[1]*17,wr[2]))
+        s.append(f'<path d="M{a[0]:.1f} {a[1]:.1f} L{b[0]:.1f} {b[1]:.1f}" stroke="#151416" stroke-width="{7*ws:.1f}" stroke-linecap="round"/>')
+        for c in (a,b): s.append(f'<ellipse cx="{c[0]:.1f}" cy="{c[1]:.1f}" rx="{12*ws:.1f}" ry="{14*ws:.1f}" fill="{BELL}" stroke="{BELL_L}" stroke-width="2"/>')
+        s.append(f'<circle cx="{wx:.1f}" cy="{wy:.1f}" r="{11*ws:.1f}" fill="{SKIN}" stroke="{SKIN_D}" stroke-width="2"/>')
+        return ''.join(s)
+    near = 1 if _bn_proj((60,200,H))[1] > _bn_proj((-60,200,H))[1] else -1
+    o=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480"><rect width="480" height="480" fill="{BG}"/>']
+    o.append(f'<polygon points="{pts((-170,-170,0),(170,-170,0),(170,330,0),(-170,330,0))}" fill="#121214"/>')   # floor patch
+    o.append(arm(-near))
+    # bench: frame, uprights and pad
+    for yy in (10,250):
+        o.append(limb((0,yy,H-14),(0,yy,6),12,'#2E2E32'))
+        o.append(limb((-30,yy,4),(30,yy,4),10,'#2E2E32'))
+    o.append(limb((0,10,H-16),(0,250,H-16),10,'#2E2E32'))
+    W=30
+    o.append(f'<polygon points="{pts((near*W,-10,H-16),(near*W,285,H-16),(near*W,285,H),(near*W,-10,H))}" fill="#1E1E22"/>')
+    o.append(f'<polygon points="{pts((0-W,285,H-16),(W,285,H-16),(W,285,H),(-W,285,H))}" fill="#26262B"/>')
+    o.append(f'<polygon points="{pts((-W,-10,H),(W,-10,H),(W,285,H),(-W,285,H))}" fill="#2C2C31" stroke="#38383E" stroke-width="2"/>')
+    # legs: thighs along the bench, knees bent, shins down, feet flat on the floor either side
+    for sd in (-near, near):
+        hip=(sd*22,40,H+16); knee=(sd*44,-44,H+8); ank=(sd*52,-60,12)
+        o.append(limb(hip,knee,36,SKIN_D)); o.append(limb(hip,knee,32,SKIN))
+        o.append(limb(knee,ank,32,SKIN_D)); o.append(limb(knee,ank,28,SKIN))
+        o.append(limb(hip,tuple(hip[i]+(knee[i]-hip[i])*0.32 for i in range(3)),38,SHORTS))
+        o.append(limb((ank[0],ank[1],ank[2]+4),(ank[0],ank[1],ank[2]-2),26,SOCK))
+        heel=(sd*52,-58,4); toe=(sd*52,-96,4)
+        o.append(limb(heel,toe,26,SHOE)); o.append(limb((heel[0],heel[1],0),(toe[0],toe[1],0),10,SOLE))
+    o.append(limb((0,240,H+18),(0,214,H+18),26,SKIN_D))
+    o.append(f'<polygon points="{pts((-50,214,H+20),(50,214,H+20),(54,196,H+22),(40,70,H+18),(-40,70,H+18),(-54,196,H+22))}" fill="{SHIRT}" stroke="{SHIRT}" stroke-width="10" stroke-linejoin="round"/>')
+    o.append(f'<polygon points="{pts((-42,76,H+18),(42,76,H+18),(46,30,H+20),(4,22,H+24),(-4,22,H+24),(-46,30,H+20))}" fill="{SHORTS}" stroke="{SHORTS}" stroke-width="8" stroke-linejoin="round"/>')
+    (hx,hy),hs=_bn_proj((0,268,H+20)); (fx,fy),_=_bn_proj((0,256,H+34))
+    o.append(f'<ellipse cx="{hx:.1f}" cy="{hy:.1f}" rx="{26*hs:.1f}" ry="{24*hs:.1f}" fill="{HAIR}"/>')
+    o.append(f'<ellipse cx="{fx:.1f}" cy="{fy:.1f}" rx="{20*hs:.1f}" ry="{19*hs:.1f}" fill="{SKIN}"/>')
+    o.append(arm(near))
+    o.append('</svg>')
+    return ''.join(o)
+
+def bench_press(x):
+    """Flat-bench dumbbell press, three-quarter view. Lower the dumbbells to just outside the chest, elbows below
+    the bench at about 45 degrees from the body; press up until the arms are straight over the chest. Two reps in 6 s."""
+    d=1-hold((x*2)%1.0,0.36)      # 1 at the top (start), 0 at the bottom
+    def arm(sd):
+        sh=(sd*50,198,BN_H+24)
+        lo=(sd*84,176,BN_H+58); hi=(sd*30,192,BN_H+24+148)
+        w=tuple(lo[i]+(hi[i]-lo[i])*_ease(d) for i in range(3))
+        el,w=_ik3(sh,w,80,74,(sd*1.0,-0.8,-0.9))
+        return sh,el,w
+    return _bench_scene(arm,(1,0,0))
+def bench_fly(x):
+    """Flat-bench dumbbell fly, three-quarter view. Dumbbells together over the chest, soft elbows; open wide in an arc
+    down to about chest level for a full stretch, then squeeze back together over the chest. Two slow reps in 6 s."""
+    d=hold((x*2)%1.0,0.40)
+    th=math.radians(-11+105*d); soft=math.radians(16)
+    def arm(sd):
+        sh=(sd*50,200,BN_H+24)
+        el=(sh[0]+sd*80*math.sin(th), sh[1]-4, sh[2]+80*math.cos(th))
+        fa=th-soft
+        wr=(el[0]+sd*74*math.sin(fa), el[1]-2, el[2]+74*math.cos(fa))
+        return sh,el,wr
+    return _bench_scene(arm,(0,1,0))
+MOVES.extend(['bench_press','bench_fly'])
