@@ -2,7 +2,7 @@ import { WIM_HOF_CUE_SOURCES } from '@/audio/wimHofCueSources';
 import { setCueDuck } from '@/audio/cueDuck';
 import { wimHofCueForLine } from '@/domain/wimHofCues';
 
-type CueStatus = { didJustFinish: boolean; duration: number; currentTime?: number };
+type CueStatus = { didJustFinish: boolean; duration: number; currentTime?: number; playing?: boolean };
 
 type CuePlayer = {
   play(): void;
@@ -19,6 +19,10 @@ type Current = {
   player: CuePlayer | null;
   sub: { remove(): void } | null;
   timer: ReturnType<typeof setTimeout> | null;
+  /** When the clip was asked to start, for the hard ceiling on the safety timer. */
+  startedAt: number;
+  /** The last status iOS reported, and when it arrived. */
+  status: { playing: boolean; duration: number; currentTime: number; at: number } | null;
 };
 
 /**
@@ -30,6 +34,13 @@ type Current = {
 export const CUE_DRAIN_MS = 600;
 /** Safety net when no status update ever arrives. Longer than the longest clip. */
 const CUE_SAFETY_MS = 15_000;
+/**
+ * The safety timer is only a net for a clip that never reports its end (didJustFinish is reliable, so it
+ * normally never fires). It waits this long past the clip's own length, counted from when the clip was asked
+ * to start, because a late start (a Bluetooth route waking up can take a second or more with the clock stood
+ * still at 0) must not make it fire before the clip has been heard.
+ */
+export const CUE_SAFETY_CEILING_MS = 5_000;
 
 let generation = 0;
 let current: Current | null = null;
@@ -105,6 +116,19 @@ function finish(gen: number): void {
   }, CUE_DRAIN_MS);
 }
 
+/** The net under didJustFinish: finish only once the clip is well past its length, counted from the request to play. */
+function safety(gen: number): void {
+  const playing = current;
+  if (!playing || playing.gen !== gen) return;
+  const lengthMs = playing.status && playing.status.duration > 0 ? playing.status.duration * 1000 : CUE_SAFETY_MS;
+  const waitMs = playing.startedAt + lengthMs + CUE_SAFETY_CEILING_MS - Date.now();
+  if (waitMs > 0) {
+    playing.timer = setTimeout(() => safety(gen), waitMs);
+    return;
+  }
+  finish(gen);
+}
+
 /** Stop the current clip now, drop any waiting line, and restore the music volume. */
 export function stopCue(): void {
   generation += 1;
@@ -122,7 +146,8 @@ function start(text: string): boolean {
   const gen = ++generation;
   releaseCurrent();
   clearUnduck();
-  current = { gen, player: null, sub: null, timer: setTimeout(() => finish(gen), CUE_SAFETY_MS) };
+  current = { gen, player: null, sub: null, timer: null, startedAt: Date.now(), status: null };
+  current.timer = setTimeout(() => safety(gen), CUE_SAFETY_MS);
   setCueDuck(true);
   void import('expo-audio')
     .then((audio) => {
@@ -142,11 +167,16 @@ function start(text: string): boolean {
           finish(gen);
           return;
         }
+        playing.status = {
+          playing: status.playing !== false,
+          duration: status.duration,
+          currentTime: status.currentTime ?? 0,
+          at: Date.now(),
+        };
         if (status.duration > 0) {
-          // Safety net only, in case didJustFinish never arrives: the time left in the clip, plus a margin.
-          const left = Math.max(0, status.duration - (status.currentTime ?? 0));
+          // Re-aim the safety net at the clip's length plus the ceiling, counted from when it was asked to play.
           if (playing.timer) clearTimeout(playing.timer);
-          playing.timer = setTimeout(() => finish(gen), Math.ceil(left * 1000) + 400);
+          playing.timer = setTimeout(() => safety(gen), status.duration * 1000 + CUE_SAFETY_CEILING_MS);
         }
       });
       player.play();

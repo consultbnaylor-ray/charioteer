@@ -20,8 +20,8 @@ function m4aDurationMs(path: string): number {
   return (duration / timescale) * 1000;
 }
 
-/** Time for expo-audio to load and start a bundled clip, plus a little room. */
-const START_MARGIN_MS = 300;
+/** Every step that speaks lasts at least its clip plus this, so a clip that starts a little late still finishes inside its step. */
+const START_MARGIN_MS = 400;
 
 afterEach(() => {
   setCueDuck(false);

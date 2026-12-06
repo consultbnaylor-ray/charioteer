@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 
 import { elapsedMs, pauseTiming, resumeTiming, type BreathTiming } from '@/domain/breathPause';
 import {
+  WIM_HOF_BIG_IN_MS,
   WIM_HOF_BREATHS,
   WIM_HOF_EMPTY_HOLD_CAP_MS,
   WIM_HOF_FIRST_READY_MS,
+  WIM_HOF_READY_MS,
   WIM_HOF_HOLD_SECONDS,
   WIM_HOF_SAFETY_LINE,
   buildWimHofPlan,
@@ -55,7 +57,7 @@ describe('Wim Hof plan', () => {
     for (let i = 1; i < plan.length; i += 1) {
       expect(plan[i].startMs).toBe(plan[i - 1].startMs + plan[i - 1].ms);
     }
-    expect(wimHofTotalMs(plan)).toBe(WIM_HOF_FIRST_READY_MS - 4_000 + 4 * (4_000 + 30 * 3_500 + WIM_HOF_EMPTY_HOLD_CAP_MS + 3_000 + 15_000 + 4_000));
+    expect(wimHofTotalMs(plan)).toBe(WIM_HOF_FIRST_READY_MS - WIM_HOF_READY_MS + 4 * (WIM_HOF_READY_MS + 30 * 3_500 + WIM_HOF_EMPTY_HOLD_CAP_MS + WIM_HOF_BIG_IN_MS + 15_000 + 4_000));
   });
 
   it('counts each deep breath in then out', () => {
@@ -73,7 +75,7 @@ describe('Wim Hof plan', () => {
   it('shows the hold seconds counting down', () => {
     const plan = buildWimHofPlan(3);
     const holdStart = plan.find((step) => step.kind === 'hold')!.startMs;
-    expect(plan.find((step) => step.kind === 'hold')!.startMs).toBe(WIM_HOF_FIRST_READY_MS + 30 * 3_500 + WIM_HOF_EMPTY_HOLD_CAP_MS + 3_000);
+    expect(plan.find((step) => step.kind === 'hold')!.startMs).toBe(WIM_HOF_FIRST_READY_MS + 30 * 3_500 + WIM_HOF_EMPTY_HOLD_CAP_MS + WIM_HOF_BIG_IN_MS);
     expect(wimHofSecondsLeft(wimHofAt(plan, holdStart))).toBe(15);
     expect(wimHofSecondsLeft(wimHofAt(plan, holdStart + 14_100))).toBe(1);
     expect(wimHofAt(plan, holdStart + 15_000).step.kind).toBe('letGo');
@@ -130,7 +132,7 @@ describe('Wim Hof plan', () => {
   });
 
   it('gives the length in plain words', () => {
-    // 4 s ready (7 s in round 1) + 105 s breaths + a typical 90 s empty hold + 22 s = 221 s a round.
+    // 4.5 s ready (7 s in round 1) + 105 s breaths + a typical 90 s empty hold + 22.5 s = about 222 s a round.
     expect(wimHofLengthText(3)).toBe('about 11 minutes');
     expect(wimHofLengthText(4)).toBe('about 15 minutes');
   });

@@ -14,7 +14,12 @@ export const WIM_HOF_ROUND_CHOICES = [3, 4] as const;
 export type WimHofRounds = (typeof WIM_HOF_ROUND_CHOICES)[number];
 export const WIM_HOF_DEFAULT_ROUNDS: WimHofRounds = 3;
 
-export const WIM_HOF_READY_MS = 4_000;
+/**
+ * Each step that speaks lasts at least its Zagan clip plus 0.4 s (a test checks every one).
+ * Get-ready was 4 s and the big breath 3 s; the longest round line (3.7 s) and "Big breath in. Fill right up." (2.6 s)
+ * left under 0.4 s once the clip had loaded. The 60 quick breaths are untouched.
+ */
+export const WIM_HOF_READY_MS = 4_500;
 /**
  * Round 1's get-ready also carries the how-to ("In through the nose, out through the mouth"),
  * a clip of about 6.3 seconds. It gets long enough to finish, with room to spare, before the first breath.
@@ -22,7 +27,7 @@ export const WIM_HOF_READY_MS = 4_000;
 export const WIM_HOF_FIRST_READY_MS = 7_000;
 export const WIM_HOF_IN_MS = 2_000;
 export const WIM_HOF_OUT_MS = 1_500;
-export const WIM_HOF_BIG_IN_MS = 3_000;
+export const WIM_HOF_BIG_IN_MS = 3_500;
 export const WIM_HOF_LET_GO_MS = 4_000;
 /** The empty-lungs hold ends when the user taps Breathe in, or at this safety cap. */
 export const WIM_HOF_EMPTY_HOLD_CAP_MS = 180_000;

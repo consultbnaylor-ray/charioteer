@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Listener = (status: { didJustFinish: boolean; duration: number; currentTime?: number }) => void;
+type Listener = (status: { didJustFinish: boolean; duration: number; currentTime?: number; playing?: boolean }) => void;
 
 type FakePlayer = {
   id: string;
@@ -53,7 +53,7 @@ vi.mock('expo-audio', () => ({
   },
 }));
 
-const { CUE_DRAIN_MS, playCue, stopCue } = await import('@/audio/wimHofCuePlayer');
+const { CUE_DRAIN_MS, CUE_SAFETY_CEILING_MS, playCue, stopCue } = await import('@/audio/wimHofCuePlayer');
 const { cueDuckGain } = await import('@/audio/cueDuck');
 
 const ROUND_1 = 'Round 1 of 3. Thirty deep breaths. In through the nose, out through the mouth.';
@@ -142,12 +142,32 @@ describe('Wim Hof cue player', () => {
     expect(created).toHaveLength(1);
   });
 
-  it('finishes on the safety timer if iOS never reports the end', async () => {
+  it('finishes on the safety timer only well after the clip should have ended, if iOS never reports the end', async () => {
     playCue(BIG_IN);
     await flush();
     created[0].listener?.({ didJustFinish: false, duration: 2.6, currentTime: 0 });
-    await vi.advanceTimersByTimeAsync(2_600 + 400 + CUE_DRAIN_MS + 10);
+    await vi.advanceTimersByTimeAsync(2_600 + 400 + 500);
+    expect(created[0].removed).toBe(false);
+    await vi.advanceTimersByTimeAsync(CUE_SAFETY_CEILING_MS - 900 + CUE_DRAIN_MS + 50);
     expect(created[0].removed).toBe(true);
+    expect(cueDuckGain()).toBe(1);
+  });
+
+  it('is not cut off when playback starts late (a Bluetooth route waking up) and the clock stands still', async () => {
+    playCue(ROUND_1);
+    await flush();
+    const clip = created[0];
+    // iOS reports the loaded clip, then nothing until the end: no update arrives when playback really starts.
+    clip.listener?.({ didJustFinish: false, duration: 6.3, currentTime: 0, playing: false });
+    await vi.advanceTimersByTimeAsync(1_400);
+    // The old "duration + 400 ms" timer would have fired at 6.7 s and removed the clip at 7.3 s, with the real end at 7.7 s.
+    await vi.advanceTimersByTimeAsync(7_500 - 1_400);
+    expect(clip.paused).toBe(false);
+    expect(clip.removed).toBe(false);
+    expect(cueDuckGain()).toBe(0.3);
+    clip.listener?.({ didJustFinish: true, duration: 6.3, currentTime: 6.3, playing: false });
+    await vi.advanceTimersByTimeAsync(CUE_DRAIN_MS + 10);
+    expect(clip.removed).toBe(true);
     expect(cueDuckGain()).toBe(1);
   });
 
