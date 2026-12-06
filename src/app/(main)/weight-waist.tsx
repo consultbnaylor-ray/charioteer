@@ -42,8 +42,8 @@ export default function WeightWaistScreen() {
   const router = useRouter();
   const consent = Boolean(snap.profile?.consentHealth);
   const [period] = useStatPeriod();
-  const { samples: mergedHealth } = useHealthSources();
-  const healthSamples = withPlannedMinutes(mergedHealth, snap.plannedSessions);
+  const { samples: mergedHealth, workouts } = useHealthSources();
+  const healthSamples = withPlannedMinutes(mergedHealth, snap.plannedSessions, workouts);
   const [weightDraft, setWeightDraft] = useState<WeightReadingDraft | null>(null);
   const [weightReset, setWeightReset] = useState(0);
   const [error, setError] = useState<string | null>(null);

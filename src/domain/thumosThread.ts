@@ -1,4 +1,5 @@
 import { formatUkLong, isoDay } from './dates';
+import { isPausedCoachingText } from './pausedCoaching';
 
 /** A bubble past this many lines is truncated until More. */
 export const THUMOS_LINE_CAP = 6;
@@ -59,4 +60,13 @@ export function groupThumosByDay<T extends { createdAt: string }>(messages: read
     else last.messages.push(message);
   }
   return groups;
+}
+
+/**
+ * Garmin's attribution sits under a Thumos reply only when that reply was built
+ * with Garmin readings in its prompt (thumos-chat stores used_garmin_data).
+ * General replies, such as breathing advice, carry no Garmin line.
+ */
+export function showsGarminAttribution(message: { role: string; content: string; usedGarminData?: boolean }): boolean {
+  return message.role === 'assistant' && message.usedGarminData === true && !isPausedCoachingText(message.content);
 }

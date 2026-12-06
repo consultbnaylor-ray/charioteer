@@ -15,6 +15,11 @@ export type WimHofRounds = (typeof WIM_HOF_ROUND_CHOICES)[number];
 export const WIM_HOF_DEFAULT_ROUNDS: WimHofRounds = 3;
 
 export const WIM_HOF_READY_MS = 4_000;
+/**
+ * Round 1's get-ready also carries the how-to ("In through the nose, out through the mouth"),
+ * a clip of about 6.3 seconds. It gets long enough to finish, with room to spare, before the first breath.
+ */
+export const WIM_HOF_FIRST_READY_MS = 7_000;
 export const WIM_HOF_IN_MS = 2_000;
 export const WIM_HOF_OUT_MS = 1_500;
 export const WIM_HOF_BIG_IN_MS = 3_000;
@@ -69,7 +74,7 @@ export function buildWimHofPlan(rounds: WimHofRounds = WIM_HOF_DEFAULT_ROUNDS, e
     at += step.ms;
   };
   for (let round = 1; round <= count; round += 1) {
-    push({ kind: 'ready', cue: 'ready', label: 'Get ready', round, breath: null, ms: WIM_HOF_READY_MS, fromScale: REST, toScale: REST });
+    push({ kind: 'ready', cue: 'ready', label: 'Get ready', round, breath: null, ms: round === 1 ? WIM_HOF_FIRST_READY_MS : WIM_HOF_READY_MS, fromScale: REST, toScale: REST });
     for (let breath = 1; breath <= WIM_HOF_BREATHS; breath += 1) {
       push({ kind: 'in', cue: 'in', label: 'Breathe in', round, breath, ms: WIM_HOF_IN_MS, fromScale: REST, toScale: FULL });
       push({ kind: 'out', cue: 'out', label: 'Breathe out', round, breath, ms: WIM_HOF_OUT_MS, fromScale: FULL, toScale: REST });

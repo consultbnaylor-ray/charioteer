@@ -45,8 +45,15 @@ export async function loadWorkoutReflections(
   userId: string,
   today: string,
   allowed: boolean,
+  options: {
+    /** False leaves Garmin activities and Garmin sleep out of the diary for this turn. */
+    garmin?: boolean;
+    /** Told whether any Garmin activity or sleep row went into the diary. */
+    onGarminRows?: (found: boolean) => void;
+  } = {},
 ): Promise<string[]> {
   if (!allowed) return [];
+  const includeGarmin = options.garmin !== false;
   const day = today.slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return [];
   const start = shiftDay(day, -(WORKOUT_REFLECTION_DAYS - 1));
@@ -54,8 +61,12 @@ export async function loadWorkoutReflections(
   const [feelingsRes, plansRes, activitiesRes, sleepRes, appleSleepRes, appleWorkRes, foodRes] = await Promise.all([
     client.from('workout_feelings').select('recorded_on, workout_key, note, effort, mood').eq('user_id', userId).gte('recorded_on', start).limit(80),
     client.from('planned_sessions').select('id, session_type, starts_at, duration_minutes, done_at').eq('user_id', userId).gte('starts_at', queryFrom).limit(120),
-    client.from('garmin_activities').select('summary_id, activity_type, activity_name, started_at, duration_seconds').eq('user_id', userId).gte('started_at', queryFrom).limit(120),
-    client.from('garmin_sleep').select('calendar_date, duration_seconds').eq('user_id', userId).gte('calendar_date', start).limit(40),
+    includeGarmin
+      ? client.from('garmin_activities').select('summary_id, activity_type, activity_name, started_at, duration_seconds').eq('user_id', userId).gte('started_at', queryFrom).limit(120)
+      : Promise.resolve<QueryResult>({ data: [], error: null }),
+    includeGarmin
+      ? client.from('garmin_sleep').select('calendar_date, duration_seconds').eq('user_id', userId).gte('calendar_date', start).limit(40)
+      : Promise.resolve<QueryResult>({ data: [], error: null }),
     client.from('health_samples').select('kind, value, recorded_on').eq('user_id', userId).eq('kind', 'sleep_hours').gte('recorded_on', start).limit(40),
     client.from('health_samples').select('kind, value, recorded_on').eq('user_id', userId).like('kind', 'workout_type_%').gte('recorded_on', start).limit(120),
     readFood(client, userId, start),
@@ -68,6 +79,7 @@ export async function loadWorkoutReflections(
   ];
   const sleep = sleepHours(rowsOf(sleepRes), rowsOf(appleSleepRes));
   const meals = mealsOf(foodRes);
+  options.onGarminRows?.(rowsOf(activitiesRes).length > 0 || rowsOf(sleepRes).length > 0);
   return buildWorkoutReflections({ today: day, feelings, sessions, sleep, meals, hideCalories: false });
 }
 

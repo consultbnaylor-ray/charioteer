@@ -141,7 +141,8 @@
           }
         }
       ],
-      "expo-iap"
+      "expo-iap",
+      "expo-video"
     ],
     "extra": {
       "voiceDiagnostics": true,

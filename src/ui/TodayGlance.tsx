@@ -150,7 +150,7 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
   const reduce = useReduceMotion();
   const router = useRouter();
   const snap = useSnapshot();
-  const { samples, readings } = useHealthSources();
+  const { samples, readings, workouts } = useHealthSources();
   const [restingOpen, setRestingOpen] = useState(false);
   const profile = snap.profile;
   if (!profile) return null;
@@ -193,7 +193,7 @@ export function TodayGlance({ now, onCorrectDate }: { now: Date; onCorrectDate: 
   const run = moodStreakCount(snap.checkIns, localDay);
   const headlines = buildHealthInsights({
     today: london,
-    samples: withPlannedMinutes(samples, snap.plannedSessions),
+    samples: withPlannedMinutes(samples, snap.plannedSessions, workouts),
     soberOn: started ? isoDay(started) : null,
     stage: profile.stage,
   }).headlines;

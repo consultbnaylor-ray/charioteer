@@ -60,7 +60,7 @@ export default function Home() {
   const { run: runRelapse, isPending: relapsePending } = usePendingPress();
   const [refreshing, setRefreshing] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const { samples: mergedHealth } = useHealthSources();
+  const { samples: mergedHealth, workouts } = useHealthSources();
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);
@@ -150,7 +150,7 @@ export default function Home() {
   const checkedToday = today.mood != null;
   const healthHeadlines = buildHealthInsights({
     today: todayKey,
-    samples: withPlannedMinutes(mergedHealth, snap.plannedSessions),
+    samples: withPlannedMinutes(mergedHealth, snap.plannedSessions, workouts),
     soberOn: sober && profile.sobrietyStartedAt ? isoDay(new Date(profile.sobrietyStartedAt)) : null,
     stage: profile.stage,
   }).headlines.slice(0, 3);

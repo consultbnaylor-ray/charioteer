@@ -433,6 +433,7 @@ export function createDemoDb(now = new Date()): DemoDb {
       content: 'Restless can still be a decent day, especially after a proper night. A walk before dinner has suited you on days like this. What would make tonight feel looked after?',
       mode: 'growth',
       createdAt: ago(25),
+      usedGarminData: true,
     },
   ];
 

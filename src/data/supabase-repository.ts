@@ -4980,6 +4980,7 @@ function mapThumos(row: Row): ThumosMessage {
     content: String(row.content),
     mode: row.mode as ThumosMessage['mode'],
     createdAt: String(row.created_at),
+    usedGarminData: row.used_garmin_data === true,
   };
 }
 

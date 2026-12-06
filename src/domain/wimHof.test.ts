@@ -5,6 +5,7 @@ import { elapsedMs, pauseTiming, resumeTiming, type BreathTiming } from '@/domai
 import {
   WIM_HOF_BREATHS,
   WIM_HOF_EMPTY_HOLD_CAP_MS,
+  WIM_HOF_FIRST_READY_MS,
   WIM_HOF_HOLD_SECONDS,
   WIM_HOF_SAFETY_LINE,
   buildWimHofPlan,
@@ -54,25 +55,25 @@ describe('Wim Hof plan', () => {
     for (let i = 1; i < plan.length; i += 1) {
       expect(plan[i].startMs).toBe(plan[i - 1].startMs + plan[i - 1].ms);
     }
-    expect(wimHofTotalMs(plan)).toBe(4 * (4_000 + 30 * 3_500 + WIM_HOF_EMPTY_HOLD_CAP_MS + 3_000 + 15_000 + 4_000));
+    expect(wimHofTotalMs(plan)).toBe(WIM_HOF_FIRST_READY_MS - 4_000 + 4 * (4_000 + 30 * 3_500 + WIM_HOF_EMPTY_HOLD_CAP_MS + 3_000 + 15_000 + 4_000));
   });
 
   it('counts each deep breath in then out', () => {
     const plan = buildWimHofPlan(3);
     const first = wimHofAt(plan, 0);
     expect(first.step.kind).toBe('ready');
-    const breathOne = wimHofAt(plan, 4_000);
+    const breathOne = wimHofAt(plan, WIM_HOF_FIRST_READY_MS);
     expect(breathOne.step).toMatchObject({ kind: 'in', breath: 1, label: 'Breathe in' });
-    expect(wimHofAt(plan, 4_000 + 2_000).step).toMatchObject({ kind: 'out', breath: 1 });
-    expect(wimHofAt(plan, 4_000 + 3_500).step).toMatchObject({ kind: 'in', breath: 2 });
-    expect(wimHofAt(plan, 4_000 + 29 * 3_500 + 100).step).toMatchObject({ kind: 'in', breath: 30 });
-    expect(wimHofAt(plan, 4_000 + 30 * 3_500).step).toMatchObject({ kind: 'emptyHold', label: 'Breathe out and hold' });
+    expect(wimHofAt(plan, WIM_HOF_FIRST_READY_MS + 2_000).step).toMatchObject({ kind: 'out', breath: 1 });
+    expect(wimHofAt(plan, WIM_HOF_FIRST_READY_MS + 3_500).step).toMatchObject({ kind: 'in', breath: 2 });
+    expect(wimHofAt(plan, WIM_HOF_FIRST_READY_MS + 29 * 3_500 + 100).step).toMatchObject({ kind: 'in', breath: 30 });
+    expect(wimHofAt(plan, WIM_HOF_FIRST_READY_MS + 30 * 3_500).step).toMatchObject({ kind: 'emptyHold', label: 'Breathe out and hold' });
   });
 
   it('shows the hold seconds counting down', () => {
     const plan = buildWimHofPlan(3);
     const holdStart = plan.find((step) => step.kind === 'hold')!.startMs;
-    expect(plan.find((step) => step.kind === 'hold')!.startMs).toBe(4_000 + 30 * 3_500 + WIM_HOF_EMPTY_HOLD_CAP_MS + 3_000);
+    expect(plan.find((step) => step.kind === 'hold')!.startMs).toBe(WIM_HOF_FIRST_READY_MS + 30 * 3_500 + WIM_HOF_EMPTY_HOLD_CAP_MS + 3_000);
     expect(wimHofSecondsLeft(wimHofAt(plan, holdStart))).toBe(15);
     expect(wimHofSecondsLeft(wimHofAt(plan, holdStart + 14_100))).toBe(1);
     expect(wimHofAt(plan, holdStart + 15_000).step.kind).toBe('letGo');
@@ -93,17 +94,17 @@ describe('Wim Hof plan', () => {
 
   it('grows the circle on the in breath and shrinks it on the out breath', () => {
     const plan = buildWimHofPlan(3);
-    expect(wimHofScale(wimHofAt(plan, 4_000))).toBeCloseTo(0.72);
-    expect(wimHofScale(wimHofAt(plan, 4_000 + 1_000))).toBeCloseTo(0.86);
-    expect(wimHofScale(wimHofAt(plan, 4_000 + 1_999))).toBeGreaterThan(0.99);
-    expect(wimHofScale(wimHofAt(plan, 4_000 + 3_499))).toBeLessThan(0.73);
+    expect(wimHofScale(wimHofAt(plan, WIM_HOF_FIRST_READY_MS))).toBeCloseTo(0.72);
+    expect(wimHofScale(wimHofAt(plan, WIM_HOF_FIRST_READY_MS + 1_000))).toBeCloseTo(0.86);
+    expect(wimHofScale(wimHofAt(plan, WIM_HOF_FIRST_READY_MS + 1_999))).toBeGreaterThan(0.99);
+    expect(wimHofScale(wimHofAt(plan, WIM_HOF_FIRST_READY_MS + 3_499))).toBeLessThan(0.73);
     const holdStart = plan.find((step) => step.kind === 'hold')!.startMs;
     expect(wimHofScale(wimHofAt(plan, holdStart + 7_000))).toBe(1);
   });
 
   it('shows the breath count, not the seconds, during the deep breaths', () => {
     const plan = buildWimHofPlan(4);
-    const ring = wimHofFigure(wimHofAt(plan, 4_000 + 3_500 * 11 + 100), 4);
+    const ring = wimHofFigure(wimHofAt(plan, WIM_HOF_FIRST_READY_MS + 3_500 * 11 + 100), 4);
     expect(ring).toMatchObject({ centre: '12', unit: 'of 30', status: 'Round 1 of 4' });
     expect(ring.fill).toBeGreaterThan(11 / 30);
     expect(ring.fill).toBeLessThan(12 / 30);
@@ -129,14 +130,14 @@ describe('Wim Hof plan', () => {
   });
 
   it('gives the length in plain words', () => {
-    // 4 s ready + 105 s breaths + a typical 90 s empty hold + 22 s = 221 s a round.
+    // 4 s ready (7 s in round 1) + 105 s breaths + a typical 90 s empty hold + 22 s = 221 s a round.
     expect(wimHofLengthText(3)).toBe('about 11 minutes');
     expect(wimHofLengthText(4)).toBe('about 15 minutes');
   });
 
   it('runs the empty-lungs stopwatch up until the user taps Breathe in', () => {
     const plan = buildWimHofPlan(3);
-    const holdStart = 4_000 + 30 * 3_500;
+    const holdStart = WIM_HOF_FIRST_READY_MS + 30 * 3_500;
     const ring = wimHofFigure(wimHofAt(plan, holdStart + 65_400), 3);
     expect(ring).toMatchObject({ centre: '1:05', unit: 'held', status: 'Round 1 of 3' });
     const holds = endEmptyHold(plan, [], holdStart + 72_000);
@@ -156,7 +157,7 @@ describe('Wim Hof plan', () => {
 
   it('moves on by itself at the 3 minute safety cap', () => {
     const plan = buildWimHofPlan(3);
-    const holdStart = 4_000 + 30 * 3_500;
+    const holdStart = WIM_HOF_FIRST_READY_MS + 30 * 3_500;
     expect(wimHofAt(plan, holdStart + WIM_HOF_EMPTY_HOLD_CAP_MS - 1).step.kind).toBe('emptyHold');
     expect(wimHofAt(plan, holdStart + WIM_HOF_EMPTY_HOLD_CAP_MS).step.kind).toBe('bigIn');
     expect(buildWimHofPlan(3, [999_999]).find((step) => step.kind === 'emptyHold')!.ms).toBe(WIM_HOF_EMPTY_HOLD_CAP_MS);

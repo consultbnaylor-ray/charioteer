@@ -2,7 +2,7 @@ import { WIM_HOF_CUE_SOURCES } from '@/audio/wimHofCueSources';
 import { setCueDuck } from '@/audio/cueDuck';
 import { wimHofCueForLine } from '@/domain/wimHofCues';
 
-type CueStatus = { didJustFinish: boolean; duration: number };
+type CueStatus = { didJustFinish: boolean; duration: number; currentTime?: number };
 
 type CuePlayer = {
   play(): void;
@@ -13,87 +13,167 @@ type CuePlayer = {
   addListener(event: 'playbackStatusUpdate', listener: (status: CueStatus) => void): { remove(): void };
 };
 
+/** The clip being loaded or spoken. player is null while expo-audio is still loading. */
 type Current = {
-  player: CuePlayer;
-  sub: { remove(): void };
+  gen: number;
+  player: CuePlayer | null;
+  sub: { remove(): void } | null;
   timer: ReturnType<typeof setTimeout> | null;
 };
 
+/**
+ * How long a finished clip's player is kept alive after iOS reports the end.
+ * didJustFinish fires when the last sample is handed to the audio output, not when it is heard.
+ * Tearing the player down (pause, remove) at that moment flushes what is still in the output
+ * buffer: the end of the last word on the speaker, and more on Bluetooth headphones.
+ */
+export const CUE_DRAIN_MS = 600;
+/** Safety net when no status update ever arrives. Longer than the longest clip. */
+const CUE_SAFETY_MS = 15_000;
+
 let generation = 0;
 let current: Current | null = null;
+/** A line asked for while a clip was still speaking. It plays as soon as that clip has finished. */
+let pending: string | null = null;
+/** Finished players left to drain, each released on its own timer. */
+const tails = new Map<CuePlayer, ReturnType<typeof setTimeout>>();
+let unduckTimer: ReturnType<typeof setTimeout> | null = null;
 
-function release(): void {
-  const playing = current;
-  current = null;
-  if (!playing) return;
+function releasePlayer(player: CuePlayer): void {
   try {
-    playing.sub.remove();
-  } catch {
-    // Already released.
-  }
-  if (playing.timer) clearTimeout(playing.timer);
-  try {
-    playing.player.pause();
-    playing.player.remove();
+    player.pause();
+    player.remove();
   } catch {
     // Already released by the native side.
   }
 }
 
-function finish(gen: number): void {
-  if (gen !== generation) return;
-  generation += 1;
-  release();
-  setCueDuck(false);
+function releaseCurrent(): void {
+  const playing = current;
+  current = null;
+  if (!playing) return;
+  try {
+    playing.sub?.remove();
+  } catch {
+    // Already released.
+  }
+  if (playing.timer) clearTimeout(playing.timer);
+  if (playing.player) releasePlayer(playing.player);
 }
 
-/** Stop the current clip, if any, and restore the music volume. */
-export function stopCue(): void {
-  generation += 1;
-  release();
-  setCueDuck(false);
+function releaseTails(): void {
+  for (const [player, timer] of tails) {
+    clearTimeout(timer);
+    releasePlayer(player);
+  }
+  tails.clear();
+}
+
+function clearUnduck(): void {
+  if (unduckTimer) clearTimeout(unduckTimer);
+  unduckTimer = null;
 }
 
 /**
- * Play the bundled Zagan clip for this exact line.
- * Returns false when there is no clip, so the caller can fall back to expo-speech.
+ * This clip has handed its last sample to the output. Let it drain on its own timer,
+ * then play the waiting line straight away, or restore the music once the tail has been heard.
  */
-export function playCue(text: string): boolean {
+function finish(gen: number): void {
+  const playing = current;
+  if (!playing || playing.gen !== gen) return;
+  current = null;
+  try {
+    playing.sub?.remove();
+  } catch {
+    // Already released.
+  }
+  if (playing.timer) clearTimeout(playing.timer);
+  const player = playing.player;
+  if (player) {
+    tails.set(player, setTimeout(() => {
+      tails.delete(player);
+      releasePlayer(player);
+    }, CUE_DRAIN_MS));
+  }
+  const next = pending;
+  pending = null;
+  if (next != null && start(next)) return;
+  clearUnduck();
+  unduckTimer = setTimeout(() => {
+    unduckTimer = null;
+    if (!current) setCueDuck(false);
+  }, CUE_DRAIN_MS);
+}
+
+/** Stop the current clip now, drop any waiting line, and restore the music volume. */
+export function stopCue(): void {
+  generation += 1;
+  pending = null;
+  clearUnduck();
+  releaseCurrent();
+  releaseTails();
+  setCueDuck(false);
+}
+
+function start(text: string): boolean {
   const cue = wimHofCueForLine(text);
   const source = cue ? WIM_HOF_CUE_SOURCES[cue.id] : undefined;
   if (source == null) return false;
   const gen = ++generation;
-  release();
+  releaseCurrent();
+  clearUnduck();
+  current = { gen, player: null, sub: null, timer: setTimeout(() => finish(gen), CUE_SAFETY_MS) };
   setCueDuck(true);
   void import('expo-audio')
     .then((audio) => {
-      if (gen !== generation) return;
-      const player = audio.createAudioPlayer(source) as unknown as CuePlayer;
+      const loading = current;
+      if (!loading || loading.gen !== gen) return;
+      // keepAudioSessionActive: otherwise expo-audio deactivates the iOS audio session about
+      // 100 ms after a clip ends or pauses, which cuts off the tail still in the output and makes
+      // Bluetooth headphones wake up again (clipping the start) for the next cue.
+      const player = audio.createAudioPlayer(source, { keepAudioSessionActive: true }) as unknown as CuePlayer;
       player.loop = false;
       player.volume = 1;
-      const sub = player.addListener('playbackStatusUpdate', (status) => {
-        if (gen !== generation) return;
+      loading.player = player;
+      loading.sub = player.addListener('playbackStatusUpdate', (status) => {
+        const playing = current;
+        if (!playing || playing.gen !== gen) return;
         if (status.didJustFinish) {
           finish(gen);
           return;
         }
-        if (status.duration > 0 && current?.timer && current.player === player) {
-          clearTimeout(current.timer);
-          current.timer = setTimeout(() => finish(gen), Math.ceil(status.duration * 1000) + 400);
+        if (status.duration > 0) {
+          // Safety net only, in case didJustFinish never arrives: the time left in the clip, plus a margin.
+          const left = Math.max(0, status.duration - (status.currentTime ?? 0));
+          if (playing.timer) clearTimeout(playing.timer);
+          playing.timer = setTimeout(() => finish(gen), Math.ceil(left * 1000) + 400);
         }
       });
-      current = {
-        player,
-        sub,
-        timer: setTimeout(() => finish(gen), 15_000),
-      };
       player.play();
     })
     .catch(() => {
-      if (gen === generation) {
-        release();
-        setCueDuck(false);
-      }
+      const loading = current;
+      if (!loading || loading.gen !== gen) return;
+      releaseCurrent();
+      pending = null;
+      setCueDuck(false);
     });
   return true;
+}
+
+/**
+ * Play the bundled Zagan clip for this exact line.
+ * A clip that is still speaking is never cut off by the next line: the new line waits and plays
+ * straight after it. Only stopCue (pause, Stop, or the Breathe in tap) cuts a clip short.
+ * Returns false when there is no clip, so the caller can fall back to expo-speech.
+ */
+export function playCue(text: string): boolean {
+  const cue = wimHofCueForLine(text);
+  if (!cue || WIM_HOF_CUE_SOURCES[cue.id] == null) return false;
+  if (current) {
+    // Still loading or speaking. Keep only the newest waiting line.
+    pending = text;
+    return true;
+  }
+  return start(text);
 }

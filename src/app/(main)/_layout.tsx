@@ -16,6 +16,7 @@ import { tabLabelFontSize, tabSideInset } from '@/ui/tabBar';
 import { useAppTheme } from '@/ui/theme';
 import { topSafeInset } from '@/ui/safeArea';
 import { MessageNotificationPrompt } from '@/ui/MessageNotificationPrompt';
+import { routineScreenId } from '@/features/routines/copy';
 import { SectionDrawer } from '@/ui/SectionDrawer';
 import { HeaderShareButton, headerCameraTap } from '@/ui/SharePhotoCard';
 import { Mark, ShellInsetProvider, T, Wordmark } from '@/ui/ui';
@@ -139,6 +140,9 @@ export default function MainLayout() {
                   return typeof id === 'string' && id ? `chat/${id}` : undefined;
                 }}
               />
+              {(['routine-days', 'routine-preview', 'routine-play'] as const).map((name) => (
+                <Stack.Screen key={name} name={name} dangerouslySingular={(_name, params) => routineScreenId(name, params)} />
+              ))}
             </Stack>
           </View>
         </View>

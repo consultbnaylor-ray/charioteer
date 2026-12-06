@@ -8,6 +8,9 @@ import {
   PLANNED_SESSION_RETRY_MS,
   londonWallTime,
   matchedSessionWorkouts,
+  overlappingWorkout,
+  sessionOverlapsWorkout,
+  SESSION_OVERLAP_TOLERANCE_MS,
   nextSessionClock,
   plannedDoneSamples,
   plannedEffortFrom,
@@ -301,3 +304,92 @@ function workout(partial: Partial<DeviceWorkout> = {}): DeviceWorkout {
     ...partial,
   };
 }
+
+function watch(partial: Partial<DeviceWorkout> = {}): DeviceWorkout {
+  return {
+    id: 'garmin:1',
+    activityType: 50,
+    label: 'Strength',
+    startedAt: '2026-12-04T12:01:00.000Z',
+    durationMinutes: 24,
+    distanceMetres: null,
+    energyKcal: 180,
+    averageHeartRate: 121,
+    routeExpected: false,
+    origin: 'garmin',
+    ...partial,
+  };
+}
+
+describe('done plans and recorded workouts', () => {
+  const routine = session({
+    sessionType: 'strength',
+    startsAt: '2026-12-04T12:00:00.000Z',
+    durationMinutes: 22,
+    doneAt: '2026-12-04T12:22:00.000Z',
+  });
+
+  it('counts a watch workout once when a done plan overlaps it, of any type', () => {
+    expect(plannedDoneSamples([routine], [watch()])).toEqual([]);
+    expect(plannedDoneSamples([routine], [watch({ activityType: 63, label: 'HIIT' })])).toEqual([]);
+    const merged = withPlannedMinutes(
+      [{ kind: 'workout_minutes', value: 24, recordedOn: '2026-12-04' }],
+      [routine],
+      [watch()],
+    );
+    expect(merged).toEqual([{ kind: 'workout_minutes', value: 24, recordedOn: '2026-12-04' }]);
+  });
+
+  it('still adds a done plan with no overlapping workout, including a short one', () => {
+    const later = watch({ startedAt: '2026-12-04T18:00:00.000Z' });
+    expect(plannedDoneSamples([routine], [later]).map((row) => row.value)).toEqual([22, 22]);
+    const nextDay = watch({ startedAt: '2026-12-05T12:01:00.000Z' });
+    expect(plannedDoneSamples([routine], [nextDay])).toHaveLength(2);
+    const short = session({ startsAt: '2026-12-04T09:00:00.000Z', durationMinutes: 3, doneAt: '2026-12-04T09:03:00.000Z' });
+    expect(plannedDoneSamples([short], [])).toEqual([
+      { kind: 'workout_minutes', value: 3, recordedOn: '2026-12-04', source: 'manual' },
+      { kind: 'workout_type_8', value: 3, recordedOn: '2026-12-04', source: 'manual' },
+    ]);
+  });
+
+  it('allows a few minutes of slack, and uses the stretch that ended at Done', () => {
+    const gap = SESSION_OVERLAP_TOLERANCE_MS / 60_000;
+    expect(gap).toBe(5);
+    expect(sessionOverlapsWorkout(routine, watch({ startedAt: '2026-12-04T12:26:00.000Z', durationMinutes: 10 }))).toBe(true);
+    expect(sessionOverlapsWorkout(routine, watch({ startedAt: '2026-12-04T12:28:00.000Z', durationMinutes: 10 }))).toBe(false);
+    expect(sessionOverlapsWorkout(routine, watch({ startedAt: '2026-12-04T11:30:00.000Z', durationMinutes: 26 }))).toBe(true);
+    // Planned for 18:00 but done at lunch: the Done stretch still links the lunchtime watch workout.
+    const moved = session({ startsAt: '2026-12-04T18:00:00.000Z', durationMinutes: 20, doneAt: '2026-12-04T12:21:00.000Z' });
+    expect(sessionOverlapsWorkout(moved, watch())).toBe(true);
+    expect(plannedDoneSamples([moved], [watch()])).toEqual([]);
+    // A plan not done never adds minutes, overlap or not.
+    expect(plannedDoneSamples([session({ startsAt: routine.startsAt })], [])).toEqual([]);
+  });
+
+  it('links the workout that overlaps most', () => {
+    const small = watch({ id: 'apple:a', origin: 'apple', startedAt: '2026-12-04T11:50:00.000Z', durationMinutes: 12 });
+    const big = watch({ id: 'garmin:b' });
+    expect(overlappingWorkout(routine, [small, big])?.id).toBe('garmin:b');
+    expect(overlappingWorkout(routine, [watch({ startedAt: '2026-12-04T20:00:00.000Z' })])).toBeNull();
+  });
+
+  it('reads a 1 minute plan back, and the migration only relaxes the floor', () => {
+    expect(plannedSessionFromRow({
+      id: 'x', session_type: 'strength', starts_at: '2026-12-04T12:00:00.000Z', duration_minutes: 3, note: '', planned_effort: null, done_at: '2026-12-04T12:03:00.000Z',
+    })?.durationMinutes).toBe(3);
+    expect(plannedSessionFromRow({ id: 'x', session_type: 'strength', starts_at: '2026-12-04T12:00:00.000Z', duration_minutes: 0 })).toBeNull();
+    const sql = readFileSync('supabase/migrations/20261205060000_planned_sessions_one_minute.sql', 'utf8');
+    expect(sql).toContain('Not applied from this repo');
+    expect(sql).toContain('drop constraint if exists planned_sessions_duration_minutes_check');
+    expect(sql).toContain('check (duration_minutes between 1 and 240)');
+    expect(sql.toLowerCase()).not.toMatch(/drop table|delete from|update public|grant |alter column|drop column/);
+  });
+
+  it('passes the merged workout list wherever done plans are added to the stats', () => {
+    for (const file of ['src/app/(main)/health.tsx', 'src/app/(main)/home.tsx', 'src/ui/TodayGlance.tsx', 'src/app/(main)/weight-waist.tsx']) {
+      expect(readFileSync(file, 'utf8')).toMatch(/withPlannedMinutes\([^)]*, workouts\)/);
+    }
+    expect(readFileSync('src/health/useHealthSources.ts', 'utf8')).toContain('setKnownWorkouts(');
+    expect(readFileSync('supabase/functions/health-plan/index.ts', 'utf8')).toContain('})), garminActivities),');
+  });
+});

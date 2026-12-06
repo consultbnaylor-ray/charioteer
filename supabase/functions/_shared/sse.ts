@@ -5,7 +5,8 @@ export type ThumosServerEvent =
   | { type: 'replace'; reply: string }
   | { type: 'usage'; kind: 'coach' | 'meal' | 'plan'; used: number; limit: number }
   /** code is ai_unavailable when no model answered and the reply is the calm resting line. */
-  | { type: 'done'; reply: string; role: 'assistant' | 'offline'; ok: boolean; code?: string }
+  /** usedGarminData is true when Garmin readings were in this reply's prompt. See garminRelevance.ts. */
+  | { type: 'done'; reply: string; role: 'assistant' | 'offline'; ok: boolean; code?: string; usedGarminData?: boolean }
   | { type: 'error'; message: string };
 
 export function encodeSse(event: ThumosServerEvent): string {

@@ -59,8 +59,9 @@ import { moodOnTen } from '../_shared/mood.ts';
 import { GOAL_LABEL, type NutritionGoal } from '../_shared/nutrition.ts';
 import { formatSoberElapsed, soberElapsed } from '../_shared/sober.ts';
 import { coachingPersonalDataAllowed, pausedCoachingMessage } from '../_shared/xaiPersonal.ts';
-import { coachRestingNote, garminRestingDays, healthWithRestingNote } from '../_shared/currentResting.ts';
-import { garminAllowedForCoach, garminCoachLines, missingRelation, readingsFromRows } from '../_shared/garmin.ts';
+import { coachRestingNote, currentRestingHeartRate, garminRestingDays, healthWithRestingNote } from '../_shared/currentResting.ts';
+import { garminRelevantToTurn, replyUsedGarminData } from '../_shared/garminRelevance.ts';
+import { garminAllowedForCoach, garminCoachLines, missingColumn, missingRelation, readingsFromRows } from '../_shared/garmin.ts';
 
 type Body = { content?: string; mode?: ThumosMode; request_id?: string };
 
@@ -123,9 +124,11 @@ async function garminLinesFor(
   gate: { consentAi: boolean; consentHealth: boolean; personalDataEnabled: boolean },
   today: string,
   samples: readonly { kind: string; value: number; recordedOn: string }[],
-): Promise<{ lines: string[]; restingNote: string | null }> {
-  const appleOnly = () => coachRestingNote({ today, samples });
-  if (!garminAllowedForCoach(gate)) return { lines: [], restingNote: appleOnly() };
+  /** False when this turn is not about health or training, so no Garmin reading is read or sent. */
+  includeGarmin = true,
+): Promise<{ lines: string[]; restingNote: string | null; restingFromGarmin: boolean }> {
+  const appleOnly = () => ({ lines: [], restingNote: coachRestingNote({ today, samples }), restingFromGarmin: false });
+  if (!includeGarmin || !garminAllowedForCoach(gate)) return appleOnly();
   const [dailies, activities, sleep] = await Promise.all([
     userClient.from('garmin_dailies').select('calendar_date, resting_heart_rate_bpm, average_heart_rate_bpm, moderate_minutes, vigorous_minutes').eq('user_id', userId).order('calendar_date'),
     userClient.from('garmin_activities').select('summary_id, activity_type, activity_name, started_at, duration_seconds, average_heart_rate_bpm, training_effect, anaerobic_effect').eq('user_id', userId).order('started_at'),
@@ -136,8 +139,9 @@ async function garminLinesFor(
     || (activities.error && !missingRelation(activities.error.message))
     || (sleep.error && !missingRelation(sleep.error.message))
   ) {
-    return { lines: [], restingNote: appleOnly() };
+    return appleOnly();
   }
+  const restingInput = { today, samples, garmin: garminRestingDays(dailies.data) };
   return {
     lines: garminCoachLines({
       ...gate,
@@ -149,7 +153,8 @@ async function garminLinesFor(
         sleep: sleep.data,
       }),
     }),
-    restingNote: coachRestingNote({ today, samples, garmin: garminRestingDays(dailies.data) }),
+    restingNote: coachRestingNote(restingInput),
+    restingFromGarmin: currentRestingHeartRate(restingInput)?.source === 'garmin',
   };
 }
 
@@ -213,7 +218,17 @@ Deno.serve(async (req) => {
     ? profile.stage
     : profile.sobriety_started_at ? 'stopped' : 'exploring';
   const shareHealth = profile.consent_health === true;
-  const garminActivities = shareHealth ? await garminActivitiesForUser(userClient, userId) : [];
+  // Garmin readings go into the prompt only when this turn is about health or training.
+  // A reply is marked as using Garmin data exactly when they did. See garminRelevance.ts.
+  const garminForTurn = shareHealth && garminRelevantToTurn({
+    text: content,
+    history: (historyRes.data ?? []).map((row) => ({
+      role: String(row.role),
+      content: String(row.content),
+      createdAt: String(row.created_at),
+    })),
+  });
+  const garminActivities = garminForTurn ? await garminActivitiesForUser(userClient, userId) : [];
   const healthRows = samplesWithGarminActivities(shareHealth ? (healthRes.data ?? []).map((row) => ({
     kind: row.kind,
     value: Number(row.value),
@@ -283,8 +298,16 @@ Deno.serve(async (req) => {
     consentAi: profile.consent_ai === true,
     consentHealth: shareHealth,
     personalDataEnabled,
-  }, healthToday, healthRows);
-  const workoutReflections = await loadWorkoutReflections(userClient, userId, healthToday, diaryAllowed);
+  }, healthToday, healthRows, garminForTurn);
+  let diaryHadGarmin = false;
+  const workoutReflections = await loadWorkoutReflections(userClient, userId, healthToday, diaryAllowed, {
+    garmin: garminForTurn,
+    onGarminRows: (found) => {
+      diaryHadGarmin = found;
+    },
+  });
+  const garminInPrompt = garminForTurn
+    && (garmin.lines.length > 0 || garmin.restingFromGarmin || garminActivities.length > 0 || diaryHadGarmin);
 
   const context = buildThumosContext({
     now: new Date(),
@@ -541,7 +564,8 @@ Deno.serve(async (req) => {
           const counted = await countAiUse({ admin, userId, kind: 'coach', tier: gate.tier, requestId: requestId ?? undefined }).catch(() => false);
           if (counted && coachUsage) send({ type: 'usage', kind: 'coach', used: coachUsage.used + 1, limit: coachUsage.limit });
         }
-        const saved = await saveThumosPair(admin, { userId, content, reply, role, mode, requestId });
+        const usedGarminData = replyUsedGarminData({ modelAnswered, role, garminInPrompt });
+        const saved = await saveThumosPair(admin, { userId, content, reply, role, mode, requestId, usedGarminData });
         if (!saved.ok) {
           send({ type: 'error', message: 'The message could not be saved.' });
         } else {
@@ -553,7 +577,7 @@ Deno.serve(async (req) => {
             }, { onConflict: 'user_id' });
             if (memory.error) console.error('thumos motivation memory', memory.error.message);
           }
-          send({ type: 'done', reply, role, ok: role === 'assistant', ...(unavailableCode ? { code: unavailableCode } : {}) });
+          send({ type: 'done', reply, role, ok: role === 'assistant', usedGarminData, ...(unavailableCode ? { code: unavailableCode } : {}) });
         }
       } catch {
         send({ type: 'error', message: 'Thumos could not finish that reply.' });
@@ -665,27 +689,37 @@ async function saveThumosPair(admin: SupabaseClient, input: {
   role: 'assistant' | 'offline';
   mode: ThumosMode;
   requestId: string | null;
+  /** Stored on the reply so the app shows Garmin's attribution under that reply only. */
+  usedGarminData?: boolean;
 }): Promise<{ ok: boolean }> {
   const now = new Date().toISOString();
-  const rows = [
-    { user_id: input.userId, role: 'user', content: input.content, mode: input.mode, created_at: now, request_id: input.requestId },
-    { user_id: input.userId, role: input.role, content: input.reply, mode: input.mode, created_at: new Date(Date.now() + 1).toISOString(), request_id: input.requestId },
+  const flagged: Record<string, unknown>[] = [
+    { user_id: input.userId, role: 'user', content: input.content, mode: input.mode, created_at: now, request_id: input.requestId, used_garmin_data: false },
+    { user_id: input.userId, role: input.role, content: input.reply, mode: input.mode, created_at: new Date(Date.now() + 1).toISOString(), request_id: input.requestId, used_garmin_data: input.usedGarminData === true },
   ];
-  if (input.requestId) {
-    const saved = await admin.from('thumos_messages').upsert(rows, { onConflict: 'user_id,request_id,role', ignoreDuplicates: true });
-    if (!saved.error) return { ok: true };
-    console.error('thumos save', saved.error.message);
-  }
-  const plain = rows.map((row) => {
-    const { request_id: _requestId, ...rest } = row;
-    return rest;
-  });
-  const inserted = await admin.from('thumos_messages').insert(plain);
-  if (inserted.error) {
-    console.error('thumos save', inserted.error.message);
-    return { ok: false };
-  }
-  return { ok: true };
+  const attempt = async (rows: Record<string, unknown>[]): Promise<{ ok: boolean; message: string | null }> => {
+    if (input.requestId) {
+      const saved = await admin.from('thumos_messages').upsert(rows, { onConflict: 'user_id,request_id,role', ignoreDuplicates: true });
+      if (!saved.error) return { ok: true, message: null };
+      console.error('thumos save', saved.error.message);
+    }
+    const plain = rows.map((row) => {
+      const { request_id: _requestId, ...rest } = row;
+      return rest;
+    });
+    const inserted = await admin.from('thumos_messages').insert(plain);
+    if (inserted.error) {
+      console.error('thumos save', inserted.error.message);
+      return { ok: false, message: inserted.error.message };
+    }
+    return { ok: true, message: null };
+  };
+  const first = await attempt(flagged);
+  if (first.ok) return { ok: true };
+  // Before the used_garmin_data migration runs, save the pair without the flag.
+  if (!first.message || !missingColumn(first.message, 'used_garmin_data')) return { ok: false };
+  const second = await attempt(flagged.map(({ used_garmin_data: _flag, ...rest }) => rest));
+  return { ok: second.ok };
 }
 
 async function readCompletionStream(

@@ -12,6 +12,7 @@ import { londonDay, mondayOf, shiftDay, weekdayShort } from '@/domain/healthInsi
 import {
   londonWallTime,
   matchedSessionWorkouts,
+  overlappingWorkout,
   nextSessionClock,
   nextWeekday,
   PLANNED_EFFORT_SCORES,
@@ -28,6 +29,7 @@ import {
 } from '@/domain/plannedSession';
 import { workoutCalendarEventInput } from '@/domain/calendarEvent';
 import { sessionEntryWords } from '@/domain/workoutDay';
+import { LinkedWorkout } from '@/ui/LinkedWorkout';
 import { workoutTypeColor } from '@/domain/workoutTypeColor';
 import {
   reminderSettingWords,
@@ -553,6 +555,8 @@ export function WorkoutCalendar({
         const entry = sessionEntryWords(session, matched, age, now);
         const line = entry.startsWith(`${typeWord} ·`) ? `${colorLabel}${entry.slice(typeWord.length)}` : entry;
         const routeLine = matched ? routeSummaryLine(matched) : null;
+        // A done session that a watch also recorded shows that workout's figures. Its minutes are counted once.
+        const linked = session.doneAt ? overlappingWorkout(session, workouts) : null;
         return (
           <View key={session.id} style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -568,6 +572,7 @@ export function WorkoutCalendar({
               ) : null}
             </View>
             {routeLine ? <T>{routeLine}</T> : null}
+            {linked ? <LinkedWorkout workout={linked} /> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {session.doneAt ? null : (
                 <Pressable accessibilityRole="button" accessibilityLabel={`Mark ${SESSION_TYPE_LABEL[session.sessionType]} done`} onPress={() => { void markDone(session); }} style={{ minHeight: 44, justifyContent: 'center' }}>
