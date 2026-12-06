@@ -935,3 +935,82 @@ _reverse_lunge_raw=reverse_lunge
 def reverse_lunge(x): return _lift_feet(_reverse_lunge_raw(x))
 _jumping_lunge_raw=jumping_lunge
 def jumping_lunge(x): return _lift_feet(_jumping_lunge_raw(x))
+
+# ------------------------------------------------------------------ Arms: side-on push-ups (diamond, on dumbbells)
+def _pushup_side(d, hand_y, bell=False, diamond=False, bottom=38):
+    """Side view like the other floor moves. d: 0 up, 1 down. Hands under the shoulders; elbows go back along the ribs.
+    bell: hands grip dumbbells lying parallel on the floor, so the chest can go below hand level."""
+    ball=(430,FL-4); ank=foot_ankle(ball,64)
+    reach=(UARM+FARM)*0.985
+    sy_top=hand_y-reach; sy_bot=FL-bottom
+    sy=sy_top+(sy_bot-sy_top)*d
+    sx=176
+    sh=(sx,sy)
+    hip=add(sh, mul(unit(sub(ank,sh)),TORSO))
+    hand=(sx-6, hand_y)
+    hold=(lambda h,e: f'<g transform="translate({h[0]:.1f} {h[1]:.1f}) scale(1.3) translate({-h[0]:.1f} {-h[1]:.1f})">'+dumbbell(h,0)+'</g>') if bell else None
+    pose=dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=64,far_ankle=(ank[0]+8,ank[1]),far_foot=64,
+              near_hand=hand,far_hand=(hand[0]+(3 if diamond else 12),hand[1]),tilt=34,leg_prefer=(-0.6,0.8),arm_prefer=(1,-0.35),
+              near_hold=hold,far_hold=hold,_ground=(60,FL,380))
+    return pose
+def diamond_push_up(x):
+    """Side-on like the regular push-up. Hands together under the chest (the near hand hides the far one), elbows tuck
+    back along the ribs as the chest lowers to the hands. A small diamond on the mat shows the hand shape. Two reps in 6 s."""
+    d=sm(2*x)
+    p=_pushup_side(d, FL-12, diamond=True)
+    hx=170
+    p['_front']=(f'<path d="M{hx-22} {FL-1} L{hx} {FL-7} L{hx+22} {FL-1} L{hx} {FL+5} Z" fill="#26262B" stroke="#B9794A" stroke-width="2" stroke-linejoin="round"/>') if False else ''
+    p['_back']=f'<path d="M{hx-24} {FL+2} L{hx} {FL-6} L{hx+24} {FL+2} L{hx} {FL+10} Z" fill="#0A0A0A" stroke="#C88550" stroke-width="2.5" stroke-linejoin="round"/>'
+    return p
+def dumbbell_push_up(x):
+    """Side-on. Hands grip dumbbells lying on the floor, handles parallel (pointing forward). The chest goes below hand
+    level for a deeper range, then presses back up. Two reps in 6 s."""
+    d=sm(2*x)
+    return _pushup_side(d, FL-30, bell=True, bottom=30)
+MOVES.append('dumbbell_push_up')
+
+# ------------------------------------------------------------------ Arms on the flat bench
+def skull_crusher(x):
+    """Flat bench, three-quarter view like the bench press. Upper arms stay upright; only the elbows bend, lowering the
+    dumbbells (palms facing in) to either side of the head, then straightening again. Two reps in 6 s."""
+    d=hold((x*2)%1.0,0.36)                     # 1 = lowered
+    a=math.radians(8+98*d)                     # forearm angle from vertical toward the head
+    def arm(sd):
+        sh=(sd*50,198,BN_H+24)
+        el=(sh[0]-sd*4, sh[1]+14, sh[2]+76)
+        wr=(el[0]-sd*6*(1-d)-sd*0, el[1]+72*math.sin(a), el[2]+72*math.cos(a))
+        return sh,el,wr
+    return _bench_scene(arm,(0,1,0))
+def close_grip_press(x):
+    """Flat bench, three-quarter view. Dumbbells held together over the chest, palms facing in. Lower them to the chest
+    with the elbows tucked in along the ribs, then press back up. Two reps in 6 s."""
+    d=1-hold((x*2)%1.0,0.36)                   # 1 = top
+    def arm(sd):
+        sh=(sd*50,198,BN_H+24)
+        lo=(sd*30,178,BN_H+60); hi=(sd*14,196,BN_H+24+150)
+        w=tuple(lo[i]+(hi[i]-lo[i])*_ease(d) for i in range(3))
+        el,w=_ik3(sh,w,80,74,(sd*0.35,-0.9,-0.7))
+        return sh,el,w
+    return _bench_scene(arm,(0,1,0))
+MOVES.extend(['skull_crusher','close_grip_press'])
+
+def concentration_curl(x):
+    """Side view, seated on the end of a flat bench, leaning forward, working elbow braced on the inner thigh.
+    The forearm swings from hanging to fully curled; the dumbbell is seen end-on (palm up). Two reps in 6 s."""
+    d=sm(2*x)
+    hip=(318,312); lean=46
+    sh=sh_from(hip,lean)
+    kn=(hip[0]-86, hip[1]+16)
+    ank=(kn[0]-4,ANK)
+    el=(kn[0]+34, kn[1]-34)                    # on the inner thigh, just above the knee
+    fang=4+132*d                               # forearm: 4 hanging, 136 curled up
+    hand=polar(el,fang,FARM)
+    rest=(kn[0]+26,kn[1]-30)                   # other hand resting on the thigh
+    bell=lambda h,e: _end_bell(h[0],h[1])
+    seat_y=hip[1]+26
+    back=(f'<rect x="{hip[0]-62}" y="{seat_y}" width="150" height="16" rx="6" fill="#2A2A2D"/>'
+          f'<rect x="{hip[0]-42}" y="{seat_y+14}" width="10" height="{FL-seat_y-14}" fill="#202022"/><rect x="{hip[0]+60}" y="{seat_y+14}" width="10" height="{FL-seat_y-14}" fill="#202022"/>')
+    return dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=0,far_ankle=(ank[0]+26,ank[1]),far_foot=0,
+                near_hand=hand,near_elbow=el,far_hand=rest,far_elbow=(rest[0]+22,rest[1]-26),near_hold=bell,tilt=30,
+                arm_prefer=(1,0.2),leg_prefer=(-1,0.1),_back=back)
+MOVES.append('concentration_curl')

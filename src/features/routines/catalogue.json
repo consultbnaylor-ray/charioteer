@@ -181,6 +181,30 @@
       "defaultReps": 10
     },
     {
+      "id": "dumbbell-push-up",
+      "name": "Dumbbell push-ups",
+      "cues": ["Hands on dumbbells, handles parallel.", "Body straight, head to heels.", "Chest below your hands, then press."],
+      "defaultReps": 10
+    },
+    {
+      "id": "skull-crusher",
+      "name": "Skull crushers",
+      "cues": ["Lie on a flat bench, arms straight up.", "Only your elbows bend: lower beside your head.", "Straighten your arms."],
+      "defaultReps": 10
+    },
+    {
+      "id": "close-grip-dumbbell-press",
+      "name": "Close-grip dumbbell press",
+      "cues": ["Lie on a flat bench, dumbbells together over your chest.", "Lower with your elbows tucked in.", "Press back up."],
+      "defaultReps": 10
+    },
+    {
+      "id": "concentration-curl",
+      "name": "Concentration curls",
+      "cues": ["Sit on the bench, elbow on your inner thigh.", "Curl up without swinging.", "Lower slowly."],
+      "defaultReps": 10
+    },
+    {
       "id": "dumbbell-bench-fly",
       "name": "Dumbbell bench fly",
       "cues": ["Lie on a flat bench, a soft bend in your elbows.", "Open wide until your hands reach chest level.", "Squeeze back together over your chest."],
@@ -344,7 +368,7 @@
     {
       "id": "arms",
       "name": "Arms",
-      "blurb": "Bodyweight arms. A sturdy chair for dips.",
+      "blurb": "Dumbbells and bodyweight. A sturdy chair for dips.",
       "sessionType": "strength",
       "levels": [
         {
@@ -352,12 +376,14 @@
           "name": "Beginner",
           "restSeconds": 45,
           "schedule": "2–3 days a week, not back to back.",
+          "note": "Light dumbbells and a sturdy chair.",
           "rounds": 1,
           "days": [
             {
               "day": 1,
               "moves": [
                 { "exerciseId": "knee-push-up", "sets": 2, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "bicep-curl", "sets": 2, "reps": 10, "repsMax": 12 },
                 { "exerciseId": "tricep-dip", "sets": 2, "reps": 8, "repsMax": 12 },
                 { "exerciseId": "plank-shoulder-tap", "seconds": 20 }
               ]
@@ -366,6 +392,7 @@
               "day": 2,
               "moves": [
                 { "exerciseId": "incline-push-up", "sets": 2, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "hammer-curl", "sets": 2, "reps": 10, "repsMax": 12 },
                 { "exerciseId": "tricep-dip", "sets": 2, "reps": 8, "repsMax": 12 },
                 { "exerciseId": "plank-shoulder-tap", "seconds": 20 }
               ]
@@ -374,7 +401,8 @@
               "day": 3,
               "moves": [
                 { "exerciseId": "knee-push-up", "sets": 2, "reps": 10, "repsMax": 12 },
-                { "exerciseId": "tricep-dip", "sets": 2, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "bicep-curl", "sets": 2, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "overhead-triceps-extension", "sets": 2, "reps": 10, "repsMax": 12 },
                 { "exerciseId": "plank-shoulder-tap", "seconds": 30 }
               ]
             }
@@ -385,13 +413,16 @@
           "name": "Intermediate",
           "restSeconds": 45,
           "schedule": "2–3 days a week, not back to back.",
+          "note": "Dumbbells and a sturdy chair.",
           "rounds": 1,
           "days": [
             {
               "day": 1,
               "moves": [
                 { "exerciseId": "push-up", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "bicep-curl", "sets": 3, "reps": 8, "repsMax": 12 },
                 { "exerciseId": "tricep-dip", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "overhead-triceps-extension", "sets": 3, "reps": 8, "repsMax": 12 },
                 { "exerciseId": "plank-shoulder-tap", "seconds": 30 }
               ]
             },
@@ -400,6 +431,7 @@
               "moves": [
                 { "exerciseId": "push-up", "sets": 3, "reps": 8, "repsMax": 12 },
                 { "exerciseId": "diamond-push-up", "sets": 3, "reps": 6, "repsMax": 10 },
+                { "exerciseId": "hammer-curl", "sets": 3, "reps": 8, "repsMax": 12 },
                 { "exerciseId": "tricep-dip", "sets": 3, "reps": 10, "repsMax": 12 }
               ]
             },
@@ -408,6 +440,8 @@
               "moves": [
                 { "exerciseId": "push-up", "sets": 3, "reps": 10, "repsMax": 15 },
                 { "exerciseId": "diamond-push-up", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "bicep-curl", "sets": 3, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "overhead-triceps-extension", "sets": 3, "reps": 8, "repsMax": 12 },
                 { "exerciseId": "plank-shoulder-tap", "seconds": 40 }
               ]
             }
@@ -418,13 +452,16 @@
           "name": "Advanced",
           "restSeconds": 30,
           "schedule": "2–3 days a week, not back to back.",
+          "note": "Needs dumbbells and a flat bench.",
           "rounds": 1,
           "days": [
             {
               "day": 1,
               "moves": [
-                { "exerciseId": "push-up", "sets": 4, "reps": 10, "repsMax": 15, "note": "3 s lowering." },
+                { "exerciseId": "dumbbell-push-up", "sets": 4, "reps": 10, "repsMax": 15, "note": "3 s lowering." },
                 { "exerciseId": "diamond-push-up", "sets": 4, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "bicep-curl", "sets": 4, "reps": 6, "repsMax": 12 },
+                { "exerciseId": "skull-crusher", "sets": 4, "reps": 8, "repsMax": 12 },
                 { "exerciseId": "tricep-dip", "sets": 4, "reps": 12, "repsMax": 15 },
                 { "exerciseId": "plank-shoulder-tap", "seconds": 45 }
               ]
@@ -433,17 +470,21 @@
               "day": 2,
               "moves": [
                 { "exerciseId": "pike-push-up", "sets": 4, "reps": 6, "repsMax": 12 },
-                { "exerciseId": "diamond-push-up", "sets": 4, "reps": 10, "repsMax": 15 },
-                { "exerciseId": "tricep-dip", "sets": 4, "reps": 12, "repsMax": 15 },
-                { "exerciseId": "plank-shoulder-tap", "seconds": 45 }
+                { "exerciseId": "close-grip-dumbbell-press", "sets": 4, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "hammer-curl", "sets": 4, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "concentration-curl", "sets": 3, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "overhead-triceps-extension", "sets": 4, "reps": 8, "repsMax": 12 },
+                { "exerciseId": "tricep-dip", "sets": 4, "reps": 12, "repsMax": 15 }
               ]
             },
             {
               "day": 3,
               "moves": [
-                { "exerciseId": "push-up", "sets": 4, "reps": 12, "repsMax": 20 },
+                { "exerciseId": "dumbbell-push-up", "sets": 4, "reps": 12, "repsMax": 20 },
                 { "exerciseId": "pike-push-up", "sets": 3, "reps": 8, "repsMax": 12 },
                 { "exerciseId": "diamond-push-up", "sets": 3, "reps": 10, "repsMax": 15, "note": "3 s lowering." },
+                { "exerciseId": "concentration-curl", "sets": 3, "reps": 10, "repsMax": 12 },
+                { "exerciseId": "skull-crusher", "sets": 3, "reps": 10, "repsMax": 12 },
                 { "exerciseId": "tricep-dip", "sets": 3, "reps": 15, "repsMax": 20 }
               ]
             }

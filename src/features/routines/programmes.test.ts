@@ -136,7 +136,7 @@ describe('levels progress', () => {
     const ids = (programmeId: string, levelId: string) => new Set(programme(programmeId).levels.find((level) => level.id === levelId)?.days.flatMap((day) => day.moves.map((move) => move.exerciseId)));
     for (const [programmeId, expected] of [
       ['legs', ['dumbbell-squat', 'dumbbell-rdl', 'bulgarian-split-squat', 'jump-squat', 'single-leg-calf-raise']],
-      ['arms', ['pike-push-up']],
+      ['arms', ['pike-push-up', 'dumbbell-push-up', 'skull-crusher', 'close-grip-dumbbell-press', 'concentration-curl']],
       ['core', ['weighted-sit-up', 'dumbbell-russian-twist', 'hanging-leg-raise', 'side-plank-hip-dip', 'long-lever-plank', 'hollow-rock']],
     ] as const) {
       const advanced = ids(programmeId, 'advanced');
@@ -440,5 +440,24 @@ describe('figures', () => {
     const player = readFileSync('src/features/routines/RoutinePlayer.tsx', 'utf8');
     expect(player).not.toContain('isDrawnMove');
     expect(player).not.toContain('<DrawnMove');
+  });
+
+  it('Arms uses dumbbells at every level, with the flat-bench moves and dumbbell push-ups only in Advanced', () => {
+    const arms = programme('arms');
+    const ids = (levelId: string) => new Set(arms.levels.find((level) => level.id === levelId)?.days.flatMap((day) => day.moves.map((move) => move.exerciseId)));
+    for (const levelId of ['beginner', 'intermediate', 'advanced']) {
+      const level = ids(levelId);
+      expect(['bicep-curl', 'hammer-curl', 'overhead-triceps-extension'].some((id) => level.has(id)), `${levelId} has a dumbbell move`).toBe(true);
+    }
+    for (const id of ['dumbbell-push-up', 'skull-crusher', 'close-grip-dumbbell-press', 'concentration-curl']) {
+      expect(ids('advanced').has(id)).toBe(true);
+      expect(ids('intermediate').has(id)).toBe(false);
+      expect(ids('beginner').has(id)).toBe(false);
+    }
+    // Advanced push-ups are the dumbbell version; Beginner and Intermediate keep their floor push-ups.
+    expect(ids('advanced').has('push-up')).toBe(false);
+    expect(ids('intermediate').has('push-up')).toBe(true);
+    expect(ids('beginner').has('knee-push-up')).toBe(true);
+    expect(arms.levels.find((level) => level.id === 'advanced')?.note).toBe('Needs dumbbells and a flat bench.');
   });
 });

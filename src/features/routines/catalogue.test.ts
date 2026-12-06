@@ -72,9 +72,9 @@ describe('routine catalogue', () => {
       }
     }
     const day = findRoutineSession(ROUTINE_CATALOGUE, 'arms', 'beginner', 1);
-    expect(day?.moves.map((move) => doseText(move))).toEqual(['2 × 8–12', '2 × 8–12', '20 s']);
+    expect(day?.moves.map((move) => doseText(move))).toEqual(['2 × 8–12', '2 × 10–12', '2 × 8–12', '20 s']);
     expect(playableSteps(day!).map((step) => step.exerciseId)).toEqual([
-      'knee-push-up', 'knee-push-up', 'tricep-dip', 'tricep-dip', 'plank-shoulder-tap',
+      'knee-push-up', 'knee-push-up', 'bicep-curl', 'bicep-curl', 'tricep-dip', 'tricep-dip', 'plank-shoulder-tap',
     ]);
     expect(moveLine('Knee push-ups', day!.moves[0]!)).toBe('Knee push-ups 2 × 8–12');
     expect(daySummary(['Squats 2 × 8–12', 'Glute bridges 2 × 8–12', 'Calf raises 2 × 8–12', 'Wall sit 20 s'])).toContain('+1');

@@ -160,6 +160,16 @@
       "file": "name-calf-raises.m4a",
       "durationMs": 1332
     },
+    "name-close-grip-dumbbell-press": {
+      "text": "Close-grip dumbbell press.",
+      "file": "name-close-grip-dumbbell-press.m4a",
+      "durationMs": 2413
+    },
+    "name-concentration-curls": {
+      "text": "Concentration curls.",
+      "file": "name-concentration-curls.m4a",
+      "durationMs": 2184
+    },
     "name-dead-bug": {
       "text": "Dead bug.",
       "file": "name-dead-bug.m4a",
@@ -194,6 +204,11 @@
       "text": "Dumbbell overhead press.",
       "file": "name-dumbbell-overhead-press.m4a",
       "durationMs": 2084
+    },
+    "name-dumbbell-push-ups": {
+      "text": "Dumbbell push-ups.",
+      "file": "name-dumbbell-push-ups.m4a",
+      "durationMs": 1704
     },
     "name-dumbbell-romanian-deadlifts": {
       "text": "Dumbbell Romanian deadlifts.",
@@ -380,6 +395,11 @@
       "file": "name-skater-jumps.m4a",
       "durationMs": 1561
     },
+    "name-skull-crushers": {
+      "text": "Skull crushers.",
+      "file": "name-skull-crushers.m4a",
+      "durationMs": 1615
+    },
     "name-squats": {
       "text": "Squats.",
       "file": "name-squats.m4a",
@@ -462,6 +482,8 @@
     "Bulgarian split squats": "name-bulgarian-split-squats",
     "Burpees": "name-burpees",
     "Calf raises": "name-calf-raises",
+    "Close-grip dumbbell press": "name-close-grip-dumbbell-press",
+    "Concentration curls": "name-concentration-curls",
     "Dead bug": "name-dead-bug",
     "Diamond push-ups": "name-diamond-push-ups",
     "Dumbbell bench fly": "name-dumbbell-bench-fly",
@@ -469,6 +491,7 @@
     "Dumbbell floor fly": "name-dumbbell-floor-fly",
     "Dumbbell floor press": "name-dumbbell-floor-press",
     "Dumbbell overhead press": "name-dumbbell-overhead-press",
+    "Dumbbell push-ups": "name-dumbbell-push-ups",
     "Dumbbell Romanian deadlifts": "name-dumbbell-romanian-deadlifts",
     "Dumbbell Russian twists": "name-dumbbell-russian-twists",
     "Dumbbell squats": "name-dumbbell-squats",
@@ -506,6 +529,7 @@
     "Side plank hip dips": "name-side-plank-hip-dips",
     "Single-leg calf raises": "name-single-leg-calf-raises",
     "Skater jumps": "name-skater-jumps",
+    "Skull crushers": "name-skull-crushers",
     "Squats": "name-squats",
     "Tricep dips": "name-tricep-dips",
     "Wall sit": "name-wall-sit",
@@ -686,6 +710,41 @@
       "set-3-of-3",
       "dose-12-to-20-reps"
     ],
+    "Close-grip dumbbell press. Set 1 of 4. 8 to 12 reps.": [
+      "name-close-grip-dumbbell-press",
+      "set-1-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Close-grip dumbbell press. Set 2 of 4. 8 to 12 reps.": [
+      "name-close-grip-dumbbell-press",
+      "set-2-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Close-grip dumbbell press. Set 3 of 4. 8 to 12 reps.": [
+      "name-close-grip-dumbbell-press",
+      "set-3-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Close-grip dumbbell press. Set 4 of 4. 8 to 12 reps.": [
+      "name-close-grip-dumbbell-press",
+      "set-4-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Concentration curls. Set 1 of 3. 10 to 12 reps.": [
+      "name-concentration-curls",
+      "set-1-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Concentration curls. Set 2 of 3. 10 to 12 reps.": [
+      "name-concentration-curls",
+      "set-2-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Concentration curls. Set 3 of 3. 10 to 12 reps.": [
+      "name-concentration-curls",
+      "set-3-of-3",
+      "dose-10-to-12-reps"
+    ],
     "Dead bug. 12 reps.": [
       "name-dead-bug",
       "dose-12-reps"
@@ -714,11 +773,6 @@
       "set-1-of-3",
       "dose-8-to-12-reps"
     ],
-    "Diamond push-ups. Set 1 of 4. 10 to 15 reps.": [
-      "name-diamond-push-ups",
-      "set-1-of-4",
-      "dose-10-to-15-reps"
-    ],
     "Diamond push-ups. Set 1 of 4. 8 to 12 reps.": [
       "name-diamond-push-ups",
       "set-1-of-4",
@@ -744,11 +798,6 @@
       "set-2-of-3",
       "dose-8-to-12-reps"
     ],
-    "Diamond push-ups. Set 2 of 4. 10 to 15 reps.": [
-      "name-diamond-push-ups",
-      "set-2-of-4",
-      "dose-10-to-15-reps"
-    ],
     "Diamond push-ups. Set 2 of 4. 8 to 12 reps.": [
       "name-diamond-push-ups",
       "set-2-of-4",
@@ -769,20 +818,10 @@
       "set-3-of-3",
       "dose-8-to-12-reps"
     ],
-    "Diamond push-ups. Set 3 of 4. 10 to 15 reps.": [
-      "name-diamond-push-ups",
-      "set-3-of-4",
-      "dose-10-to-15-reps"
-    ],
     "Diamond push-ups. Set 3 of 4. 8 to 12 reps.": [
       "name-diamond-push-ups",
       "set-3-of-4",
       "dose-8-to-12-reps"
-    ],
-    "Diamond push-ups. Set 4 of 4. 10 to 15 reps.": [
-      "name-diamond-push-ups",
-      "set-4-of-4",
-      "dose-10-to-15-reps"
     ],
     "Diamond push-ups. Set 4 of 4. 8 to 12 reps.": [
       "name-diamond-push-ups",
@@ -944,6 +983,46 @@
       "set-4-of-4",
       "dose-8-to-12-reps"
     ],
+    "Dumbbell push-ups. Set 1 of 4. 10 to 15 reps.": [
+      "name-dumbbell-push-ups",
+      "set-1-of-4",
+      "dose-10-to-15-reps"
+    ],
+    "Dumbbell push-ups. Set 1 of 4. 12 to 20 reps.": [
+      "name-dumbbell-push-ups",
+      "set-1-of-4",
+      "dose-12-to-20-reps"
+    ],
+    "Dumbbell push-ups. Set 2 of 4. 10 to 15 reps.": [
+      "name-dumbbell-push-ups",
+      "set-2-of-4",
+      "dose-10-to-15-reps"
+    ],
+    "Dumbbell push-ups. Set 2 of 4. 12 to 20 reps.": [
+      "name-dumbbell-push-ups",
+      "set-2-of-4",
+      "dose-12-to-20-reps"
+    ],
+    "Dumbbell push-ups. Set 3 of 4. 10 to 15 reps.": [
+      "name-dumbbell-push-ups",
+      "set-3-of-4",
+      "dose-10-to-15-reps"
+    ],
+    "Dumbbell push-ups. Set 3 of 4. 12 to 20 reps.": [
+      "name-dumbbell-push-ups",
+      "set-3-of-4",
+      "dose-12-to-20-reps"
+    ],
+    "Dumbbell push-ups. Set 4 of 4. 10 to 15 reps.": [
+      "name-dumbbell-push-ups",
+      "set-4-of-4",
+      "dose-10-to-15-reps"
+    ],
+    "Dumbbell push-ups. Set 4 of 4. 12 to 20 reps.": [
+      "name-dumbbell-push-ups",
+      "set-4-of-4",
+      "dose-12-to-20-reps"
+    ],
     "Dumbbell squats. Set 1 of 4. 10 to 12 reps.": [
       "name-dumbbell-squats",
       "set-1-of-4",
@@ -1075,6 +1154,11 @@
       "set-1-of-3",
       "dose-8-to-12-reps"
     ],
+    "Hammer curls. Set 1 of 4. 8 to 12 reps.": [
+      "name-hammer-curls",
+      "set-1-of-4",
+      "dose-8-to-12-reps"
+    ],
     "Hammer curls. Set 2 of 2. 10 to 12 reps.": [
       "name-hammer-curls",
       "set-2-of-2",
@@ -1085,9 +1169,24 @@
       "set-2-of-3",
       "dose-8-to-12-reps"
     ],
+    "Hammer curls. Set 2 of 4. 8 to 12 reps.": [
+      "name-hammer-curls",
+      "set-2-of-4",
+      "dose-8-to-12-reps"
+    ],
     "Hammer curls. Set 3 of 3. 8 to 12 reps.": [
       "name-hammer-curls",
       "set-3-of-3",
+      "dose-8-to-12-reps"
+    ],
+    "Hammer curls. Set 3 of 4. 8 to 12 reps.": [
+      "name-hammer-curls",
+      "set-3-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Hammer curls. Set 4 of 4. 8 to 12 reps.": [
+      "name-hammer-curls",
+      "set-4-of-4",
       "dose-8-to-12-reps"
     ],
     "Hanging leg raises. Set 1 of 3. 8 to 12 reps.": [
@@ -1449,11 +1548,6 @@
       "set-1-of-4",
       "dose-10-to-15-reps"
     ],
-    "Push-ups. Set 1 of 4. 12 to 20 reps.": [
-      "name-push-ups",
-      "set-1-of-4",
-      "dose-12-to-20-reps"
-    ],
     "Push-ups. Set 2 of 3. 10 to 15 reps.": [
       "name-push-ups",
       "set-2-of-3",
@@ -1468,11 +1562,6 @@
       "name-push-ups",
       "set-2-of-4",
       "dose-10-to-15-reps"
-    ],
-    "Push-ups. Set 2 of 4. 12 to 20 reps.": [
-      "name-push-ups",
-      "set-2-of-4",
-      "dose-12-to-20-reps"
     ],
     "Push-ups. Set 3 of 3. 10 to 15 reps.": [
       "name-push-ups",
@@ -1489,20 +1578,10 @@
       "set-3-of-4",
       "dose-10-to-15-reps"
     ],
-    "Push-ups. Set 3 of 4. 12 to 20 reps.": [
-      "name-push-ups",
-      "set-3-of-4",
-      "dose-12-to-20-reps"
-    ],
     "Push-ups. Set 4 of 4. 10 to 15 reps.": [
       "name-push-ups",
       "set-4-of-4",
       "dose-10-to-15-reps"
-    ],
-    "Push-ups. Set 4 of 4. 12 to 20 reps.": [
-      "name-push-ups",
-      "set-4-of-4",
-      "dose-12-to-20-reps"
     ],
     "Rear delt fly. Set 1 of 2. 12 to 15 reps.": [
       "name-rear-delt-fly",
@@ -1645,6 +1724,41 @@
     "Skater jumps. 40 seconds.": [
       "name-skater-jumps",
       "dose-40-seconds"
+    ],
+    "Skull crushers. Set 1 of 3. 10 to 12 reps.": [
+      "name-skull-crushers",
+      "set-1-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Skull crushers. Set 1 of 4. 8 to 12 reps.": [
+      "name-skull-crushers",
+      "set-1-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Skull crushers. Set 2 of 3. 10 to 12 reps.": [
+      "name-skull-crushers",
+      "set-2-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Skull crushers. Set 2 of 4. 8 to 12 reps.": [
+      "name-skull-crushers",
+      "set-2-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Skull crushers. Set 3 of 3. 10 to 12 reps.": [
+      "name-skull-crushers",
+      "set-3-of-3",
+      "dose-10-to-12-reps"
+    ],
+    "Skull crushers. Set 3 of 4. 8 to 12 reps.": [
+      "name-skull-crushers",
+      "set-3-of-4",
+      "dose-8-to-12-reps"
+    ],
+    "Skull crushers. Set 4 of 4. 8 to 12 reps.": [
+      "name-skull-crushers",
+      "set-4-of-4",
+      "dose-8-to-12-reps"
     ],
     "Squats. 20 seconds.": [
       "name-squats",
