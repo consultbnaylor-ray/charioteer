@@ -22,7 +22,32 @@ export type WimHofCue = {
   text: string;
   /** File name under assets/audio/wimhof-zagan/. */
   file: string;
+  /** Clip length including its trailing silence, in ms. Checked against the file by the tests. */
+  durationMs: number;
 };
+
+/** Measured from the m4a files (mvhd duration). The tests fail if a clip is re-recorded without updating these. */
+const CLIP_MS: Record<string, number> = {
+  'round-1-of-3': 6322,
+  'round-1-of-4': 6026,
+  'round-2-of-3': 3199,
+  'round-3-of-3': 3214,
+  'round-2-of-4': 3312,
+  'round-3-of-4': 3194,
+  'round-4-of-4': 3688,
+  'empty-hold': 5179,
+  'big-breath-in': 2637,
+  'hold-15': 1838,
+  'breathe-out': 951,
+  cap: 3462,
+  done: 2716,
+};
+
+function clip(id: string, text: string): WimHofCue {
+  const durationMs = CLIP_MS[id];
+  if (durationMs == null) throw new Error(`Wim Hof cue ${id} has no measured length`);
+  return { id, text, file: `${id}.m4a`, durationMs };
+}
 
 function cueStep(kind: WimHofStepKind, round: number): WimHofStep {
   return {
@@ -46,7 +71,7 @@ function readyCues(): WimHofCue[] {
       const text = wimHofSpokenLine(cueStep('ready', round), rounds);
       if (!text) continue;
       const id = `round-${round}-of-${rounds}`;
-      cues.push({ id, text, file: `${id}.m4a` });
+      cues.push(clip(id, text));
     }
   }
   return cues;
@@ -60,12 +85,12 @@ function mustLine(kind: WimHofStepKind, rounds: WimHofRounds = 3): string {
 
 export const WIM_HOF_CUES: readonly WimHofCue[] = [
   ...readyCues(),
-  { id: 'empty-hold', text: mustLine('emptyHold'), file: 'empty-hold.m4a' },
-  { id: 'big-breath-in', text: mustLine('bigIn'), file: 'big-breath-in.m4a' },
-  { id: 'hold-15', text: mustLine('hold'), file: 'hold-15.m4a' },
-  { id: 'breathe-out', text: mustLine('letGo'), file: 'breathe-out.m4a' },
-  { id: 'cap', text: wimHofCapSpoken(), file: 'cap.m4a' },
-  { id: 'done', text: wimHofDoneSpoken(), file: 'done.m4a' },
+  clip('empty-hold', mustLine('emptyHold')),
+  clip('big-breath-in', mustLine('bigIn')),
+  clip('hold-15', mustLine('hold')),
+  clip('breathe-out', mustLine('letGo')),
+  clip('cap', wimHofCapSpoken()),
+  clip('done', wimHofDoneSpoken()),
 ];
 
 const CUE_BY_TEXT = new Map(WIM_HOF_CUES.map((cue) => [cue.text, cue]));

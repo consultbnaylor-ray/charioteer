@@ -2,11 +2,26 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { CUE_DUCK_GAIN, cueDuckGain, setCueDuck } from '@/audio/cueDuck';
+import { WIM_HOF_ROUND_CHOICES, buildWimHofPlan, wimHofSpokenLine } from '@/domain/wimHof';
 import {
   WIM_HOF_CUES,
   allWimHofSpokenLines,
   wimHofCueForLine,
 } from '@/domain/wimHofCues';
+
+/** Duration in ms from the m4a's mvhd box. */
+function m4aDurationMs(path: string): number {
+  const buf = readFileSync(path);
+  const at = buf.indexOf('mvhd');
+  if (at < 0) throw new Error(`${path} has no mvhd box`);
+  const version = buf[at + 4];
+  const timescale = version === 1 ? buf.readUInt32BE(at + 4 + 4 + 16) : buf.readUInt32BE(at + 4 + 4 + 8);
+  const duration = version === 1 ? Number(buf.readBigUInt64BE(at + 4 + 4 + 20)) : buf.readUInt32BE(at + 4 + 4 + 12);
+  return (duration / timescale) * 1000;
+}
+
+/** Time for expo-audio to load and start a bundled clip, plus a little room. */
+const START_MARGIN_MS = 300;
 
 afterEach(() => {
   setCueDuck(false);
@@ -56,6 +71,27 @@ describe('Wim Hof Zagan cues', () => {
     expect(total).toBeLessThan(1024 * 1024);
   });
 
+  it('knows each clip\'s real length', () => {
+    for (const cue of WIM_HOF_CUES) {
+      expect(Math.abs(m4aDurationMs(`assets/audio/wimhof-zagan/${cue.file}`) - cue.durationMs)).toBeLessThan(25);
+    }
+  });
+
+  it('gives every spoken step long enough for its clip to finish before the next step begins', () => {
+    for (const rounds of WIM_HOF_ROUND_CHOICES) {
+      const plan = buildWimHofPlan(rounds, Array.from({ length: rounds }, () => 60_000));
+      for (const step of plan) {
+        const line = wimHofSpokenLine(step, rounds);
+        if (!line) continue;
+        const cue = wimHofCueForLine(line);
+        expect(cue).not.toBeNull();
+        // The empty-lungs hold is ended by the user's tap, which stops the line on purpose.
+        if (step.open) continue;
+        expect(step.ms, `${cue!.id} in round ${step.round}`).toBeGreaterThanOrEqual(cue!.durationMs + START_MARGIN_MS);
+      }
+    }
+  });
+
   it('plays the bundled clip through speakIfGated, still gated, and falls back to expo-speech', () => {
     const speech = readFileSync('src/activity/speakLine.ts', 'utf8');
     const screen = readFileSync('src/ui/WimHofBreathing.tsx', 'utf8');
@@ -75,6 +111,7 @@ describe('Wim Hof Zagan cues', () => {
     expect(player).toContain('setCueDuck(true)');
     expect(player).toContain('setCueDuck(false)');
     expect(player).toContain('didJustFinish');
+    expect(player).toContain('keepAudioSessionActive: true');
     expect(music).toContain('cueDuckGain()');
     expect(music).toContain('onCueDuckChange');
     expect(readFileSync('supabase/functions/_shared/voice.ts', 'utf8')).toContain("voice: 'leo'");
