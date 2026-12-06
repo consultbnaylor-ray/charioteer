@@ -28,19 +28,19 @@ export type WimHofCue = {
 
 /** Measured from the m4a files (mvhd duration). The tests fail if a clip is re-recorded without updating these. */
 const CLIP_MS: Record<string, number> = {
-  'round-1-of-3': 6322,
-  'round-1-of-4': 6026,
-  'round-2-of-3': 3199,
-  'round-3-of-3': 3214,
-  'round-2-of-4': 3312,
-  'round-3-of-4': 3194,
-  'round-4-of-4': 3688,
-  'empty-hold': 5179,
-  'big-breath-in': 2637,
-  'hold-15': 1838,
-  'breathe-out': 951,
-  cap: 3462,
-  done: 2716,
+  'round-1-of-3': 6919,
+  'round-1-of-4': 6765,
+  'round-2-of-3': 3709,
+  'round-3-of-3': 3704,
+  'round-2-of-4': 3935,
+  'round-3-of-4': 3674,
+  'round-4-of-4': 4305,
+  'empty-hold': 5775,
+  'big-breath-in': 3295,
+  'hold-15': 2405,
+  'breathe-out': 1596,
+  cap: 4060,
+  done: 3364,
 };
 
 function clip(id: string, text: string): WimHofCue {

@@ -6,149 +6,149 @@
     "language": "en",
     "speed": 0.9,
     "source": "wav 48 kHz",
-    "post": "silence trimmed, 5 ms fade-in, about -16 LUFS (peak limited at -1 dBFS), 350 ms trailing silence, AAC mono 48 kHz 96 kbps"
+    "post": "start trimmed to 50 ms before the speech, ending kept to the end of its natural decay (nothing above -75 dBFS cut), 5 ms fade-in, about -16 LUFS (peak limited at -1.5 dBFS), then 500 ms of digital silence, AAC mono 48 kHz 96 kbps (scripts/zagan-audio/encode.py; scripts/zagan-audio/check_tails.py checks every ending)"
   },
-  "composition": "spokenCue(step) = name + '.' + (setCount > 1 ? ' Set i of n.' : '') + ' ' + dose + (say ? ' ' + say : ''). Play the clips for each part in order (each clip already ends with about 350 ms of silence). If any part has no clip, use expo-speech for the whole line.",
+  "composition": "spokenCue(step) = name + '.' + (setCount > 1 ? ' Set i of n.' : '') + ' ' + dose + (say ? ' ' + say : ''). Play the clips for each part in order (each clip already ends with at least 300 ms of quiet tail, usually about 550 to 650 ms). If any part has no clip, use expo-speech for the whole line.",
   "clips": {
     "dose-10-reps": {
       "text": "10 reps.",
       "file": "dose-10-reps.m4a",
-      "durationMs": 1358
+      "durationMs": 1680
     },
     "dose-10-reps-hold-10-seconds": {
       "text": "10 reps. Hold 10 seconds.",
       "file": "dose-10-reps-hold-10-seconds.m4a",
-      "durationMs": 2988
+      "durationMs": 3360
     },
     "dose-10-to-12-reps": {
       "text": "10 to 12 reps.",
       "file": "dose-10-to-12-reps.m4a",
-      "durationMs": 1658
+      "durationMs": 2070
     },
     "dose-10-to-15-reps": {
       "text": "10 to 15 reps.",
       "file": "dose-10-to-15-reps.m4a",
-      "durationMs": 1730
+      "durationMs": 2105
     },
     "dose-12-reps": {
       "text": "12 reps.",
       "file": "dose-12-reps.m4a",
-      "durationMs": 1389
+      "durationMs": 1675
     },
     "dose-12-to-15-reps": {
       "text": "12 to 15 reps.",
       "file": "dose-12-to-15-reps.m4a",
-      "durationMs": 2063
+      "durationMs": 2390
     },
     "dose-12-to-20-reps": {
       "text": "12 to 20 reps.",
       "file": "dose-12-to-20-reps.m4a",
-      "durationMs": 1815
+      "durationMs": 2160
     },
     "dose-15-to-20-reps": {
       "text": "15 to 20 reps.",
       "file": "dose-15-to-20-reps.m4a",
-      "durationMs": 2065
+      "durationMs": 2490
     },
     "dose-2-reps": {
       "text": "2 reps.",
       "file": "dose-2-reps.m4a",
-      "durationMs": 1212
+      "durationMs": 1576
     },
     "dose-20-seconds": {
       "text": "20 seconds.",
       "file": "dose-20-seconds.m4a",
-      "durationMs": 1486
+      "durationMs": 1880
     },
     "dose-3-minutes": {
       "text": "3 minutes.",
       "file": "dose-3-minutes.m4a",
-      "durationMs": 1286
+      "durationMs": 1601
     },
     "dose-30-seconds": {
       "text": "30 seconds.",
       "file": "dose-30-seconds.m4a",
-      "durationMs": 1392
+      "durationMs": 1790
     },
     "dose-30-seconds-each-side": {
       "text": "30 seconds each side.",
       "file": "dose-30-seconds-each-side.m4a",
-      "durationMs": 2192
+      "durationMs": 2520
     },
     "dose-4-minutes": {
       "text": "4 minutes.",
       "file": "dose-4-minutes.m4a",
-      "durationMs": 1338
+      "durationMs": 1775
     },
     "dose-4-reps": {
       "text": "4 reps.",
       "file": "dose-4-reps.m4a",
-      "durationMs": 1284
+      "durationMs": 1576
     },
     "dose-40-seconds": {
       "text": "40 seconds.",
       "file": "dose-40-seconds.m4a",
-      "durationMs": 1426
+      "durationMs": 1790
     },
     "dose-45-seconds": {
       "text": "45 seconds.",
       "file": "dose-45-seconds.m4a",
-      "durationMs": 1656
+      "durationMs": 2045
     },
     "dose-6-reps": {
       "text": "6 reps.",
       "file": "dose-6-reps.m4a",
-      "durationMs": 1339
+      "durationMs": 1720
     },
     "dose-6-reps-hold-5-seconds": {
       "text": "6 reps. Hold 5 seconds.",
       "file": "dose-6-reps-hold-5-seconds.m4a",
-      "durationMs": 2943
+      "durationMs": 3295
     },
     "dose-6-reps-hold-8-seconds": {
       "text": "6 reps. Hold 8 seconds.",
       "file": "dose-6-reps-hold-8-seconds.m4a",
-      "durationMs": 2905
+      "durationMs": 3250
     },
     "dose-6-to-10-reps": {
       "text": "6 to 10 reps.",
       "file": "dose-6-to-10-reps.m4a",
-      "durationMs": 1730
+      "durationMs": 2070
     },
     "dose-6-to-12-reps": {
       "text": "6 to 12 reps.",
       "file": "dose-6-to-12-reps.m4a",
-      "durationMs": 1838
+      "durationMs": 2220
     },
     "dose-8-reps": {
       "text": "8 reps.",
       "file": "dose-8-reps.m4a",
-      "durationMs": 1201
+      "durationMs": 1540
     },
     "dose-8-to-10-reps": {
       "text": "8 to 10 reps.",
       "file": "dose-8-to-10-reps.m4a",
-      "durationMs": 1740
+      "durationMs": 2115
     },
     "dose-8-to-12-reps": {
       "text": "8 to 12 reps.",
       "file": "dose-8-to-12-reps.m4a",
-      "durationMs": 1708
+      "durationMs": 2035
     },
     "name-bicep-curls": {
       "text": "Bicep curls.",
       "file": "name-bicep-curls.m4a",
-      "durationMs": 1512
+      "durationMs": 1875
     },
     "name-bird-dog": {
       "text": "Bird dog.",
       "file": "name-bird-dog.m4a",
-      "durationMs": 1283
+      "durationMs": 1596
     },
     "name-bulgarian-split-squats": {
       "text": "Bulgarian split squats.",
       "file": "name-bulgarian-split-squats.m4a",
-      "durationMs": 2354
+      "durationMs": 2623
     },
     "name-burpees": {
       "text": "Burpees.",
@@ -158,27 +158,27 @@
     "name-calf-raises": {
       "text": "Calf raises.",
       "file": "name-calf-raises.m4a",
-      "durationMs": 1332
+      "durationMs": 1690
     },
     "name-close-grip-dumbbell-press": {
       "text": "Close-grip dumbbell press.",
       "file": "name-close-grip-dumbbell-press.m4a",
-      "durationMs": 2413
+      "durationMs": 2780
     },
     "name-concentration-curls": {
       "text": "Concentration curls.",
       "file": "name-concentration-curls.m4a",
-      "durationMs": 2184
+      "durationMs": 2605
     },
     "name-dead-bug": {
       "text": "Dead bug.",
       "file": "name-dead-bug.m4a",
-      "durationMs": 1212
+      "durationMs": 1511
     },
     "name-diamond-push-ups": {
       "text": "Diamond push-ups.",
       "file": "name-diamond-push-ups.m4a",
-      "durationMs": 1720
+      "durationMs": 2105
     },
     "name-dumbbell-bench-fly": {
       "text": "Dumbbell bench fly.",
@@ -193,117 +193,117 @@
     "name-dumbbell-floor-fly": {
       "text": "Dumbbell floor fly.",
       "file": "name-dumbbell-floor-fly.m4a",
-      "durationMs": 1989
+      "durationMs": 2297
     },
     "name-dumbbell-floor-press": {
       "text": "Dumbbell floor press.",
       "file": "name-dumbbell-floor-press.m4a",
-      "durationMs": 1964
+      "durationMs": 2307
     },
     "name-dumbbell-overhead-press": {
       "text": "Dumbbell overhead press.",
       "file": "name-dumbbell-overhead-press.m4a",
-      "durationMs": 2084
+      "durationMs": 2663
     },
     "name-dumbbell-push-ups": {
       "text": "Dumbbell push-ups.",
       "file": "name-dumbbell-push-ups.m4a",
-      "durationMs": 1704
+      "durationMs": 2005
     },
     "name-dumbbell-romanian-deadlifts": {
       "text": "Dumbbell Romanian deadlifts.",
       "file": "name-dumbbell-romanian-deadlifts.m4a",
-      "durationMs": 2554
+      "durationMs": 2920
     },
     "name-dumbbell-russian-twists": {
       "text": "Dumbbell Russian twists.",
       "file": "name-dumbbell-russian-twists.m4a",
-      "durationMs": 2123
+      "durationMs": 2490
     },
     "name-dumbbell-squats": {
       "text": "Dumbbell squats.",
       "file": "name-dumbbell-squats.m4a",
-      "durationMs": 1498
+      "durationMs": 1855
     },
     "name-easy-march": {
       "text": "Easy march.",
       "file": "name-easy-march.m4a",
-      "durationMs": 1376
+      "durationMs": 1790
     },
     "name-easy-row": {
       "text": "Easy row.",
       "file": "name-easy-row.m4a",
-      "durationMs": 1140
+      "durationMs": 1545
     },
     "name-easy-spin": {
       "text": "Easy spin.",
       "file": "name-easy-spin.m4a",
-      "durationMs": 1385
+      "durationMs": 1905
     },
     "name-glute-bridges": {
       "text": "Glute bridges.",
       "file": "name-glute-bridges.m4a",
-      "durationMs": 1509
+      "durationMs": 1925
     },
     "name-hammer-curls": {
       "text": "Hammer curls.",
       "file": "name-hammer-curls.m4a",
-      "durationMs": 1399
+      "durationMs": 1740
     },
     "name-hanging-leg-raises": {
       "text": "Hanging leg raises.",
       "file": "name-hanging-leg-raises.m4a",
-      "durationMs": 1925
+      "durationMs": 2297
     },
     "name-hard-burpees": {
       "text": "Hard burpees.",
       "file": "name-hard-burpees.m4a",
-      "durationMs": 1499
+      "durationMs": 1850
     },
     "name-hard-jump-squats": {
       "text": "Hard jump squats.",
       "file": "name-hard-jump-squats.m4a",
-      "durationMs": 1885
+      "durationMs": 2255
     },
     "name-hard-row": {
       "text": "Hard row.",
       "file": "name-hard-row.m4a",
-      "durationMs": 1124
+      "durationMs": 1561
     },
     "name-hard-spin": {
       "text": "Hard spin.",
       "file": "name-hard-spin.m4a",
-      "durationMs": 1365
+      "durationMs": 1790
     },
     "name-high-knees": {
       "text": "High knees.",
       "file": "name-high-knees.m4a",
-      "durationMs": 1271
+      "durationMs": 1576
     },
     "name-hollow-hold": {
       "text": "Hollow hold.",
       "file": "name-hollow-hold.m4a",
-      "durationMs": 1403
+      "durationMs": 1780
     },
     "name-hollow-rocks": {
       "text": "Hollow rocks.",
       "file": "name-hollow-rocks.m4a",
-      "durationMs": 1618
+      "durationMs": 1926
     },
     "name-incline-push-ups": {
       "text": "Incline push-ups.",
       "file": "name-incline-push-ups.m4a",
-      "durationMs": 1786
+      "durationMs": 2160
     },
     "name-jump-squats": {
       "text": "Jump squats.",
       "file": "name-jump-squats.m4a",
-      "durationMs": 1410
+      "durationMs": 1860
     },
     "name-jumping-jacks": {
       "text": "Jumping jacks.",
       "file": "name-jumping-jacks.m4a",
-      "durationMs": 1412
+      "durationMs": 1765
     },
     "name-jumping-lunges": {
       "text": "Jumping lunges.",
@@ -313,82 +313,82 @@
     "name-knee-push-ups": {
       "text": "Knee push-ups.",
       "file": "name-knee-push-ups.m4a",
-      "durationMs": 1565
+      "durationMs": 1900
     },
     "name-lateral-raise": {
       "text": "Lateral raise.",
       "file": "name-lateral-raise.m4a",
-      "durationMs": 1559
+      "durationMs": 1925
     },
     "name-long-lever-plank": {
       "text": "Long-lever plank.",
       "file": "name-long-lever-plank.m4a",
-      "durationMs": 1878
+      "durationMs": 2250
     },
     "name-mcgill-curl-up": {
       "text": "McGill curl-up.",
       "file": "name-mcgill-curl-up.m4a",
-      "durationMs": 1766
+      "durationMs": 2235
     },
     "name-mountain-climbers": {
       "text": "Mountain climbers.",
       "file": "name-mountain-climbers.m4a",
-      "durationMs": 1599
+      "durationMs": 1921
     },
     "name-overhead-triceps-extension": {
       "text": "Overhead triceps extension.",
       "file": "name-overhead-triceps-extension.m4a",
-      "durationMs": 2349
+      "durationMs": 2628
     },
     "name-pike-push-ups": {
       "text": "Pike push-ups.",
       "file": "name-pike-push-ups.m4a",
-      "durationMs": 1523
+      "durationMs": 1885
     },
     "name-plank": {
       "text": "Plank.",
       "file": "name-plank.m4a",
-      "durationMs": 924
+      "durationMs": 1210
     },
     "name-plank-shoulder-taps": {
       "text": "Plank shoulder taps.",
       "file": "name-plank-shoulder-taps.m4a",
-      "durationMs": 2036
+      "durationMs": 2287
     },
     "name-push-ups": {
       "text": "Push-ups.",
       "file": "name-push-ups.m4a",
-      "durationMs": 1090
+      "durationMs": 1365
     },
     "name-rear-delt-fly": {
       "text": "Rear delt fly.",
       "file": "name-rear-delt-fly.m4a",
-      "durationMs": 1585
+      "durationMs": 1921
     },
     "name-reverse-crunch": {
       "text": "Reverse crunch.",
       "file": "name-reverse-crunch.m4a",
-      "durationMs": 1548
+      "durationMs": 1885
     },
     "name-reverse-lunges": {
       "text": "Reverse lunges.",
       "file": "name-reverse-lunges.m4a",
-      "durationMs": 1650
+      "durationMs": 1921
     },
     "name-side-plank": {
       "text": "Side plank.",
       "file": "name-side-plank.m4a",
-      "durationMs": 1290
+      "durationMs": 1566
     },
     "name-side-plank-hip-dips": {
       "text": "Side plank hip dips.",
       "file": "name-side-plank-hip-dips.m4a",
-      "durationMs": 2186
+      "durationMs": 2605
     },
     "name-single-leg-calf-raises": {
       "text": "Single-leg calf raises.",
       "file": "name-single-leg-calf-raises.m4a",
-      "durationMs": 2393
+      "durationMs": 2700
     },
     "name-skater-jumps": {
       "text": "Skater jumps.",
@@ -398,82 +398,82 @@
     "name-skull-crushers": {
       "text": "Skull crushers.",
       "file": "name-skull-crushers.m4a",
-      "durationMs": 1615
+      "durationMs": 1936
     },
     "name-squats": {
       "text": "Squats.",
       "file": "name-squats.m4a",
-      "durationMs": 1198
+      "durationMs": 1525
     },
     "name-tricep-dips": {
       "text": "Tricep dips.",
       "file": "name-tricep-dips.m4a",
-      "durationMs": 1553
+      "durationMs": 1910
     },
     "name-wall-sit": {
       "text": "Wall sit.",
       "file": "name-wall-sit.m4a",
-      "durationMs": 1147
+      "durationMs": 1550
     },
     "name-weighted-decline-sit-ups": {
       "text": "Weighted decline sit-ups.",
       "file": "name-weighted-decline-sit-ups.m4a",
-      "durationMs": 2268
+      "durationMs": 2633
     },
     "say-hard-not-a-sprint-pace-yourself": {
       "text": "Hard, not a sprint. Pace yourself.",
       "file": "say-hard-not-a-sprint-pace-yourself.m4a",
-      "durationMs": 3535
+      "durationMs": 3945
     },
     "say-steady-rhythm": {
       "text": "Steady rhythm.",
       "file": "say-steady-rhythm.m4a",
-      "durationMs": 1405
+      "durationMs": 1855
     },
     "set-1-of-2": {
       "text": "Set 1 of 2.",
       "file": "set-1-of-2.m4a",
-      "durationMs": 1480
+      "durationMs": 1920
     },
     "set-1-of-3": {
       "text": "Set 1 of 3.",
       "file": "set-1-of-3.m4a",
-      "durationMs": 1578
+      "durationMs": 1916
     },
     "set-1-of-4": {
       "text": "Set 1 of 4.",
       "file": "set-1-of-4.m4a",
-      "durationMs": 1628
+      "durationMs": 1921
     },
     "set-2-of-2": {
       "text": "Set 2 of 2.",
       "file": "set-2-of-2.m4a",
-      "durationMs": 1544
+      "durationMs": 1930
     },
     "set-2-of-3": {
       "text": "Set 2 of 3.",
       "file": "set-2-of-3.m4a",
-      "durationMs": 1568
+      "durationMs": 1921
     },
     "set-2-of-4": {
       "text": "Set 2 of 4.",
       "file": "set-2-of-4.m4a",
-      "durationMs": 1583
+      "durationMs": 1926
     },
     "set-3-of-3": {
       "text": "Set 3 of 3.",
       "file": "set-3-of-3.m4a",
-      "durationMs": 1643
+      "durationMs": 2090
     },
     "set-3-of-4": {
       "text": "Set 3 of 4.",
       "file": "set-3-of-4.m4a",
-      "durationMs": 1622
+      "durationMs": 1926
     },
     "set-4-of-4": {
       "text": "Set 4 of 4.",
       "file": "set-4-of-4.m4a",
-      "durationMs": 1652
+      "durationMs": 1926
     }
   },
   "names": {

@@ -1,4 +1,6 @@
 import json, os, re, subprocess, sys, urllib.request
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'zagan-audio'))
+from encode import encode
 steps = json.load(open('steps.json'))
 def slug(s): return re.sub(r'[^a-z0-9]+','-',s.lower()).strip('-')
 def secs(n):
@@ -27,10 +29,5 @@ for k,(kind,text) in sorted(clips.items()):
         body = json.dumps({'text':text,'voice_id':'zagan','language':'en','speed':0.9,'output_format':{'codec':'wav','sample_rate':48000}}).encode()
         req = urllib.request.Request('https://api.x.ai/v1/tts', data=body, headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'})
         with urllib.request.urlopen(req, timeout=60) as r: open(rawp,'wb').write(r.read())
-    trim = 'silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.02,areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.02,areverse'
-    m = subprocess.run(['ffmpeg','-hide_banner','-i',rawp,'-af',trim+',loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json','-f','null','-'],capture_output=True,text=True).stderr
-    j = json.loads(m[m.rindex('{'):m.rindex('}')+1])
-    gain = -16.0 - float(j['input_i']) + CORR.get(k, 0.0)
-    ln = f"volume={gain:.2f}dB,alimiter=limit=0.89:attack=1:release=50:level=false"
-    subprocess.run(['ffmpeg','-y','-loglevel','error','-i',rawp,'-af',trim+',afade=t=in:d=0.005,'+ln+',aresample=48000,apad=pad_dur=0.35','-ac','1','-ar','48000','-c:a','aac','-b:a','96k','-movflags','+faststart',f'm4a/{k}.m4a'],check=True)
-    print(k, repr(text), flush=True)
+    # Shared encoder: keeps the whole ending, adds 0.5 s of silence (see ../zagan-audio/encode.py for why).
+    print(k, repr(text), encode(rawp, f'm4a/{k}.m4a', CORR.get(k, 0.0)), flush=True)

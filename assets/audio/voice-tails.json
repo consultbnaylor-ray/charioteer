@@ -1,0 +1,744 @@
+{
+ "assets/audio/wimhof-zagan/big-breath-in.m4a": {
+  "durationMs": 3295,
+  "tailMs": 597,
+  "endLevelDb": -58.2,
+  "deadStop": false,
+  "sha256": "ad0e49023f0f364f6fa9ad16c02b19a0777c2fe272a5b10820243f945736c6e4"
+ },
+ "assets/audio/wimhof-zagan/breathe-out.m4a": {
+  "durationMs": 1596,
+  "tailMs": 725,
+  "endLevelDb": -59.7,
+  "deadStop": false,
+  "sha256": "4b61248693996a8b997631b170c1ab2b41817c72ee002c9a1e8c9eb59f8fcf49"
+ },
+ "assets/audio/wimhof-zagan/cap.m4a": {
+  "durationMs": 4060,
+  "tailMs": 615,
+  "endLevelDb": -57.1,
+  "deadStop": false,
+  "sha256": "26d6ce1c92172aa1923b82aef25fc410b0502a230248c6e584e81c7a53173415"
+ },
+ "assets/audio/wimhof-zagan/done.m4a": {
+  "durationMs": 3364,
+  "tailMs": 661,
+  "endLevelDb": -58.5,
+  "deadStop": false,
+  "sha256": "913cf001b191f0885cbbf6736060a3c46d58ce753b1f16ff0499190481cc6cf8"
+ },
+ "assets/audio/wimhof-zagan/empty-hold.m4a": {
+  "durationMs": 5775,
+  "tailMs": 661,
+  "endLevelDb": -58.1,
+  "deadStop": false,
+  "sha256": "4fd031f9d57d034e05d9e74cd3b2ca115c924bca1d6b90313271ef2c2f0b1111"
+ },
+ "assets/audio/wimhof-zagan/hold-15.m4a": {
+  "durationMs": 2405,
+  "tailMs": 591,
+  "endLevelDb": -59.3,
+  "deadStop": false,
+  "sha256": "97139a0016307d0e90b665504120b23dd0a0f5c94fcfd59fd245cb40a2f3b977"
+ },
+ "assets/audio/wimhof-zagan/round-1-of-3.m4a": {
+  "durationMs": 6919,
+  "tailMs": 568,
+  "endLevelDb": -58.0,
+  "deadStop": false,
+  "sha256": "5bef5ba540775242f8681895e93d11fce9d5a597533f1dcf025ac5c232606374"
+ },
+ "assets/audio/wimhof-zagan/round-1-of-4.m4a": {
+  "durationMs": 6765,
+  "tailMs": 679,
+  "endLevelDb": -58.7,
+  "deadStop": false,
+  "sha256": "855e6ecfb607db5c0f012b5d4a46d9c9d7f4628f4779dc34f96abef4b7681839"
+ },
+ "assets/audio/wimhof-zagan/round-2-of-3.m4a": {
+  "durationMs": 3709,
+  "tailMs": 577,
+  "endLevelDb": -57.3,
+  "deadStop": false,
+  "sha256": "ba869ab28ecb76a1adfdf148479e8cc80e97b09712a217bdd04f6960f251809a"
+ },
+ "assets/audio/wimhof-zagan/round-2-of-4.m4a": {
+  "durationMs": 3935,
+  "tailMs": 687,
+  "endLevelDb": -60.0,
+  "deadStop": false,
+  "sha256": "335b32ea17c02640348598fffa51a0839b4420f005373f25b3f0deac5bba0f22"
+ },
+ "assets/audio/wimhof-zagan/round-3-of-3.m4a": {
+  "durationMs": 3704,
+  "tailMs": 557,
+  "endLevelDb": -59.6,
+  "deadStop": false,
+  "sha256": "a439ee168306a659e6a7c204facac61dc18992e283e2a83d41e03145a8ded5ea"
+ },
+ "assets/audio/wimhof-zagan/round-3-of-4.m4a": {
+  "durationMs": 3674,
+  "tailMs": 571,
+  "endLevelDb": -57.2,
+  "deadStop": false,
+  "sha256": "cfce6941a52f105a7767291f78e1b0dffc8459a4784bdfb8258ad03969dbf809"
+ },
+ "assets/audio/wimhof-zagan/round-4-of-4.m4a": {
+  "durationMs": 4305,
+  "tailMs": 654,
+  "endLevelDb": -58.3,
+  "deadStop": false,
+  "sha256": "929d35f047d38202e89687c91c51226dc7b95d86640333ca10ccc6fe04aff1b2"
+ },
+ "assets/audio/routines-zagan/dose-10-reps-hold-10-seconds.m4a": {
+  "durationMs": 3360,
+  "tailMs": 616,
+  "endLevelDb": -56.8,
+  "deadStop": false,
+  "sha256": "efc5a246fc918ace197b8172caed32ed6539a4047248e76059b965e845509513"
+ },
+ "assets/audio/routines-zagan/dose-10-reps.m4a": {
+  "durationMs": 1680,
+  "tailMs": 590,
+  "endLevelDb": -58.8,
+  "deadStop": false,
+  "sha256": "bb17dbe0b21fca8c6decc298d4692ce2673e32a2fc40673e824bb628d105d706"
+ },
+ "assets/audio/routines-zagan/dose-10-to-12-reps.m4a": {
+  "durationMs": 2070,
+  "tailMs": 636,
+  "endLevelDb": -59.8,
+  "deadStop": false,
+  "sha256": "619c2b143f4d5b276b90fef34cdd47e85ff7dee474abf24e323e18218f20848d"
+ },
+ "assets/audio/routines-zagan/dose-10-to-15-reps.m4a": {
+  "durationMs": 2105,
+  "tailMs": 617,
+  "endLevelDb": -59.9,
+  "deadStop": false,
+  "sha256": "0b18ee995bc65141aee7d09adfb0a28f7ab0a45766c85428f22545576a0934f1"
+ },
+ "assets/audio/routines-zagan/dose-12-reps.m4a": {
+  "durationMs": 1675,
+  "tailMs": 595,
+  "endLevelDb": -47.3,
+  "deadStop": false,
+  "sha256": "8dd0cb21a42ecd2b19ad7aeacb234aafde6b5c1c599a3103418267e8ef807366"
+ },
+ "assets/audio/routines-zagan/dose-12-to-15-reps.m4a": {
+  "durationMs": 2390,
+  "tailMs": 616,
+  "endLevelDb": -58.9,
+  "deadStop": false,
+  "sha256": "fbdf2e750cd9915e1a23e3a3c12e6ebbe5553a223604f6a8c11a3c0270d6976e"
+ },
+ "assets/audio/routines-zagan/dose-12-to-20-reps.m4a": {
+  "durationMs": 2160,
+  "tailMs": 656,
+  "endLevelDb": -57.8,
+  "deadStop": false,
+  "sha256": "bab9598ac14581417a722af78426602f9394c493dc93ad1723df2069b88c7066"
+ },
+ "assets/audio/routines-zagan/dose-15-to-20-reps.m4a": {
+  "durationMs": 2490,
+  "tailMs": 666,
+  "endLevelDb": -59.3,
+  "deadStop": false,
+  "sha256": "5f46977ea9731f3fd4236196dbe70c18695a81e3be3e70397cc0f3598dacda0d"
+ },
+ "assets/audio/routines-zagan/dose-2-reps.m4a": {
+  "durationMs": 1576,
+  "tailMs": 619,
+  "endLevelDb": -57.7,
+  "deadStop": false,
+  "sha256": "da2c143ff802e3c46f8dded91f4d24aa315b02ad19fed95e82515888fb7f9f56"
+ },
+ "assets/audio/routines-zagan/dose-20-seconds.m4a": {
+  "durationMs": 1880,
+  "tailMs": 679,
+  "endLevelDb": -56.5,
+  "deadStop": false,
+  "sha256": "3bc5ca106b79bda5787bcddf7df9056436ce804e5851bb9e0a43af50d2bece1b"
+ },
+ "assets/audio/routines-zagan/dose-3-minutes.m4a": {
+  "durationMs": 1601,
+  "tailMs": 611,
+  "endLevelDb": -59.9,
+  "deadStop": false,
+  "sha256": "c6e009fa354446cefc36f4d12a2bee7ff9c2328259d3a2c74f52cf616cf8486b"
+ },
+ "assets/audio/routines-zagan/dose-30-seconds-each-side.m4a": {
+  "durationMs": 2520,
+  "tailMs": 604,
+  "endLevelDb": -55.1,
+  "deadStop": false,
+  "sha256": "9af61565b95128f76a3c0d7e746c0e52766d207ea6a4814996fa62089ce405be"
+ },
+ "assets/audio/routines-zagan/dose-30-seconds.m4a": {
+  "durationMs": 1790,
+  "tailMs": 667,
+  "endLevelDb": -60.0,
+  "deadStop": false,
+  "sha256": "ed7c4de61310b8baa2d295b4de66d8f9cd08dd06883bf624cf851cfdc3e05e8a"
+ },
+ "assets/audio/routines-zagan/dose-4-minutes.m4a": {
+  "durationMs": 1775,
+  "tailMs": 722,
+  "endLevelDb": -59.4,
+  "deadStop": false,
+  "sha256": "9209b42ed9503557abc7462fe8be094d53f3b525e6f1f2e3bd1edeb0aeafe888"
+ },
+ "assets/audio/routines-zagan/dose-4-reps.m4a": {
+  "durationMs": 1576,
+  "tailMs": 594,
+  "endLevelDb": -57.9,
+  "deadStop": false,
+  "sha256": "24fa37e98c2fd11b2034977161c99c916dc0bebdf17e853a39ff448eb0a9ec3e"
+ },
+ "assets/audio/routines-zagan/dose-40-seconds.m4a": {
+  "durationMs": 1790,
+  "tailMs": 657,
+  "endLevelDb": -59.1,
+  "deadStop": false,
+  "sha256": "c6c09ab071bb1ecfcd69ab56147461c1e091b2fd67d44f2c28081833adceed2e"
+ },
+ "assets/audio/routines-zagan/dose-45-seconds.m4a": {
+  "durationMs": 2045,
+  "tailMs": 658,
+  "endLevelDb": -59.1,
+  "deadStop": false,
+  "sha256": "d22a9637b010c78064c363b410f97f5e3c24e857d98abb9581d88a524875b491"
+ },
+ "assets/audio/routines-zagan/dose-6-reps-hold-5-seconds.m4a": {
+  "durationMs": 3295,
+  "tailMs": 647,
+  "endLevelDb": -57.2,
+  "deadStop": false,
+  "sha256": "57bfc2e5a2bfb18fe24554e352493be2d8c8c00c36e56c46b635ebed269519c3"
+ },
+ "assets/audio/routines-zagan/dose-6-reps-hold-8-seconds.m4a": {
+  "durationMs": 3250,
+  "tailMs": 634,
+  "endLevelDb": -59.9,
+  "deadStop": false,
+  "sha256": "3cd733503ed44bb1d8d61d85ebb0925f54eb35cc74f413cec1247ae103207f38"
+ },
+ "assets/audio/routines-zagan/dose-6-reps.m4a": {
+  "durationMs": 1720,
+  "tailMs": 673,
+  "endLevelDb": -57.3,
+  "deadStop": false,
+  "sha256": "0a413f2a4dbb47d421a5d69ea91666ac56d6781b6ee84d72ea5181a27ca19e33"
+ },
+ "assets/audio/routines-zagan/dose-6-to-10-reps.m4a": {
+  "durationMs": 2070,
+  "tailMs": 606,
+  "endLevelDb": -57.6,
+  "deadStop": false,
+  "sha256": "36cdffeb2a69d774539d5ac1a8125ae5f38e88f476f437670b1c143860243cec"
+ },
+ "assets/audio/routines-zagan/dose-6-to-12-reps.m4a": {
+  "durationMs": 2220,
+  "tailMs": 665,
+  "endLevelDb": -57.9,
+  "deadStop": false,
+  "sha256": "b5693fd5ed88dfaf2644365f6680a651023071ecab57797e164a39e3b9be3c7d"
+ },
+ "assets/audio/routines-zagan/dose-8-reps.m4a": {
+  "durationMs": 1540,
+  "tailMs": 617,
+  "endLevelDb": -57.7,
+  "deadStop": false,
+  "sha256": "aa2ad97b9e0033bb798f50beff10910b23f4317f7a06eb80e6795b2318b6b929"
+ },
+ "assets/audio/routines-zagan/dose-8-to-10-reps.m4a": {
+  "durationMs": 2115,
+  "tailMs": 628,
+  "endLevelDb": -58.9,
+  "deadStop": false,
+  "sha256": "25fed06c32d2454d51a296bc68436d382a1be3232d44507fc78dcd77b817421d"
+ },
+ "assets/audio/routines-zagan/dose-8-to-12-reps.m4a": {
+  "durationMs": 2035,
+  "tailMs": 608,
+  "endLevelDb": -55.6,
+  "deadStop": false,
+  "sha256": "89beb77ec66ecc1fc9e933e19fe881b9ae547d7ec981a96a88a4ca8574be67a2"
+ },
+ "assets/audio/routines-zagan/name-bicep-curls.m4a": {
+  "durationMs": 1875,
+  "tailMs": 637,
+  "endLevelDb": -56.1,
+  "deadStop": false,
+  "sha256": "d56861a91beeb78ad1c652bff94cddef3e11adbf817e2bc570058d580a4ae32f"
+ },
+ "assets/audio/routines-zagan/name-bird-dog.m4a": {
+  "durationMs": 1596,
+  "tailMs": 595,
+  "endLevelDb": -58.3,
+  "deadStop": false,
+  "sha256": "f69b363085d5f7f479d927262a023f66bc4bc44f8ab5cba8397907460fb7d5ff"
+ },
+ "assets/audio/routines-zagan/name-bulgarian-split-squats.m4a": {
+  "durationMs": 2623,
+  "tailMs": 564,
+  "endLevelDb": -58.1,
+  "deadStop": false,
+  "sha256": "07da0f6acaecced5e14b7acc62e4e843940dd3447fe25df0518338024d28ad20"
+ },
+ "assets/audio/routines-zagan/name-burpees.m4a": {
+  "durationMs": 1048,
+  "tailMs": 367,
+  "endLevelDb": -49.8,
+  "deadStop": false,
+  "sha256": "b663857d2c19b57e9436f9674cf0b2f5935854af3fc77d03010b5fddfb543c07"
+ },
+ "assets/audio/routines-zagan/name-calf-raises.m4a": {
+  "durationMs": 1690,
+  "tailMs": 617,
+  "endLevelDb": -58.3,
+  "deadStop": false,
+  "sha256": "377042aa413d34a39accd04570a8432a090892644efcc4324fc4f88b57f6f64c"
+ },
+ "assets/audio/routines-zagan/name-close-grip-dumbbell-press.m4a": {
+  "durationMs": 2780,
+  "tailMs": 655,
+  "endLevelDb": -59.4,
+  "deadStop": false,
+  "sha256": "36e05eee7180ee9aea2e216240ec32b62ac5f021a29c0798f16b04a90a39bfb2"
+ },
+ "assets/audio/routines-zagan/name-concentration-curls.m4a": {
+  "durationMs": 2605,
+  "tailMs": 714,
+  "endLevelDb": -59.9,
+  "deadStop": false,
+  "sha256": "cc80a6baae40617c13b2bec093e7875da1649f8df6dbf051db1604b3a08d703b"
+ },
+ "assets/audio/routines-zagan/name-dead-bug.m4a": {
+  "durationMs": 1511,
+  "tailMs": 565,
+  "endLevelDb": -59.9,
+  "deadStop": false,
+  "sha256": "0bbee48d84ccb51d0d3b7f2f6d24db535876a1f8e7cf69e99ca30d4a43ac4780"
+ },
+ "assets/audio/routines-zagan/name-diamond-push-ups.m4a": {
+  "durationMs": 2105,
+  "tailMs": 662,
+  "endLevelDb": -57.5,
+  "deadStop": false,
+  "sha256": "2ee8b0cd5ee432b5419387dbcd1b3b4085eb887cf8f6845db1e7f673744f3b23"
+ },
+ "assets/audio/routines-zagan/name-dumbbell-bench-fly.m4a": {
+  "durationMs": 1737,
+  "tailMs": 359,
+  "endLevelDb": -51.8,
+  "deadStop": false,
+  "sha256": "193ccd0dbef286c8514f45e7b0884c8ef01e4ed9952b299cce6674bbdf6d7e88"
+ },
+ "assets/audio/routines-zagan/name-dumbbell-bench-press.m4a": {
+  "durationMs": 1929,
+  "tailMs": 361,
+  "endLevelDb": -51.0,
+  "deadStop": false,
+  "sha256": "ee445eda2f7cf17e5925329fbbdc256e33cbec5e00ebbb8bddba283d6b046258"
+ },
+ "assets/audio/routines-zagan/name-dumbbell-floor-fly.m4a": {
+  "durationMs": 2297,
+  "tailMs": 589,
+  "endLevelDb": -57.7,
+  "deadStop": false,
+  "sha256": "2ccbf7b0d4b644b9497f247ea4c707cf07a4f8aef7ab2b71d45754499503dc73"
+ },
+ "assets/audio/routines-zagan/name-dumbbell-floor-press.m4a": {
+  "durationMs": 2307,
+  "tailMs": 620,
+  "endLevelDb": -58.4,
+  "deadStop": false,
+  "sha256": "12902c36dacad81ccf273e1be04d444ef848e855d6222d425b3fcfec6836b645"
+ },
+ "assets/audio/routines-zagan/name-dumbbell-overhead-press.m4a": {
+  "durationMs": 2663,
+  "tailMs": 862,
+  "endLevelDb": -57.9,
+  "deadStop": false,
+  "sha256": "28833a6ede00a85701f12a572415e92ff04c1c5417382a70e6076966c30d22bd"
+ },
+ "assets/audio/routines-zagan/name-dumbbell-push-ups.m4a": {
+  "durationMs": 2005,
+  "tailMs": 595,
+  "endLevelDb": -55.3,
+  "deadStop": false,
+  "sha256": "feeab0a825d577e8f4b2a495cd342b4f06eeba961b88d07bbf9825eadc96aaec"
+ },
+ "assets/audio/routines-zagan/name-dumbbell-romanian-deadlifts.m4a": {
+  "durationMs": 2920,
+  "tailMs": 618,
+  "endLevelDb": -59.3,
+  "deadStop": false,
+  "sha256": "7bc55904ee86d2dfcc91082bac9ed545ce8fac22a93d2a97b715f3c80024b3b4"
+ },
+ "assets/audio/routines-zagan/name-dumbbell-russian-twists.m4a": {
+  "durationMs": 2490,
+  "tailMs": 651,
+  "endLevelDb": -57.1,
+  "deadStop": false,
+  "sha256": "0b08f7f7d6a93e01ec70662267759b3ec7e8f2e3bdd3c05227ea596386c6db2c"
+ },
+ "assets/audio/routines-zagan/name-dumbbell-squats.m4a": {
+  "durationMs": 1855,
+  "tailMs": 606,
+  "endLevelDb": -59.9,
+  "deadStop": false,
+  "sha256": "3cff62011cfda176f8502034b93f938aa92b8361ca28c09afae2738f4400ed80"
+ },
+ "assets/audio/routines-zagan/name-easy-march.m4a": {
+  "durationMs": 1790,
+  "tailMs": 707,
+  "endLevelDb": -56.1,
+  "deadStop": false,
+  "sha256": "7c652ad2a034db1da5cdb11ab3c044a20f849e17bc75f4c8de9ff49c414f7b15"
+ },
+ "assets/audio/routines-zagan/name-easy-row.m4a": {
+  "durationMs": 1545,
+  "tailMs": 632,
+  "endLevelDb": -58.9,
+  "deadStop": false,
+  "sha256": "6a33b1ecf4949706befb57abcdca63d2a59e17bf0eadf65cc91d8d4f55ea212c"
+ },
+ "assets/audio/routines-zagan/name-easy-spin.m4a": {
+  "durationMs": 1905,
+  "tailMs": 670,
+  "endLevelDb": -59.9,
+  "deadStop": false,
+  "sha256": "c2b37ff5a84d9f490dcc1286ef5725cc0c9bdd6e55d668d632a35ef80bc37fdd"
+ },
+ "assets/audio/routines-zagan/name-glute-bridges.m4a": {
+  "durationMs": 1925,
+  "tailMs": 676,
+  "endLevelDb": -58.8,
+  "deadStop": false,
+  "sha256": "daf1fcfc812afbf65256f2f9c3ccaf661493624b929e7c1f1a002b26cb1b5ec7"
+ },
+ "assets/audio/routines-zagan/name-hammer-curls.m4a": {
+  "durationMs": 1740,
+  "tailMs": 609,
+  "endLevelDb": -55.9,
+  "deadStop": false,
+  "sha256": "82f0cfeb8c37262236241b8cd8d9301362e6889ae4dee3cc125ecc7ba7eafbd6"
+ },
+ "assets/audio/routines-zagan/name-hanging-leg-raises.m4a": {
+  "durationMs": 2297,
+  "tailMs": 629,
+  "endLevelDb": -59.2,
+  "deadStop": false,
+  "sha256": "0fe0f547361dba1e59443c626e1fd6d307409c09187eebdead2eb26dfd390d33"
+ },
+ "assets/audio/routines-zagan/name-hard-burpees.m4a": {
+  "durationMs": 1850,
+  "tailMs": 651,
+  "endLevelDb": -58.9,
+  "deadStop": false,
+  "sha256": "316af465c91346ac3a9a2d8865e116e2c059095e231a0fad0f8a4505ca3cbfaa"
+ },
+ "assets/audio/routines-zagan/name-hard-jump-squats.m4a": {
+  "durationMs": 2255,
+  "tailMs": 636,
+  "endLevelDb": -58.2,
+  "deadStop": false,
+  "sha256": "4bdcdcb82273515dc39f27fa8c1853195974dbe166ddde7124d3ebad89556e9f"
+ },
+ "assets/audio/routines-zagan/name-hard-row.m4a": {
+  "durationMs": 1561,
+  "tailMs": 644,
+  "endLevelDb": -59.9,
+  "deadStop": false,
+  "sha256": "28df3cdfe096bf3c08762745e904159ff956232016923f04b80c124d703cc674"
+ },
+ "assets/audio/routines-zagan/name-hard-spin.m4a": {
+  "durationMs": 1790,
+  "tailMs": 607,
+  "endLevelDb": -59.9,
+  "deadStop": false,
+  "sha256": "3737b87dbe8677e3474e6b04150d7e0c14ef108670fa5209d58dc1352295dd72"
+ },
+ "assets/audio/routines-zagan/name-high-knees.m4a": {
+  "durationMs": 1576,
+  "tailMs": 604,
+  "endLevelDb": -58.4,
+  "deadStop": false,
+  "sha256": "67637152bfed5fd126e06552d65dd6d69d260a605da26ad3531e2008f1f5284e"
+ },
+ "assets/audio/routines-zagan/name-hollow-hold.m4a": {
+  "durationMs": 1780,
+  "tailMs": 632,
+  "endLevelDb": -57.9,
+  "deadStop": false,
+  "sha256": "ffc66f66533b7826b2c6d60bd2fadebb3bab77cda7b3b0bd1b83720b481b82c7"
+ },
+ "assets/audio/routines-zagan/name-hollow-rocks.m4a": {
+  "durationMs": 1926,
+  "tailMs": 611,
+  "endLevelDb": -56.7,
+  "deadStop": false,
+  "sha256": "43b5badc02a4f1f04a2822441166b8dad33a521ab2ff3ad8abca99876575c544"
+ },
+ "assets/audio/routines-zagan/name-incline-push-ups.m4a": {
+  "durationMs": 2160,
+  "tailMs": 686,
+  "endLevelDb": -58.2,
+  "deadStop": false,
+  "sha256": "a734136f967da85d166fa868a35b09f7a14cb2ce921182990b0a0aee1f43ca80"
+ },
+ "assets/audio/routines-zagan/name-jump-squats.m4a": {
+  "durationMs": 1860,
+  "tailMs": 702,
+  "endLevelDb": -59.0,
+  "deadStop": false,
+  "sha256": "0b410643301f40c37c655584d6a6dbcd1fd6898e16fd4a623cfe5601725ef91e"
+ },
+ "assets/audio/routines-zagan/name-jumping-jacks.m4a": {
+  "durationMs": 1765,
+  "tailMs": 641,
+  "endLevelDb": -59.8,
+  "deadStop": false,
+  "sha256": "349b5f39725dba5bb5e701bcbe5f409ce929d8e4e4ef0b830c757201161c3335"
+ },
+ "assets/audio/routines-zagan/name-jumping-lunges.m4a": {
+  "durationMs": 1698,
+  "tailMs": 357,
+  "endLevelDb": -49.7,
+  "deadStop": false,
+  "sha256": "e29832ae50627741bf63c2a4d036a5fcd532f611c9b7d90516a1858d3268b7f8"
+ },
+ "assets/audio/routines-zagan/name-knee-push-ups.m4a": {
+  "durationMs": 1900,
+  "tailMs": 610,
+  "endLevelDb": -58.9,
+  "deadStop": false,
+  "sha256": "dd9fe3dce03775855541b36f5ee0761f9847731bbb2a8e445b109ee46ea60f05"
+ },
+ "assets/audio/routines-zagan/name-lateral-raise.m4a": {
+  "durationMs": 1925,
+  "tailMs": 666,
+  "endLevelDb": -58.2,
+  "deadStop": false,
+  "sha256": "e91e980ff1fa8ee2ae5e7424a1c02d4d615681232139478300bba7c403d3058d"
+ },
+ "assets/audio/routines-zagan/name-long-lever-plank.m4a": {
+  "durationMs": 2250,
+  "tailMs": 636,
+  "endLevelDb": -59.7,
+  "deadStop": false,
+  "sha256": "5ebc7240fee2ff1feacb63d300944f7272f538493da388dc8bbc1b03fd0a3dfa"
+ },
+ "assets/audio/routines-zagan/name-mcgill-curl-up.m4a": {
+  "durationMs": 2235,
+  "tailMs": 700,
+  "endLevelDb": -56.8,
+  "deadStop": false,
+  "sha256": "ec606b9e52330959c3bc67dc8e30c1f1017f2449111b923b4a10d639b72a3868"
+ },
+ "assets/audio/routines-zagan/name-mountain-climbers.m4a": {
+  "durationMs": 1921,
+  "tailMs": 581,
+  "endLevelDb": -58.5,
+  "deadStop": false,
+  "sha256": "c9f5f2fb5e8529bd90022151fcc5cb4a8e59c16cffac8bf7fa68bb20861d8c36"
+ },
+ "assets/audio/routines-zagan/name-overhead-triceps-extension.m4a": {
+  "durationMs": 2628,
+  "tailMs": 570,
+  "endLevelDb": -57.6,
+  "deadStop": false,
+  "sha256": "c21331b302f7c9054ab27e70984c03a3dd7bc1e3f495c56e6adafc2b6f79190c"
+ },
+ "assets/audio/routines-zagan/name-pike-push-ups.m4a": {
+  "durationMs": 1885,
+  "tailMs": 604,
+  "endLevelDb": -59.6,
+  "deadStop": false,
+  "sha256": "5c2bda2d2b5b6a1aa1a88a983d7aa5412ccd19247ad8e92689d4245af82cd670"
+ },
+ "assets/audio/routines-zagan/name-plank-shoulder-taps.m4a": {
+  "durationMs": 2287,
+  "tailMs": 569,
+  "endLevelDb": -56.5,
+  "deadStop": false,
+  "sha256": "fe126e4cfa5e90eed1b03e1a10cc7ef3744b9c5054064da20407e8db2e982f49"
+ },
+ "assets/audio/routines-zagan/name-plank.m4a": {
+  "durationMs": 1210,
+  "tailMs": 576,
+  "endLevelDb": -59.7,
+  "deadStop": false,
+  "sha256": "9b18893fe75824cbc4aaa46ac28b6abaf65f81ad3cf46addce55ef86d8a7f348"
+ },
+ "assets/audio/routines-zagan/name-push-ups.m4a": {
+  "durationMs": 1365,
+  "tailMs": 590,
+  "endLevelDb": -58.8,
+  "deadStop": false,
+  "sha256": "27b5759c5542c996c7db719961278adae72b05f255201ca38eee41390e3c0579"
+ },
+ "assets/audio/routines-zagan/name-rear-delt-fly.m4a": {
+  "durationMs": 1921,
+  "tailMs": 601,
+  "endLevelDb": -59.8,
+  "deadStop": false,
+  "sha256": "919c2b4d6ae65504b8fa99719df58143084197462b4cd45bc53986969f9dba59"
+ },
+ "assets/audio/routines-zagan/name-reverse-crunch.m4a": {
+  "durationMs": 1885,
+  "tailMs": 629,
+  "endLevelDb": -59.1,
+  "deadStop": false,
+  "sha256": "33fa8fb2a18797f30fbcc0cf1969dfd54193eda9831a77cd214c8d8252aadc14"
+ },
+ "assets/audio/routines-zagan/name-reverse-lunges.m4a": {
+  "durationMs": 1921,
+  "tailMs": 576,
+  "endLevelDb": -59.9,
+  "deadStop": false,
+  "sha256": "988015e84156203b10aca91f28f57f6bfe5e6668afab407443bfef024d10b60f"
+ },
+ "assets/audio/routines-zagan/name-side-plank-hip-dips.m4a": {
+  "durationMs": 2605,
+  "tailMs": 709,
+  "endLevelDb": -58.7,
+  "deadStop": false,
+  "sha256": "3cbb2c36dc4b92ed0db27b81ce70c34e311bbefb1ce094bf0e61120a94374f60"
+ },
+ "assets/audio/routines-zagan/name-side-plank.m4a": {
+  "durationMs": 1566,
+  "tailMs": 584,
+  "endLevelDb": -59.7,
+  "deadStop": false,
+  "sha256": "b6e1d846eca79b91aae12f8b3e3042062ac5f0d7edb9029c49bad90940c2a43a"
+ },
+ "assets/audio/routines-zagan/name-single-leg-calf-raises.m4a": {
+  "durationMs": 2700,
+  "tailMs": 594,
+  "endLevelDb": -59.7,
+  "deadStop": false,
+  "sha256": "ff42ef9b1ac61b163a64dacd0c3ba2c0f1613b179f9a38f067566a6932fc88a8"
+ },
+ "assets/audio/routines-zagan/name-skater-jumps.m4a": {
+  "durationMs": 1561,
+  "tailMs": 369,
+  "endLevelDb": -45.2,
+  "deadStop": true,
+  "sha256": "110cb00044cce7453a1b2b25dd207f1f3b8a254baca8d9e73b88e5096fb1bc0a"
+ },
+ "assets/audio/routines-zagan/name-skull-crushers.m4a": {
+  "durationMs": 1936,
+  "tailMs": 596,
+  "endLevelDb": -58.8,
+  "deadStop": false,
+  "sha256": "02dcb8ef3e423c098520bac61d9561899b2fcd3c0bfbe36778894250a6edfcd9"
+ },
+ "assets/audio/routines-zagan/name-squats.m4a": {
+  "durationMs": 1525,
+  "tailMs": 626,
+  "endLevelDb": -59.4,
+  "deadStop": false,
+  "sha256": "5abb836c96d99c84c93d5e70fd15379af58744656253e6cdebb2dfb09530c41d"
+ },
+ "assets/audio/routines-zagan/name-tricep-dips.m4a": {
+  "durationMs": 1910,
+  "tailMs": 650,
+  "endLevelDb": -57.8,
+  "deadStop": false,
+  "sha256": "bcca05e08ac56088cfe7c7d47c51c52cde4f9b96359d18bf1b6a2ca5dac92497"
+ },
+ "assets/audio/routines-zagan/name-wall-sit.m4a": {
+  "durationMs": 1550,
+  "tailMs": 632,
+  "endLevelDb": -58.0,
+  "deadStop": false,
+  "sha256": "851593937c357d6f5f2c6e6e21b72bb3cfffecd5670c595c6903ce0ac2b11255"
+ },
+ "assets/audio/routines-zagan/name-weighted-decline-sit-ups.m4a": {
+  "durationMs": 2633,
+  "tailMs": 650,
+  "endLevelDb": -59.3,
+  "deadStop": false,
+  "sha256": "0bcd26aa9ce45837b27b313db272cc1f995aa9516dfd3a8efce22288715c6199"
+ },
+ "assets/audio/routines-zagan/say-hard-not-a-sprint-pace-yourself.m4a": {
+  "durationMs": 3945,
+  "tailMs": 632,
+  "endLevelDb": -59.0,
+  "deadStop": false,
+  "sha256": "a98108f283aa2f1a16f053f30359863026461b9f2d797a41578f5d1fac65191e"
+ },
+ "assets/audio/routines-zagan/say-steady-rhythm.m4a": {
+  "durationMs": 1855,
+  "tailMs": 626,
+  "endLevelDb": -59.1,
+  "deadStop": false,
+  "sha256": "b06b7fcc42661fc7e9f6c738cbdb8f5d6c4116b230f5c423c29d604e5a1e5c7a"
+ },
+ "assets/audio/routines-zagan/set-1-of-2.m4a": {
+  "durationMs": 1920,
+  "tailMs": 625,
+  "endLevelDb": -58.1,
+  "deadStop": false,
+  "sha256": "f8d42e666662b4f7a208ad03d829a2ca08499ee3083cd665ffddfdf5f74a0748"
+ },
+ "assets/audio/routines-zagan/set-1-of-3.m4a": {
+  "durationMs": 1916,
+  "tailMs": 565,
+  "endLevelDb": -57.5,
+  "deadStop": false,
+  "sha256": "5e77dfd2b311075d392dc4fbe3e3ff668f7ef874928c649de60beb521a36adab"
+ },
+ "assets/audio/routines-zagan/set-1-of-4.m4a": {
+  "durationMs": 1921,
+  "tailMs": 576,
+  "endLevelDb": -56.5,
+  "deadStop": false,
+  "sha256": "0e8472f893b1d69d5d8b7ed216f8a4c04317ccac859d159d6ef5007c2d85bf84"
+ },
+ "assets/audio/routines-zagan/set-2-of-2.m4a": {
+  "durationMs": 1930,
+  "tailMs": 606,
+  "endLevelDb": -59.2,
+  "deadStop": false,
+  "sha256": "dfbf1303b80050a7666107c781829be83119e71e8b2663e632fd4654e0de811f"
+ },
+ "assets/audio/routines-zagan/set-2-of-3.m4a": {
+  "durationMs": 1921,
+  "tailMs": 611,
+  "endLevelDb": -59.3,
+  "deadStop": false,
+  "sha256": "f0344bf4ba62b62c75107ba5d3df248c6d4f8f8a0822334a835ee705c5953e2c"
+ },
+ "assets/audio/routines-zagan/set-2-of-4.m4a": {
+  "durationMs": 1926,
+  "tailMs": 601,
+  "endLevelDb": -59.9,
+  "deadStop": false,
+  "sha256": "25e552f689f8ba42e3b92e3242a39ccb62e91b059e7393cd2a4661e7c288ed01"
+ },
+ "assets/audio/routines-zagan/set-3-of-3.m4a": {
+  "durationMs": 2090,
+  "tailMs": 626,
+  "endLevelDb": -55.4,
+  "deadStop": false,
+  "sha256": "52c31fff6e8c31be478d472287ec8b49ab32aa2110fc528f04265748f3b070a2"
+ },
+ "assets/audio/routines-zagan/set-3-of-4.m4a": {
+  "durationMs": 1926,
+  "tailMs": 581,
+  "endLevelDb": -59.8,
+  "deadStop": false,
+  "sha256": "42bdb34eba02204c3d1c917b7625d5e66636adec554973719635b7e7338ec35e"
+ },
+ "assets/audio/routines-zagan/set-4-of-4.m4a": {
+  "durationMs": 1926,
+  "tailMs": 566,
+  "endLevelDb": -57.5,
+  "deadStop": false,
+  "sha256": "50561686e72658bbf720ed50a394b66adf36e99865452ec79cf0e34c60acdd6f"
+ }
+}
