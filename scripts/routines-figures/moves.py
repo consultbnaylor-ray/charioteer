@@ -63,14 +63,15 @@ def _lift_feet(p, body=False):
     return p
 
 def calf_raise(x):
+    """Heels lift and the body rises onto the balls of the feet. The foot bends at the ball: heel to ball tilts up,
+    the toes stay flat on the floor, the ankle extends in line with the shin. One slow rep in 6 s."""
     d=sm(x); ball=(236,FL-4)
-    th=62*d
-    ank=foot_ankle(ball, th) if th>0.5 else (ball[0]+30*S, ANK)
+    th=40*d
     ank=foot_ankle(ball, th)
     hip=(ank[0]+4, ank[1]-LEG*0.985); sh=sh_from(hip,2)
     hand=(sh[0]-6, sh[1]+UARM+FARM-10)
-    return _lift_feet(dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=th,far_ankle=(ank[0]+8,ank[1]),far_foot=th,
-                near_hand=hand,far_hand=(hand[0]+4,hand[1]-3),arm_prefer=(1,0.2)), body=True)
+    return dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=th,far_ankle=(ank[0]+8,ank[1]),far_foot=th,
+                near_foot_bend=True,far_foot_bend=True,near_hand=hand,far_hand=(hand[0]+4,hand[1]-3),arm_prefer=(1,0.2))
 
 def wall_sit(x):
     """A held wall sit: back flat on the wall, thighs level, knees at 90 degrees over the ankles, shins vertical, feet
@@ -146,8 +147,10 @@ def jump_squat(x):
     return dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=fo,far_ankle=(ax-8,ANK-h),far_foot=fo,near_hand=hand,far_hand=(hand[0]+4,hand[1]-2),tilt=-8*d,arm_prefer=(0.6,1))
 
 def single_leg_calf_raise(x):
+    """Standing on one foot, the other bent up behind. Same rigid foot as the calf raise: the heel lifts, the foot bends
+    only at the ball, the toes stay on the floor."""
     p=calf_raise(x); hip=p['hip']
-    p['far_ankle']=(hip[0]+52, hip[1]+SHIN*0.95); p['far_foot']=-50
+    p['far_ankle']=(hip[0]+52, hip[1]+SHIN*0.95); p['far_foot']=-50; p['far_foot_bend']=False
     p['leg_prefer']=(-1,0.2)
     return p
 

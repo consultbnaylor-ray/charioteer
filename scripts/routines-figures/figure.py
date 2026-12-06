@@ -66,11 +66,21 @@ class Side:
         self.axis=unit(sub(shoulder,hip))
         self.n=mul((self.axis[1], -self.axis[0]), sign)     # front of the body
     # ---- pieces
-    def shoe(self, ankle, dirdeg, far=False):
-        """dirdeg: toe direction. 0 = pointing left. positive = toe pointing down."""
+    def shoe(self, ankle, dirdeg, far=False, bend=False):
+        """dirdeg: toe direction. 0 = pointing left. positive = toe pointing down.
+        bend=True: the foot bends at the ball (a calf raise): heel to ball tilts by dirdeg, the toes stay flat on the floor."""
         r=math.radians(dirdeg); d=(-math.cos(r), math.sin(r)); p=(d[1],-d[0])
         def W(u,w): return (ankle[0]+d[0]*u+p[0]*w, ankle[1]+d[1]*u+p[1]*w)
         col=SHOE_F if far else SHOE
+        if bend and dirdeg>0.5:
+            u0,w0=30*S,24*S; piv=W(u0,w0)
+            def F(u,w): return (piv[0]-(u-u0), piv[1]+(w-w0))
+            o=[smooth([W(-15,-8),W(4,-10),W(18,-1),F(34,6),F(46,12),F(48,20),F(u0,20),W(-16,20)],col)]
+            a=W(-17,18); b=W(u0,21); c=F(49,21)
+            o.append(f'<path d="M{f(a[0])} {f(a[1])} L{f(b[0])} {f(b[1])} L{f(c[0])} {f(c[1])}" stroke="{SOLE if not far else "#B24F15"}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>')
+            l0=W(8,-2); l1=W(18,3)
+            o.append(f'<path d="M{f(l0[0])} {f(l0[1])} L{f(l1[0])} {f(l1[1])}" stroke="#4A484B" stroke-width="2.5" stroke-linecap="round"/>')
+            return ''.join(o)
         up=[W(-15,-6),W(4,-9),W(22,2),W(42,10),W(46,16),W(-16,16)]
         o=[]
         o.append(f'<rect x="{f(ankle[0]-13)}" y="{f(ankle[1]-14)}" width="26" height="14" rx="3" fill="{SOCK}" transform="rotate({f(-dirdeg*0)} {f(ankle[0])} {f(ankle[1])})"/>' if False else '')
@@ -78,14 +88,14 @@ class Side:
         o.append(f'<path d="M{f(W(-17,18)[0])} {f(W(-17,18)[1])} L{f(W(49,21)[0])} {f(W(49,21)[1])}" stroke="{SOLE if not far else "#B24F15"}" stroke-width="8" stroke-linecap="round"/>')
         o.append(f'<path d="M{f(W(10,0)[0])} {f(W(10,0)[1])} L{f(W(24,6)[0])} {f(W(24,6)[1])}" stroke="#4A484B" stroke-width="2.5" stroke-linecap="round"/>')
         return ''.join(o)
-    def leg(self, ankle, foot_deg, far, prefer=(-1,0)):
+    def leg(self, ankle, foot_deg, far, prefer=(-1,0), bend=False):
         knee=ik(self.hip, ankle, THIGH, SHIN, prefer)
         skin=SKIN_F if far else SKIN; od=SKIN_D if not far else '#9A6540'
         s=[]
         # sock + shin + thigh
         s.append(cap(knee, ankle, 20*S, 14.5*S, skin, od, 2.4))
         s.append(cap(self.hip, knee, 29*S, 21*S, skin, od, 2.4))
-        s.append(self.shoe(ankle, foot_deg, far))
+        s.append(self.shoe(ankle, foot_deg, far, bend))
         return ''.join(s), knee
     def shorts(self, knee, far):
         col=SHORTS_F if far else SHORTS
@@ -163,9 +173,9 @@ def compose(p, ground=None, back='', front_extra=''):
     out=[back]
     far_arm,_=B.arm(p['far_hand'],True,p.get('arm_prefer',(1,0.3)),hold=p.get('far_hold'),elbow=p.get('far_elbow'))
     out.append(far_arm)
-    fl,fk=B.leg(p['far_ankle'],p.get('far_foot',0),True,p.get('far_leg_prefer',p.get('leg_prefer',(-1,0))))
+    fl,fk=B.leg(p['far_ankle'],p.get('far_foot',0),True,p.get('far_leg_prefer',p.get('leg_prefer',(-1,0))),p.get('far_foot_bend',False))
     out.append(fl); out.append(B.shorts(fk,True))
-    nl,nk=B.leg(p['near_ankle'],p.get('near_foot',0),False,p.get('near_leg_prefer',p.get('leg_prefer',(-1,0))))
+    nl,nk=B.leg(p['near_ankle'],p.get('near_foot',0),False,p.get('near_leg_prefer',p.get('leg_prefer',(-1,0))),p.get('near_foot_bend',False))
     out.append(nl); out.append(B.shorts(nk,False))
     out.append(B.torso())
     out.append(B.neck_head(p.get('tilt',0)))
