@@ -865,10 +865,11 @@ def _bench_scene(arm_fn, bar_axis):
     o.append(limb((0,240,H+18),(0,214,H+18),26,SKIN_D))
     o.append(f'<polygon points="{pts((-50,214,H+20),(50,214,H+20),(54,196,H+22),(40,70,H+18),(-40,70,H+18),(-54,196,H+22))}" fill="{SHIRT}" stroke="{SHIRT}" stroke-width="10" stroke-linejoin="round"/>')
     o.append(f'<polygon points="{pts((-42,76,H+18),(42,76,H+18),(46,30,H+20),(4,22,H+24),(-4,22,H+24),(-46,30,H+20))}" fill="{SHORTS}" stroke="{SHORTS}" stroke-width="8" stroke-linejoin="round"/>')
+    o.append(arm(near))
+    # head last, so it always shows resting on the far end of the bench (the arms read as behind it)
     (hx,hy),hs=_bn_proj((0,268,H+20)); (fx,fy),_=_bn_proj((0,256,H+34))
     o.append(f'<ellipse cx="{hx:.1f}" cy="{hy:.1f}" rx="{26*hs:.1f}" ry="{24*hs:.1f}" fill="{HAIR}"/>')
     o.append(f'<ellipse cx="{fx:.1f}" cy="{fy:.1f}" rx="{20*hs:.1f}" ry="{19*hs:.1f}" fill="{SKIN}"/>')
-    o.append(arm(near))
     o.append('</svg>')
     return ''.join(o)
 
