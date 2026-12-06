@@ -496,18 +496,28 @@ def spin_bike(x, turns=8, lean=42):
                 _back=''.join(back),_front=''.join(front),_ground=(120,440,260))
 
 def rower(x, strokes=3):
-    """Indoor rower, side view, three strokes in 6 s (30 a minute). Legs, then back, then arms; and the reverse on the way up.
-    The easy version rows two strokes in 6 s (20 a minute), a slower recovery."""
+    """Indoor rower, side view, three strokes in 6 s (30 a minute); the easy version two (20 a minute).
+    Straight, neutral back all the way: he hinges at the hips, never rounds.
+    Catch: shins vertical, body leaning forward to about 1 o'clock, arms straight.
+    Drive: legs first, then the hips swing the body back, then the arms pull.
+    Finish: legs flat, body only slightly back (about 11 o'clock), handle to the lower ribs, elbows past the body,
+    head in line and eyes forward. Recovery in reverse: arms, then body, then knees."""
     u=(x*strokes)%1.0
     DR=0.36 if strokes==3 else 0.30
     def ramp(t,a,b): return _ease((t-a)/(b-a))
     if u<DR:
-        s=u/DR; L=ramp(s,0.0,0.75); B=ramp(s,0.28,0.9); A=ramp(s,0.6,1.0)
+        s=u/DR; L=ramp(s,0.0,0.55); B=ramp(s,0.4,0.8); A=ramp(s,0.68,1.0)
     else:
-        r=(u-DR)/(1-DR); A=1-ramp(r,0.0,0.3); B=1-ramp(r,0.2,0.6); L=1-ramp(r,0.45,0.95)
+        r=(u-DR)/(1-DR); A=1-ramp(r,0.0,0.28); B=1-ramp(r,0.2,0.5); L=1-ramp(r,0.45,1.0)
     ank=(204,378)
-    hip=(298+70*L, 362); lean=40-66*B; sh=sh_from(hip,lean)
-    catch=(-96,80); fin=(-54,40)
+    hip=(260+114*L, 362)
+    lean=30-50*B                                   # +30 forward at the catch, -20 back at the finish
+    sh=sh_from(hip,lean)
+    catch=(-123,22)                                # arms long, reaching just above the knees
+    # handle to the lower ribs: a point on the front of the torso a little over half way up
+    ax=unit(sub(sh,hip)); front=(ax[1],-ax[0]) if ax[1]<0 else (-ax[1],ax[0])
+    ribs=add(add(hip,mul(ax,0.56*TORSO)),mul((-abs(front[0]),front[1]),30*S))
+    fin=sub(ribs,sh)
     vec=(catch[0]+(fin[0]-catch[0])*A, catch[1]+(fin[1]-catch[1])*A)
     hand=(sh[0]+vec[0], sh[1]+vec[1])
     seat_x=hip[0]
@@ -522,18 +532,17 @@ def rower(x, strokes=3):
         a=-rev_fly(x,strokes)+k*math.pi/4
         back.append(_line(fly,(fly[0]+32*math.cos(a),fly[1]+32*math.sin(a)),4,'#4A4A50'))
     back.append(_disc(fly,8,STEEL_L))
-    # foot stretcher, tilted
     back.append(f'<g transform="rotate(-32 {ank[0]+2} {ank[1]+8})"><rect x="{ank[0]-34}" y="{ank[1]+10}" width="82" height="9" rx="4" fill="{STEEL}"/></g>')
     back.append(_line((ank[0]+6,ank[1]+22),(ank[0]+12,408),9,STEEL))
-    # seat on the rail
     back.append(f'<rect x="{seat_x-28:.1f}" y="{hip[1]+30:.1f}" width="56" height="12" rx="6" fill="{RUBBER}" stroke="{STEEL}" stroke-width="2"/>')
     back.append(f'<rect x="{seat_x-16:.1f}" y="{hip[1]+42:.1f}" width="32" height="10" rx="3" fill="{STEEL_D}"/>')
-    # chain from the flywheel to the handle
     back.append(_line((fly[0]+10,fly[1]-40),(hand[0]-10,hand[1]),4,'#8A8A90'))
     front=[]
     front.append(_line((hand[0]-12,hand[1]),(hand[0]+12,hand[1]),9,RUBBER))
+    # head in line with the back, turned just enough that the eyes look forward: chin up a little at the catch, level at the finish
+    tilt=0.6*lean
     return dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=-40,far_ankle=(ank[0]-2,ank[1]-1),far_foot=-40,
-                near_hand=hand,far_hand=(hand[0]+3,hand[1]-2),tilt=-6*(1-B)+4*B,leg_prefer=(-0.5,-1),arm_prefer=(0.3,1),
+                near_hand=hand,far_hand=(hand[0]+3,hand[1]-2),tilt=tilt,leg_prefer=(-0.5,-1),arm_prefer=(1,0.35),
                 _back=''.join(back),_front=''.join(front),_ground=(70,440,420))
 def rev_fly(x, strokes=3):
     u=(x*strokes)%1.0
