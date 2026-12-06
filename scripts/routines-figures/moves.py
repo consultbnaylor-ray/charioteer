@@ -937,28 +937,32 @@ _jumping_lunge_raw=jumping_lunge
 def jumping_lunge(x): return _lift_feet(_jumping_lunge_raw(x))
 
 # ------------------------------------------------------------------ Arms: side-on push-ups (diamond, on dumbbells)
-def _pushup_side(d, hand_y, bell=False, diamond=False, bottom=38):
-    """Side view like the other floor moves. d: 0 up, 1 down. Hands under the shoulders; elbows go back along the ribs.
+def _pushup_side(d, hand_y, bell=False, diamond=False, bottom=38, hand_dx=0):
+    """Side view like the other floor moves. d: 0 up (arms straight, plank line), 1 down. Hands under the shoulder joint
+    (hand_dx moves them back toward the chest); elbows go back along the ribs.
     bell: hands grip dumbbells lying parallel on the floor, so the chest can go below hand level."""
     ball=(430,FL-4); ank=foot_ankle(ball,64)
-    reach=(UARM+FARM)*0.985
-    sy_top=hand_y-reach; sy_bot=FL-bottom
-    sy=sy_top+(sy_bot-sy_top)*d
-    sx=176
-    sh=(sx,sy)
+    reach=(UARM+FARM)*0.995
+    jx=176
+    hx=jx+hand_dx
+    jy_top=hand_y-math.sqrt(reach**2-hand_dx**2); jy_bot=FL-bottom+6
+    jy=jy_top+(jy_bot-jy_top)*d
+    sh=(jx,jy)
+    for _ in range(4):                       # the arm joint sits 8*S behind the shoulder point along the torso axis
+        ax=unit(sub(sh,ank)); sh=(jx+ax[0]*8*S, jy+ax[1]*8*S)
     hip=add(sh, mul(unit(sub(ank,sh)),TORSO))
-    hand=(sx-6, hand_y)
+    hand=(hx, hand_y)
     hold=(lambda h,e: f'<g transform="translate({h[0]:.1f} {h[1]:.1f}) scale(1.3) translate({-h[0]:.1f} {-h[1]:.1f})">'+dumbbell(h,0)+'</g>') if bell else None
     pose=dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=64,far_ankle=(ank[0]+8,ank[1]),far_foot=64,
-              near_hand=hand,far_hand=(hand[0]+(3 if diamond else 12),hand[1]),tilt=34,leg_prefer=(-0.6,0.8),arm_prefer=(1,-0.35),
+              near_hand=hand,far_hand=(hand[0]+3,hand[1]),tilt=34,leg_prefer=(-0.6,0.8),arm_prefer=(1,-0.35),
               near_hold=hold,far_hold=hold,_ground=(60,FL,380))
     return pose
 def diamond_push_up(x):
     """Side-on like the regular push-up. Hands together under the chest (the near hand hides the far one), elbows tuck
     back along the ribs as the chest lowers to the hands. A small diamond on the mat shows the hand shape. Two reps in 6 s."""
     d=sm(2*x)
-    p=_pushup_side(d, FL-12, diamond=True)
-    hx=170
+    p=_pushup_side(d, FL-12, diamond=True, hand_dx=12)
+    hx=188
     p['_front']=(f'<path d="M{hx-22} {FL-1} L{hx} {FL-7} L{hx+22} {FL-1} L{hx} {FL+5} Z" fill="#26262B" stroke="#B9794A" stroke-width="2" stroke-linejoin="round"/>') if False else ''
     p['_back']=f'<path d="M{hx-24} {FL+2} L{hx} {FL-6} L{hx+24} {FL+2} L{hx} {FL+10} Z" fill="#0A0A0A" stroke="#C88550" stroke-width="2.5" stroke-linejoin="round"/>'
     return p
@@ -966,7 +970,7 @@ def dumbbell_push_up(x):
     """Side-on. Hands grip dumbbells lying on the floor, handles parallel (pointing forward). The chest goes below hand
     level for a deeper range, then presses back up. Two reps in 6 s."""
     d=sm(2*x)
-    return _pushup_side(d, FL-30, bell=True, bottom=30)
+    return _pushup_side(d, FL-30, bell=True, bottom=30, hand_dx=6)
 MOVES.append('dumbbell_push_up')
 
 # ------------------------------------------------------------------ Arms on the flat bench
