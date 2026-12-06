@@ -253,9 +253,10 @@ function FormLoop({ animationKey, name, pose, restText }: { animationKey: string
   );
 }
 
-function SetLine({ move }: { move: PlayableMove }) {
+/** The line under the big number. HIIT leaves the round out: the progress row above already says it. */
+function SetLine({ move, showRound }: { move: PlayableMove; showRound: boolean }) {
   const bits = [
-    move.roundCount > 1 ? `Round ${move.roundIndex + 1} of ${move.roundCount}` : null,
+    showRound && move.roundCount > 1 ? `Round ${move.roundIndex + 1} of ${move.roundCount}` : null,
     move.setCount > 1 ? `Set ${move.setIndex + 1} of ${move.setCount}` : null,
     move.holdSeconds ? `Hold ${move.holdSeconds} s` : null,
     move.perSide ? 'Each side' : null,
@@ -581,7 +582,7 @@ function PlayerSession({ session }: { session: RoutineSession }) {
       footer={footer}
     >
       {session.programme.sessionType === 'hiit'
-        ? <RoundProgressRow state={player} rounds={steps.map((step) => step.roundIndex)} />
+        ? <RoundProgressRow state={player} rounds={steps.map((step) => step.roundIndex)} seconds={clocks.map((clock) => clock.seconds)} />
         : <MoveProgress state={player} names={steps.map((step) => step.name)} />}
       <FormLoop pose={resting ? 'rest' : 'move'} animationKey={move.animationKey} name={move.name} restText={restText} />
       <Text
@@ -590,7 +591,7 @@ function PlayerSession({ session }: { session: RoutineSession }) {
       >
         {resting ? clockText(player.restLeft) : dose}
       </Text>
-      {resting ? <T variant="muted">Rest {session.level.restLabel}. Next: {upcoming ? upcoming.name : 'Done'}</T> : <SetLine move={move} />}
+      {resting ? <T variant="muted">Rest {session.level.restLabel}. Next: {upcoming ? upcoming.name : 'Done'}</T> : <SetLine move={move} showRound={session.programme.sessionType !== 'hiit'} />}
       {resting || !move.hint ? null : <T>{move.hint}</T>}
       {resting ? null : <T variant="muted">Tick Done when you finish.</T>}
       <Button label="More info" tone="quiet" onPress={() => setInfoFor(resting && upcoming ? player.index + 1 : player.index)} />

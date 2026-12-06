@@ -100,3 +100,8 @@ export function stepsToggleLabel(open: boolean, count: number): string {
 export function routineOptionKey(programmeId: string, levelId: string): string {
   return `charioteer.guidedRoutine.option.${programmeId}.${levelId}.v1`;
 }
+
+/** Under the HIIT progress row while doing the short blocks of a hard interval. Pending Ben's approval. */
+export function hardLeftLine(clock: string): string {
+  return `${clock} left in this hard interval`;
+}

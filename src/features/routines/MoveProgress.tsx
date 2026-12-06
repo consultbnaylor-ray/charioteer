@@ -1,7 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import { clockText } from '@/features/routines/catalogue';
+import { hardLeftLine } from '@/features/routines/copy';
 import {
+  blockProgress,
   progressAnnouncement,
   progressFocus,
   progressSegments,
@@ -96,29 +99,48 @@ function dashColor(dash: ProgressSegment, upcoming: boolean, ink: string, line: 
   return ink;
 }
 
-/** HIIT: one dash per round, with the round named above. */
-export function RoundProgressRow({ state, rounds }: { state: PlayerState; rounds: readonly number[] }) {
+/**
+ * HIIT: one dash per round, with the round named above.
+ * A round of short blocks (no-kit 4×4) also shows the block, a dash per block, and the time left in the hard interval.
+ */
+export function RoundProgressRow({ state, rounds, seconds }: { state: PlayerState; rounds: readonly number[]; seconds: readonly (number | null)[] }) {
   const theme = useAppTheme();
   const progress = roundProgress(state, rounds);
+  const blocks = blockProgress(state, rounds, seconds);
+  const label = blocks ? `${progress.label} · ${blocks.label}` : progress.label;
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={progress.label} style={{ gap: 6 }}>
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={blocks ? `${label}. ${hardLeftLine(clockText(blocks.hardLeft))}` : label} style={{ gap: 6 }}>
       <Text style={{ fontFamily: theme.font.bodyStrong, fontSize: 15 * theme.scale, lineHeight: 20 * theme.scale, color: theme.colors.ink }}>
-        {progress.label}
+        {label}
       </Text>
-      <View style={{ flexDirection: 'row', gap: 4 }}>
-        {progress.segments.map((segment, index) => (
-          <View
-            key={index}
-            style={{
-              flex: 1,
-              height: 8,
-              borderRadius: 4,
-              backgroundColor: dashColor(segment, false, theme.colors.ink, theme.colors.line),
-              opacity: segment === 'now' ? 0.45 : 1,
-            }}
-          />
-        ))}
-      </View>
+      <Dashes segments={progress.segments} height={8} ink={theme.colors.ink} line={theme.colors.line} />
+      {blocks ? (
+        <>
+          <Dashes segments={blocks.segments} height={6} ink={theme.colors.ink} line={theme.colors.line} />
+          <Text style={{ fontFamily: theme.font.body, fontSize: 15 * theme.scale, lineHeight: 20 * theme.scale, color: theme.colors.muted }}>
+            {hardLeftLine(clockText(blocks.hardLeft))}
+          </Text>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+function Dashes({ segments, height, ink, line }: { segments: readonly ProgressSegment[]; height: number; ink: string; line: string }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 4 }}>
+      {segments.map((segment, index) => (
+        <View
+          key={index}
+          style={{
+            flex: 1,
+            height,
+            borderRadius: height / 2,
+            backgroundColor: dashColor(segment, false, ink, line),
+            opacity: segment === 'now' ? 0.45 : 1,
+          }}
+        />
+      ))}
     </View>
   );
 }

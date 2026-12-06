@@ -242,3 +242,43 @@ export function roundProgress(state: PlayerState, rounds: readonly number[]): Ro
       : `Round ${round + 1} of ${total}`;
   return { segments, round, total, resting, label };
 }
+
+export type BlockProgress = {
+  /** 0-based block on screen inside the hard interval. */
+  block: number;
+  count: number;
+  /** One segment per block of this hard interval. */
+  segments: ProgressSegment[];
+  /** Seconds left in the whole hard interval: this block and the blocks after it. */
+  hardLeft: number;
+  label: string;
+};
+
+/**
+ * A HIIT round made of short blocks then one easy part, such as the no-kit 4×4:
+ * eight 30 s blocks of burpees and jump squats, then 3 min marching.
+ * Null when the round is a single hard part (spin bike, rower), when resting, on the easy part, or when done.
+ * `rounds` and `seconds` are per step, in order.
+ */
+export function blockProgress(
+  state: PlayerState,
+  rounds: readonly number[],
+  seconds: readonly (number | null)[],
+): BlockProgress | null {
+  if (state.phase !== 'move') return null;
+  const round = rounds[state.index];
+  if (round == null) return null;
+  const own = rounds.flatMap((value, index) => (value === round ? [index] : []));
+  // A round of one hard part and one easy part has no blocks. The last step of the round is the easy part.
+  if (own.length <= 2) return null;
+  const blocks = own.slice(0, -1);
+  const block = blocks.indexOf(state.index);
+  if (block < 0) return null;
+  const after = blocks.slice(block + 1).reduce((sum, index) => sum + (seconds[index] ?? 0), 0);
+  const hardLeft = (state.secondsLeft ?? seconds[state.index] ?? 0) + after;
+  const segments: ProgressSegment[] = blocks.map((index, at) => {
+    if (at === block) return 'now';
+    return state.done[index] || at < block ? 'done' : 'ahead';
+  });
+  return { block, count: blocks.length, segments, hardLeft, label: `Block ${block + 1} of ${blocks.length}` };
+}
