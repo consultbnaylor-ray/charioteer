@@ -159,13 +159,6 @@ def glute_bridge(x):
     return dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=0,far_ankle=(ank[0]-14,ank[1]),far_foot=0,
                 near_hand=hand,far_hand=(hand[0]-4,hand[1]),tilt=0,leg_prefer=(0,-1),arm_prefer=(0,1),_ground=(30,FLOOR,420))
 
-def floor_fly(x):
-    """Seen from above, lying on a mat: hands over the chest, then arms open out to the sides."""
-    d=hold(x,0.3)
-    closed=dict(upper=-28,fore=-40,bell=True); opened=dict(upper=78,fore=72,bell=True)
-    def mix(k): return dict(upper=closed['upper']+(opened['upper']-closed['upper'])*d, fore=closed['fore']+(opened['fore']-closed['fore'])*d, bell=True)
-    return FR.front(mix(0),mix(1),k=1.0,lying=True,spread=7,bob=0)
-
 def mountain_climber(x):
     k=3; ph=2*math.pi*k*x
     sh=(172,300); hand=(168,FL-12)
@@ -232,13 +225,24 @@ def hanging_leg_raise(x):
 
 def side_plank_hip_dip(x):
     d=sm(x*3)           # 3 dips per loop
-    hand=(150,FL-12); sh=(152,FL-12-(UARM+FARM)*0.97)
+    # on the forearm: elbow under the shoulder, forearm on the floor
+    elbow=(160,FL-14); hand=(124,FL-12); sh=(160,FL-14-UARM*0.98)
     ank=(412,FL-26)
     hip0=add(sh, mul(unit(sub(ank,sh)),TORSO))
-    hip=(hip0[0], hip0[1]+44*d)
+    hip=(hip0[0], hip0[1]+40*d)
     top=(sh[0]-4, sh[1]-(UARM+FARM)*0.97)   # top arm straight up, holding a dumbbell
     return dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=70,far_ankle=(ank[0]+10,ank[1]-6),far_foot=70,
-                near_hand=hand,far_hand=top,tilt=90,far_hold=lambda h,e:dumbbell(h,0),leg_prefer=(0,-1),arm_prefer=(1,0.2),_ground=(60,FL,380))
+                near_hand=hand,near_elbow=elbow,far_hand=top,tilt=90,far_hold=lambda h,e:dumbbell(h,0),leg_prefer=(0,-1),arm_prefer=(1,0.2),_ground=(60,FL,380))
+
+def side_plank(x):
+    """Forearm side plank: elbow under the shoulder, hips lifted in a straight line, top arm up. A small breathing sway."""
+    b=3*math.sin(2*math.pi*x*2)
+    elbow=(160,FL-14); hand=(124,FL-12); sh=(160,FL-14-UARM*0.98)
+    ank=(412,FL-26)
+    hip=add(sh, mul(unit(sub(ank,sh)),TORSO)); hip=(hip[0],hip[1]+b)
+    top=(sh[0]-2, sh[1]-(UARM+FARM)*0.97)
+    return dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=70,far_ankle=(ank[0]+10,ank[1]-6),far_foot=70,
+                near_hand=hand,near_elbow=elbow,far_hand=top,tilt=90,leg_prefer=(0,-1),arm_prefer=(1,0.2),_ground=(60,FL,380))
 
 def weighted_sit_up(x):
     d=hold(x,0.30); a=math.radians(20)
@@ -295,15 +299,6 @@ def jumping_jack(x):
     up=o; air=max(0,math.sin(math.pi*o))
     arm=dict(upper=18+138*o, fore=22+144*o)
     return FR.front(arm,arm,spread=2+20*o,bob=10*math.sin(math.pi*o),k=0.82)
-def overhead_press(x):
-    d=hold(x,0.3)
-    up=22+ 140*d
-    L=dict(upper=88-8*d if False else 80+ 10*d, fore=165-0*d if False else 170, bell=True)
-    # elbows out and bent at the bottom, forearms vertical. At the top the arms are long and nearly straight
-    L=dict(upper=84+66*d, fore=176-6*d+(12*0), bell=True)
-    L['fore']=178-18*d
-    return FR.front(L,L,k=0.8)
-
 def render(pose):
     if isinstance(pose,str): return pose
     back=pose.pop('_back','') if '_back' in pose else ''
@@ -313,7 +308,7 @@ def render(pose):
     return compose(pose, ground, back, front)
 MOVES = ['squat','dumbbell_squat','reverse_lunge','calf_raise','wall_sit','high_knees','march','thigh_stretch','jump_squat',
          'single_leg_calf_raise','bulgarian','rdl','glute_bridge','floor_fly','mountain_climber','long_lever_plank','hollow_rock',
-         'russian_twist','hanging_leg_raise','side_plank_hip_dip','weighted_sit_up','ovh_triceps_ext','arm_circle','shoulder_roll',
+         'russian_twist','hanging_leg_raise','side_plank_hip_dip','side_plank','weighted_sit_up','ovh_triceps_ext','arm_circle','shoulder_roll',
          'jumping_jack','overhead_press']
 
 # ------------------------------------------------------------------ bent-over rear delt fly
@@ -709,3 +704,101 @@ def jumping_lunge(x):
     else: p=dict(A)
     return p
 for _m in ('skater_jump','jumping_lunge'): MOVES.append(_m)
+
+# ------------------------------------------------------------------ floor fly, seen from the head end, a little raised
+FF_YAW=math.radians(145); LEG_ORDER=(-1,1); FF_ELEV=math.radians(24)
+def _ff_proj(p, e=None, D=900.0, K=1.0, X0=250, Y0=300):
+    e=FF_ELEV if e is None else e
+    x0,y0,z=p
+    x=x0*math.cos(FF_YAW)-y0*math.sin(FF_YAW); y=x0*math.sin(FF_YAW)+y0*math.cos(FF_YAW)
+    depth=y*math.cos(e)-z*math.sin(e); up=y*math.sin(e)+z*math.cos(e)
+    s=D/(D+depth)
+    return (X0+x*s*K, Y0-up*s*K), s
+def floor_fly(x):
+    """Lying on his back on a mat, knees bent, feet flat, seen from the head end, a little raised and to one side, so the arc reads.
+    Dumbbells together over the chest, arms long with a soft elbow; the arms open wide in an arc until the upper
+    arms touch the floor, then squeeze back together over the chest. Two slow reps in 6 s."""
+    from figure import SKIN, SKIN_D, HAIR, SHIRT, SHIRT_D, SHORTS, STRIPE, SOCK, SHOE, SOLE, BG, BELL, BELL_L
+    d=hold((x*2)%1.0, 0.40)                                  # 0 closed over the chest, 1 open
+    P=lambda p: _ff_proj(p)[0]
+    def pts(*ps): return ' '.join(f'{P(p)[0]:.1f},{P(p)[1]:.1f}' for p in ps)
+    def limb(a,b,w,col): 
+        (ax,ay),sa=_ff_proj(a); (bx,by),sb=_ff_proj(b)
+        return f'<path d="M{ax:.1f} {ay:.1f} L{bx:.1f} {by:.1f}" stroke="{col}" stroke-width="{w*(sa+sb)/2:.1f}" stroke-linecap="round"/>'
+    o=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480"><rect width="480" height="480" fill="{BG}"/>']
+    # mat on the floor
+    o.append(f'<polygon points="{pts((-120,-190,0),(120,-190,0),(120,330,0),(-120,330,0))}" fill="#16161A" stroke="#202026" stroke-width="4" stroke-linejoin="round"/>')
+    # legs (furthest away): knees bent up, feet flat on the mat
+    for sd in (LEG_ORDER):
+        hip=(sd*24,40,18); knee=(sd*30,-34,104); ank=(sd*32,-104,14)
+        o.append(limb(hip,knee,36,SKIN_D)); o.append(limb(hip,knee,32,SKIN))
+        o.append(limb(knee,ank,32,SKIN_D)); o.append(limb(knee,ank,28,SKIN))
+        o.append(limb(hip,(hip[0]+(knee[0]-hip[0])*0.3,hip[1]+(knee[1]-hip[1])*0.3,hip[2]+(knee[2]-hip[2])*0.3+4),38,SHORTS))   # shorts leg
+        o.append(limb((sd*32,-102,12),(sd*32,-108,8),26,SOCK))
+        # shoe flat on the mat, toe toward the camera
+        (tx,ty),ts=_ff_proj((sd*32,-136,4)); (bx,by),_=_ff_proj((sd*32,-110,4))
+        o.append(f'<path d="M{tx-16*ts:.1f} {ty+6*ts:.1f} Q{tx-17*ts:.1f} {by-4:.1f} {bx:.1f} {by-8:.1f} Q{tx+17*ts:.1f} {by-4:.1f} {tx+16*ts:.1f} {ty+6*ts:.1f} Z" fill="{SHOE}"/>')
+        o.append(f'<path d="M{tx-17*ts:.1f} {ty+4*ts:.1f} Q{tx:.1f} {ty+12*ts:.1f} {tx+17*ts:.1f} {ty+4*ts:.1f}" stroke="{SOLE}" stroke-width="{6*ts:.1f}" fill="none" stroke-linecap="round"/>')
+    o.append(limb((0,240,18),(0,214,18),26,SKIN_D))
+    # torso: shirt from the shoulders to the waist
+    o.append(f'<polygon points="{pts((-50,214,20),(50,214,20),(54,196,22),(40,70,18),(-40,70,18),(-54,196,22))}" fill="{SHIRT}" stroke="{SHIRT}" stroke-width="10" stroke-linejoin="round"/>')
+    o.append(f'<path d="M{P((-14,214,22))[0]:.1f} {P((-14,214,22))[1]:.1f} Q{P((0,200,22))[0]:.1f} {P((0,200,22))[1]:.1f} {P((14,214,22))[0]:.1f} {P((14,214,22))[1]:.1f}" stroke="{SHIRT_D}" stroke-width="4" fill="none"/>')
+    # shorts
+    o.append(f'<polygon points="{pts((-42,76,18),(42,76,18),(46,30,20),(4,22,24),(-4,22,24),(-46,30,20))}" fill="{SHORTS}" stroke="{SHORTS}" stroke-width="8" stroke-linejoin="round"/>')
+    # head (nearest the camera), face up: crown and hair toward us, the face beyond it
+    (hx,hy),hs=_ff_proj((0,270,20)); (fx,fy),_=_ff_proj((0,252,30))
+    o.append(f'<ellipse cx="{hx:.1f}" cy="{hy:.1f}" rx="{27*hs:.1f}" ry="{23*hs:.1f}" fill="{HAIR}"/>')
+    o.append(f'<ellipse cx="{fx:.1f}" cy="{fy:.1f}" rx="{22*hs:.1f}" ry="{17*hs:.1f}" fill="{SKIN}"/>')
+    o.append(f'<path d="M{fx-12*hs:.1f} {fy-3*hs:.1f} Q{fx-2*hs:.1f} {fy-9*hs:.1f} {fx+10*hs:.1f} {fy-6*hs:.1f}" stroke="{HAIR}" stroke-width="{5*hs:.1f}" fill="none" stroke-linecap="round"/>')
+    # arms: the arc. theta 0 is straight up from the shoulder; open is out to the side, upper arm on the floor.
+    th=math.radians(-11+(97)*d)
+    L1,L2=80,74; soft=math.radians(14)
+    for sd in (-1,1):
+        sh=(sd*50,200,24)
+        el=(sh[0]+sd*L1*math.sin(th), sh[1]-4, sh[2]+L1*math.cos(th))
+        fa=th-soft                                        # soft bend: the forearm a little higher than the upper arm
+        wr=(el[0]+sd*L2*math.sin(fa), el[1]-2, el[2]+L2*math.cos(fa))
+        wr=(wr[0], wr[1], max(wr[2],12))
+        o.append(limb(sh,el,24,SKIN_D)); o.append(limb(sh,el,20,SKIN))
+        o.append(limb(el,wr,22,SKIN_D)); o.append(limb(el,wr,18,SKIN))
+        # sleeve
+        sl=(sh[0]+(el[0]-sh[0])*0.38, sh[1]+(el[1]-sh[1])*0.38, sh[2]+(el[2]-sh[2])*0.38)
+        o.append(limb(sh,sl,32,SHIRT))
+        # hand and a dumbbell, bar along the body (palms facing in)
+        (wx,wy),ws=_ff_proj(wr)
+        a,_=_ff_proj((wr[0],wr[1]+17,wr[2])); b,_=_ff_proj((wr[0],wr[1]-17,wr[2]))
+        o.append(f'<path d="M{a[0]:.1f} {a[1]:.1f} L{b[0]:.1f} {b[1]:.1f}" stroke="#151416" stroke-width="{7*ws:.1f}" stroke-linecap="round"/>')
+        for c in (a,b):
+            o.append(f'<ellipse cx="{c[0]:.1f}" cy="{c[1]:.1f}" rx="{14*ws:.1f}" ry="{11*ws:.1f}" fill="{BELL}" stroke="{BELL_L}" stroke-width="2"/>')
+        o.append(f'<circle cx="{wx:.1f}" cy="{wy:.1f}" r="{11*ws:.1f}" fill="{SKIN}" stroke="{SKIN_D}" stroke-width="2"/>')
+    o.append('</svg>')
+    return ''.join(o)
+
+# ------------------------------------------------------------------ front-view dumbbell moves with a level dumbbell (no rolling)
+def _palm(side, upper, fore, sy=132):
+    sx=240+side*56
+    a1=math.radians(upper)*side; ex,ey=sx+78*math.sin(a1), sy+78*math.cos(a1)
+    a2=math.radians(fore)*side; wx,wy=ex+70*math.sin(a2), ey+70*math.cos(a2)
+    return (wx+11*math.sin(a2), wy+11*math.cos(a2))
+def _with_bells(svg, bells):
+    k=svg.rindex('</g></g></svg>')
+    return svg[:k]+''.join(bells)+svg[k:]
+def overhead_press(x):
+    """Front view. Dumbbells start at shoulder height beside the ears, forearms vertical, palms forward.
+    Press straight up until the arms are straight overhead with the dumbbells close together, then lower the same path.
+    The dumbbells stay level: handles horizontal, never rotating. Two reps in 6 s."""
+    d=hold(x,0.3)
+    up=60+128*d; fo=180+16*d
+    L=dict(upper=up, fore=fo)
+    s=FR.front(L,L,k=0.8)
+    # fingers wrap over the handle: draw the dumbbell over the hand, level
+    return _with_bells(s,[dumbbell(_palm(side,up,fo),0) for side in (-1,1)])
+def lateral_raise(x):
+    """Front view. Dumbbells by the sides, palms in; raise the arms out to shoulder height with soft elbows,
+    palms down, then lower. Dumbbells seen end-on (bar pointing at the camera), so they never roll. Two reps in 6 s."""
+    d=hold((x*2)%1.0,0.32)
+    up=8+80*d; fo=up-8
+    L=dict(upper=up, fore=fo)
+    s=FR.front(L,L,k=0.8)
+    return _with_bells(s,[_end_bell(*_palm(side,up,fo)) for side in (-1,1)])
+MOVES.append('lateral_raise')
