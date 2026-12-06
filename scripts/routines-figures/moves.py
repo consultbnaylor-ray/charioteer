@@ -160,23 +160,31 @@ def _shoe_low(dirdeg):
     pts=[(-15,-8),(4,-10),(24,2),(46,12),(48,20),(-16,20),(-17,22),(49,25)]
     return max(d[1]*u+p[1]*w for u,w in pts)
 def bulgarian(x):
-    """Side view. Front foot flat with the knee over it; rear foot resting laces-down on the bench behind.
-    Lowering: the rear knee drops toward the floor under the hip, the rear shin angles back up to the bench.
-    Torso upright to slightly forward, dumbbells at the sides."""
+    """Side view. Front foot flat with the knee over it; rear foot plantar-flexed, laces down on the bench seat, sole up,
+    toes pointing back. The rear ankle stays extended (about 140 degrees between shin and foot) and the foot rolls on
+    its laces as the shin angle changes, so it never hooks up. Lowering: the rear knee drops toward the floor under
+    the hip, the rear shin angles back up to the bench. Torso upright to slightly forward, dumbbells at the sides."""
     d=hold(x,0.28); fx=232
     near=(fx,ANK)
-    rear_deg=160                                   # toe pointing back and a little down, laces on the bench
-    rear=(410,352)
-    benchTop=rear[1]+_shoe_low(rear_deg)           # the top of the foot touches the seat
-    benchX=388
+    benchTop=352+_shoe_low(160)                    # same seat height as before
+    benchX=410
     hip=(290+28*d, 256+82*d)
     sh=sh_from(hip, 6+6*d)
     hand=(sh[0]+2, sh[1]+UARM+FARM-4)
+    prefer=(-0.2,1)
+    ax=426; ay=352
+    for _ in range(8):
+        kn=ik(hip,(ax,ay),THIGH,SHIN,prefer)
+        a_s=math.degrees(math.atan2(ay-kn[1],ax-kn[0]))   # shin direction, + = down (screen)
+        a_f=max(-4,min(20,a_s+40))                        # foot about 40 degrees off the shin line: plantar-flexed
+        rear_deg=180-a_f
+        ay=benchTop-_shoe_low(rear_deg)                   # laces / toes just touch the seat
+    rear=(ax,ay)
     back=(f'<rect x="{benchX-24}" y="{benchTop:.1f}" width="104" height="16" rx="6" fill="#2A2A2D"/>'
           f'<rect x="{benchX-8}" y="{benchTop+14:.1f}" width="10" height="{FL-benchTop-12:.1f}" fill="#202022"/><rect x="{benchX+56}" y="{benchTop+14:.1f}" width="10" height="{FL-benchTop-12:.1f}" fill="#202022"/>')
     return dict(hip=hip,shoulder=sh,near_ankle=near,near_foot=0,far_ankle=rear,far_foot=rear_deg,near_hand=hand,far_hand=(hand[0]+4,hand[1]-2),
                 near_hold=bell_h(),far_hold=bell_h(),tilt=-6*d,arm_prefer=(1,0.2),_back=back,
-                near_leg_prefer=(-1,0.1), far_leg_prefer=(-0.2,1))
+                near_leg_prefer=(-1,0.1), far_leg_prefer=prefer)
 
 def rdl(x):
     d=sm(x); ax=262
