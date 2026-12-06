@@ -148,11 +148,19 @@ def jump_squat(x):
     return dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=fo,far_ankle=(ax-8,ANK-h),far_foot=fo,near_hand=hand,far_hand=(hand[0]+4,hand[1]-2),tilt=-8*d,arm_prefer=(0.6,1))
 
 def single_leg_calf_raise(x):
-    """Standing on one foot, the other bent up behind. Same rigid foot as the calf raise: the heel lifts, the foot bends
-    only at the ball, the toes stay on the floor."""
-    p=calf_raise(x); hip=p['hip']
-    p['far_ankle']=(hip[0]+52, hip[1]+SHIN*0.95); p['far_foot']=-50; p['far_foot_bend']=False
-    p['leg_prefer']=(-1,0.2)
+    """Standing on one foot, same rigid foot as the calf raise: the heel lifts, the foot bends only at the ball, the toes
+    stay on the floor. The other leg is lifted behind: thigh about vertical (a touch forward), knee bent about 85
+    degrees, shin back, toes pointed down and relaxed. The lifted foot is held still, well clear behind the standing
+    calf, and the far leg is drawn behind the standing leg. Hands rest lightly on the hips."""
+    p=calf_raise(x); hip=p['hip']; sh=p['shoulder']
+    ta=math.radians(-5)                                   # thigh a touch forward of vertical
+    knee=(hip[0]+THIGH*math.sin(ta), hip[1]+THIGH*math.cos(ta))
+    sa=math.radians(80)                                   # shin 85 degrees from the thigh, pointing back
+    p['far_ankle']=(knee[0]+SHIN*0.995*math.sin(sa), knee[1]+SHIN*0.995*math.cos(sa))
+    p['far_foot']=155; p['far_foot_bend']=False           # plantar-flexed: toes point back (right) and a little down, sole up and back, heel nearest the bum
+    p['far_leg_prefer']=(-1,0.0); p['near_leg_prefer']=(-1,0.2)
+    hand=(hip[0]-8, hip[1]-14)                            # hands on the hips, elbows out behind
+    p['near_hand']=hand; p['far_hand']=(hand[0]+5,hand[1]-2); p['arm_prefer']=(1,-0.2)
     return p
 
 def _shoe_low(dirdeg):
