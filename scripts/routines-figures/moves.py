@@ -1270,5 +1270,74 @@ def _render_twist(p):
 # ------------------------------------------------------------------ head-on prone figures (diamond push-up, plank shoulder taps)
 import headon as HO
 def diamond_push_up(x): return HO.diamond(x)
-def plank_shoulder_tap(x): return HO.plank_shoulder_tap(x)
 MOVES.append('plank_shoulder_tap')
+
+# ------------------------------------------------------------------ plank shoulder taps (side view, cross-body taps)
+def plank_shoulder_tap(x):
+    """High plank seen from the side: arms straight under the shoulders, body one straight line head to heels, feet a
+    little apart, hips level, head in line looking just ahead of the hands. Taps alternate, always to the OPPOSITE
+    shoulder: (a) the FAR hand lifts and reaches across in front of the chest to the NEAR shoulder (its dark forearm
+    crosses under the chest and the hand lands on top of the near shoulder); (b) the NEAR hand lifts and reaches across
+    under the chest to the FAR shoulder (the near arm passes behind the chest and the fingertips show over the far side
+    of the back). The supporting arm stays planted and straight; only a slight hip shift. Two taps each side in 6 s."""
+    base=_pushup_side(0, FL-12)
+    sh=base['shoulder']; hip0=base['hip']; hand0=base['near_hand']; ank=base['near_ankle']
+    u=(x*2)%1.0; side='far' if u<0.5 else 'near'
+    w=(u*2)%1.0
+    e=0.0 if w<0.12 or w>0.88 else (0.5-0.5*math.cos(math.pi*min(1,(w-0.12)/0.26)) if w<0.5 else 0.5-0.5*math.cos(math.pi*min(1,(0.88-w)/0.26)))
+    hip=(hip0[0], hip0[1]-2.0*e)                    # slight hip shift only, no rocking
+    B=Side(hip, sh, 1); B.aw=1.0
+    out=[]
+    ground=(40,FL,420)
+    sj=add(B.shoulder, mul(B.axis,-8*S))          # near arm joint (same as Side.arm)
+    fj=add(sj,(3*S,0))                             # far arm joint
+    def lift(joint, target_hand, target_elbow):
+        planted_h=(hand0[0]+(3 if joint is fj else 0), hand0[1])
+        planted_e=lerp(joint, planted_h, UARM/(UARM+FARM)); planted_e=(planted_e[0]+1.5, planted_e[1])
+        h=lerp(planted_h, target_hand, e); h=(h[0]-6*math.sin(math.pi*e), h[1]-10*math.sin(math.pi*e))
+        el=lerp(planted_e, target_elbow, e)
+        return h, el
+    def arm_parts(joint, hand, elbow, far):
+        skin=SKIN_F if far else SKIN; od='#9A6540' if far else SKIN_D; shirt=SHIRT_F if far else SHIRT
+        limb=cap(elbow, hand, 14*S, 11*S, skin, od, 2.2)+cap(joint, elbow, 18*S, 14.5*S, skin, od, 2.2)
+        e2=lerp(joint, elbow, 0.55); sleeve=cap(joint, e2, 21*S, 19*S, shirt, None)
+        hnd=f'<circle cx="{f(hand[0])}" cy="{f(hand[1])}" r="{f(12*S)}" fill="{skin}" stroke="{od}" stroke-width="2"/>'
+        return limb+sleeve, hnd
+    planted_far=(hand0[0]+3, hand0[1]); planted_near=hand0
+    if side=='far':
+        # FAR hand -> NEAR shoulder: elbow drops forward under the chest, forearm comes back up across the chest
+        fh,fe=lift(fj, (sj[0]+3, sj[1]+6), (sj[0]-36, sj[1]+42))
+        far_limb,far_hand=arm_parts(fj, fh, fe, True)
+        near_limb,near_hand=arm_parts(sj, planted_near, lerp(sj,planted_near,UARM/(UARM+FARM)), False)
+        far_behind=e<0.02
+    else:
+        # NEAR hand -> FAR shoulder: the near arm passes behind the chest; fingertips show over the far side of the back
+        nh,ne=lift(sj, (sj[0]+30, sj[1]-19), (sj[0]-22, sj[1]+46))
+        near_limb,near_hand=arm_parts(sj, nh, ne, False)
+        far_limb,far_hand=arm_parts(fj, planted_far, lerp(fj,planted_far,UARM/(UARM+FARM)), True)
+        far_behind=True
+    # legs (feet a little apart)
+    fl,fk=B.leg(base['far_ankle'],base['far_foot'],True,(-0.6,0.8),True); nl,nk=B.leg(ank,base['near_foot'],False,(-0.6,0.8),True)
+    if side=='far':
+        out+=[far_limb+far_hand if far_behind else '', fl, B.shorts(fk,True), nl, B.shorts(nk,False), B.torso(), B.neck_head(base['tilt'])]
+        if not far_behind: out.append(far_limb)        # dark far forearm crossing in front of the chest
+        out.append(near_limb+near_hand)                # supporting near arm, planted and straight
+        if not far_behind:                             # far forearm and hand cross OVER the near arm onto the near shoulder
+            out.append(cap(fe, fh, 14*S, 11*S, SKIN_F, '#9A6540', 2.2)); out.append(far_hand)
+    else:
+        tapping=e>0.02
+        out+=[far_limb+far_hand]
+        if tapping: out.append(near_limb+near_hand)    # near arm behind the chest while it reaches to the far shoulder
+        out+=[fl, B.shorts(fk,True), nl, B.shorts(nk,False), B.torso(), B.neck_head(base['tilt'])]
+        if not tapping: out.append(near_limb+near_hand)
+        else:
+            # the part of the near forearm below the chest stays in front so the crossing reads clearly
+            out.append(f'<g clip-path="url(#below)">{near_limb}</g>')
+    lowest=max(getattr(B,'lowest',-1e9),0)
+    body=''.join(out)
+    clip=''
+    if side=='near':
+        # clip region: everything below the underside line of the torso (shoulder joint to hip, pushed down a little)
+        a=add(sj,(0,10*S)); b=add(hip,(0,12*S))
+        clip=f'<defs><clipPath id="below"><path d="M0 {f(a[1])} L{f(a[0])} {f(a[1])} L{f(b[0])} {f(b[1])} L480 {f(b[1])} L480 480 L0 480 Z"/></clipPath></defs>'
+    return svg(clip+body, ground)

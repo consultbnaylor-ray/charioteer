@@ -15,7 +15,7 @@ M=34
 # The bike scene is busy, so it needs a higher CRF to stay under the 150 KB clip limit.
 CRF={'spin-bike':28,'spin-bike-easy':26}
 # Always bent over, so drawn a little bigger to read at the same size as the standing moves.
-KCAP={'diamond_push_up':1.6,'plank_shoulder_tap':1.6,'concentration_curl':1.4,'dumbbell_push_up':1.3,'rear_delt_fly':1.15,'spin_bike':1.25,'spin_bike_easy':1.25}
+KCAP={'diamond_push_up':1.6,'concentration_curl':1.4,'dumbbell_push_up':1.3,'rear_delt_fly':1.15,'spin_bike':1.25,'spin_bike_easy':1.25}
 def frame_svg(fn,i,tf=''):
     s=moves.render(getattr(moves,fn)(i/N))
     if tf:
