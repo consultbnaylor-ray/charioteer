@@ -429,12 +429,12 @@ def ovh_triceps_ext(x):
     d=sm(x*2)                                   # 0 straight overhead, 1 lowest
     hip=(260,STAND_HIP); sh=sh_from(hip,0)
     sj=(sh[0], sh[1]+8*S)                       # arm joint (8*S below the shoulder point on the torso axis)
-    elbow=(sj[0]+8, sj[1]-UARM)                 # straight up, beside the ear, fixed
+    elbow=(sj[0]+19, sj[1]-UARM+2)              # up beside and just behind the ear (about 10 deg back), fixed: the near arm is drawn in front of the head, face and ear stay clear
     a=math.radians(104*d)                       # forearm angle from vertical: 0 straight up, ~90 elbow bent to a right angle
     hand=(elbow[0]+math.sin(a)*FARM, elbow[1]-math.cos(a)*FARM)
     def hold(h,e): return dumbbell((h[0]+3,h[1]+16),90)
     return dict(hip=hip,shoulder=sh,near_ankle=(262,ANK),far_ankle=(254,ANK),near_hand=hand,far_hand=(hand[0]+3,hand[1]),
-                near_elbow=elbow,far_elbow=(elbow[0]+3,elbow[1]),near_hold=hold,far_hold=lambda h,e:'',tilt=0,head_over_arm=True)
+                near_elbow=elbow,far_elbow=(elbow[0]+3,elbow[1]),near_hold=hold,far_hold=lambda h,e:'',tilt=0)   # z-order: far arm, head, NEAR ARM IN FRONT
 
 # ------------------------------------------------------------------ front views
 def arm_circle(x):
@@ -788,7 +788,7 @@ def _front_body(shift=0.0, bob=0.0, legs=None, left=None, right=None, k=0.82, sh
     p.append(f'<rect x="199" y="228" width="82" height="7" rx="2" fill="#151417"/>')
     p.append(f'<ellipse cx="213" cy="80" rx="6" ry="9" fill="{SKIN_D}"/><ellipse cx="267" cy="80" rx="6" ry="9" fill="{SKIN_D}"/>')
     p.append(f'<ellipse cx="240" cy="74" rx="27" ry="33" fill="{SKIN}"/>')
-    p.append(f'<path d="M213 74 C208 50 216 36 232 33 C238 28 252 29 258 34 C270 38 274 54 268 74 C266 62 262 56 256 54 C250 58 240 59 232 56 C224 54 218 60 213 74 Z" fill="{HAIR}"/>')
+    p.append(f'<path d="M214 70 C210 51 218 39 232 36 C238 32 252 32 257 37 C268 41 271 54 266 70 C266 62 262 56 256 54 C250 58 240 59 232 56 C224 54 218 60 213 74 Z" fill="{HAIR}"/>')
     for side,a in ((-1,left),(1,right)):
         p.append(FR.arm(side,240+side*56,132,a['upper'],a['fore']))
     p.append('</g></g></g></svg>')

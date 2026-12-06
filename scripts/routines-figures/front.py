@@ -68,8 +68,8 @@ def front(left, right, spread=0, bob=0.0, shrug=(0,0), lift=0, extra_back='', he
     p.append(f'<rect x="199" y="228" width="82" height="7" rx="2" fill="#151417"/>')
     p.append(f'<g transform="rotate({headtilt:.1f} 240 110)"><ellipse cx="213" cy="80" rx="6" ry="9" fill="{SKIN_D}"/><ellipse cx="267" cy="80" rx="6" ry="9" fill="{SKIN_D}"/>')
     p.append(f'<ellipse cx="240" cy="74" rx="27" ry="33" fill="{SKIN}"/>')
-    p.append(f'<path d="M213 74 C208 50 216 36 232 33 C238 28 252 29 258 34 C270 38 274 54 268 74 C266 62 262 56 256 54 C250 58 240 59 232 56 C224 54 218 60 213 74 Z" fill="{HAIR}"/>')
-    p.append(f'<path d="M232 56 C236 50 244 48 250 52" stroke="{HAIR}" stroke-width="4" fill="none" stroke-linecap="round"/></g>')
+    p.append(f'<path d="M214 70 C210 51 218 39 232 36 C238 32 252 32 257 37 C268 41 271 54 266 70 C266 62 262 56 256 54 C250 58 240 59 232 56 C224 54 218 60 213 74 Z" fill="{HAIR}"/>')
+    p.append(f'<path d="M233 56 C237 51 244 50 249 53" stroke="{HAIR}" stroke-width="3" fill="none" stroke-linecap="round"/></g>')
     for side,a,shr in ((-1,left,sl),(1,right,sr)):
         sx=240+side*56; sy=132-shr
         p.append(arm(side,sx,sy,a['upper'],a['fore'],a.get('hand',0),a.get('bell')))

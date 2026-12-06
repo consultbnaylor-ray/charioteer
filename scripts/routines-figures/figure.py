@@ -77,13 +77,13 @@ def head_art(k, skin=None, skin_d=None, hair=None):
     o.append(f'<ellipse cx="{f(-5*k)}" cy="{f(5*k)}" rx="{f(5.5*k)}" ry="{f(8*k)}" fill="{skin}" stroke="{skin_d}" stroke-width="{f(0.8*k)}" opacity="0.9"/>')
     o.append(f'<path d="M{P([(-6.5,2)])} C{P([(-4,2),(-3,5),(-5,8)])}" stroke="{skin_d}" stroke-width="{f(0.8*k)}" fill="none" stroke-linecap="round" opacity="0.7"/>')
     # hair: full cap over the top and back, down behind and around the ear to the nape; spiky fringe at the front
-    o.append(f'<path d="M{P([(24.5,-6)])} C{P([(27,-20),(20,-33),(8,-36)])} C{P([(-4,-40),(-20,-36),(-27,-22)])} '
-             f'L{P([(-29,-20)])} L{P([(-28,-15)])} L{P([(-31,-11)])} L{P([(-28,-6)])} L{P([(-29,1)])} L{P([(-27,6)])} '
-             f'C{P([(-27,14),(-24,22),(-17,28)])} C{P([(-15,23),(-13,17),(-12,10)])} C{P([(-12,2),(-11,-4),(-6,-8)])} '
-             f'C{P([(-2,-8),(4,-7),(8,-8)])} L{P([(11,-2)])} L{P([(13,-8)])} L{P([(17,-3)])} L{P([(19,-10)])} '
-             f'L{P([(23,-5)])} Z" fill="{hair}"/>')
-    # tousled tufts on the crown
-    o.append(f'<path d="M{P([(-6,-37)])} L{P([(-3,-41)])} L{P([(0,-38)])} L{P([(4,-42)])} L{P([(7,-36)])} Z" fill="{hair}"/>')
+    o.append(f'<path d="M{P([(24.5,-6)])} C{P([(25.5,-19),(18.5,-30.5),(7.5,-33)])} C{P([(-4,-36),(-18,-32.5),(-24,-20)])} '
+             f'L{P([(-25.5,-18)])} L{P([(-24.5,-14)])} L{P([(-26.5,-10.5)])} L{P([(-24.5,-6)])} L{P([(-25,0)])} L{P([(-24,5)])} '
+             f'C{P([(-24,10),(-21.5,15),(-16.5,18)])} C{P([(-14,15),(-12.5,12),(-12,8)])} C{P([(-12,2),(-11,-4),(-6,-8)])} '
+             f'C{P([(-2,-8),(4,-7),(8,-8)])} L{P([(11,-4)])} L{P([(13,-8)])} L{P([(16.5,-4.5)])} L{P([(19,-9)])} '
+             f'L{P([(23,-6)])} Z" fill="{hair}"/>')
+    # a few small tousled tufts on the crown
+    o.append(f'<path d="M{P([(-5,-33)])} L{P([(-3,-36)])} L{P([(0,-33.5)])} L{P([(3,-36.5)])} L{P([(6,-32.5)])} Z" fill="{hair}"/>')
     return ''.join(o)
 
 class Side:
