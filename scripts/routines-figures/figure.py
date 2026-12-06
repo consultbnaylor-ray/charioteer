@@ -70,10 +70,10 @@ def head_art(k, skin=None, skin_d=None, hair=None):
     o.append(f'<ellipse cx="{f(2*k)}" cy="0" rx="{f(25*k)}" ry="{f(30*k)}" fill="{skin}" stroke="{skin_d}" stroke-width="2"/>')
     o.append(f'<path d="M{P([(16,-23)])} C{P([(8,-34),(-14,-36),(-24,-20)])} C{P([(-29,-8),(-27,10),(-19,22)])} '
              f'C{P([(-15,14),(-12,8),(-11,2)])} C{P([(-8,-6),(-2,-12),(6,-15)])} C{P([(10,-17),(14,-19),(16,-23)])} Z" fill="{hair}"/>')
-    o.append(f'<ellipse cx="{f(-5*k)}" cy="{f(3*k)}" rx="{f(5*k)}" ry="{f(8*k)}" fill="{skin_d}"/>')
-    o.append(f'<path d="M{P([(11,-8)])} L{P([(21,-9)])}" stroke="{hair}" stroke-width="{f(2.6*k)}" stroke-linecap="round"/>')
-    o.append(f'<ellipse cx="{f(17*k)}" cy="{f(-1*k)}" rx="{f(2.6*k)}" ry="{f(2.1*k)}" fill="#2A1A10"/>')
-    o.append(f'<path d="M{P([(25,-1)])} L{P([(30.5,8)])} L{P([(25,10)])}" fill="{skin}" stroke="{skin_d}" stroke-width="{f(1.8*k)}" stroke-linejoin="round"/>')
+    o.append(f'<ellipse cx="{f(-6*k)}" cy="{f(3*k)}" rx="{f(4*k)}" ry="{f(6.5*k)}" fill="{skin_d}" opacity="0.6"/>')   # ear: kept soft so it never reads as an eye
+    o.append(f'<path d="M{P([(11,-8)])} L{P([(21,-9)])}" stroke="{hair}" stroke-width="{f(3.0*k)}" stroke-linecap="round"/>')
+    o.append(f'<ellipse cx="{f(17*k)}" cy="{f(-1*k)}" rx="{f(3.2*k)}" ry="{f(2.7*k)}" fill="#2A1A10"/>')
+    o.append(f'<path d="M{P([(25,-2)])} L{P([(32,9)])} L{P([(25,11)])}" fill="{skin}" stroke="{skin_d}" stroke-width="{f(1.8*k)}" stroke-linejoin="round"/>')
     o.append(f'<path d="M{P([(17,17)])} L{P([(23,16)])}" stroke="#9A5A35" stroke-width="{f(2*k)}" stroke-linecap="round"/>')
     return ''.join(o)
 
@@ -140,20 +140,26 @@ class Side:
         pts=[P(0.07,-40),P(0.0,-6),P(0.06,35),P(0.3,33),P(0.62,42),P(0.93,33),P(1.05,6),P(0.97,-30),P(0.6,-38),P(0.25,-38)]
         # hem of the shirt (shorts show below)
         return smooth(pts, SHIRT)
-    def neck_head(self, tilt=0.0):
+    def neck_head(self, tilt=0.0, part='both', bend=0.35):
         sh=self.shoulder; a=self.axis
         r=math.radians(tilt)
         up=(a[0]*math.cos(r)-a[1]*math.sin(r), a[0]*math.sin(r)+a[1]*math.cos(r))
         sg=1 if (self.n[0]*(up[1])-self.n[1]*(up[0]))>=0 else -1  # keep front consistent with the body
         nrm=(up[1]*(-1)*-1, -up[0])
         nrm=mul(nrm, 1 if (nrm[0]*self.n[0]+nrm[1]*self.n[1])>=0 else -1)
-        neck_top=add(sh, mul(up, 26*S))
-        c=add(sh, mul(up, 70*S)); c=add(c, mul(nrm, 3*S))
-        s=[cap(add(sh,mul(up,2)), neck_top, 14*S, 12*S, SKIN_D, None)]
+        # the head sits on the line of the spine (the neck only bends a little: 35% of the tilt) and the head itself
+        # turns by the full tilt, so a prone figure looks at the floor ahead of its hands without the head rearing up
+        r2=math.radians(tilt*bend)
+        along=(a[0]*math.cos(r2)-a[1]*math.sin(r2), a[0]*math.sin(r2)+a[1]*math.cos(r2))
+        neck_top=add(sh, mul(along, 30*S))
+        c=add(sh, mul(along, 66*S)); c=add(c, mul(nrm, 3*S))
+        s=[cap(add(sh,mul(along,2)), neck_top, 14*S, 12*S, SKIN_D, None)]
         dn=mul(up,-1)
         k=S*1.32
-        s.append(f'<g transform="matrix({f(nrm[0])} {f(nrm[1])} {f(dn[0])} {f(dn[1])} {f(c[0])} {f(c[1])})">'+head_art(k)+'</g>')
-        return ''.join(s)
+        h=f'<g transform="matrix({f(nrm[0])} {f(nrm[1])} {f(dn[0])} {f(dn[1])} {f(c[0])} {f(c[1])})">'+head_art(k)+'</g>'
+        if part=='neck': return s[0]
+        if part=='head': return h
+        return s[0]+h
     def arm(self, hand, far, prefer=(1,0.3), shoulder_off=(0,0), hold=None, elbow=None):
         sh=add(self.shoulder, mul(self.axis,-8*S)); sh=add(sh, shoulder_off)
         if far: sh=add(sh,(3*S,0))
@@ -210,9 +216,10 @@ def compose(p, ground=None, back='', front_extra=''):
     out.append(fl); out.append(B.shorts(fk,True))
     nl,nk=B.leg(p['near_ankle'],p.get('near_foot',0),False,p.get('near_leg_prefer',p.get('leg_prefer',(-1,0))),p.get('near_foot_bend',False),p.get('near_foot_flip',False))
     out.append(nl); out.append(B.shorts(nk,False))
-    out.append(B.torso())
-    head=B.neck_head(p.get('tilt',0))
-    if not p.get('head_over_arm'): out.append(head)
+    if p.get('head_over_arm'):        # neck tucked under the shirt, head drawn over the arm (arms overhead by the ears)
+        out.append(B.neck_head(p.get('tilt',0),'neck',p.get('neck_bend',0.35))); out.append(B.torso()); head=B.neck_head(p.get('tilt',0),'head',p.get('neck_bend',0.35))
+    else:
+        out.append(B.torso()); head=B.neck_head(p.get('tilt',0),'both',p.get('neck_bend',0.35)); out.append(head)
     na,_=B.arm(p['near_hand'],False,p.get('arm_prefer',(1,0.3)),hold=p.get('near_hold'),elbow=p.get('near_elbow'))
     out.append(na)
     if p.get('head_over_arm'): out.append(head)      # arms overhead by the ears: keep the face readable

@@ -205,7 +205,7 @@ def glute_bridge(x):
     hand=(sh[0]+UARM+FARM-8, FLOOR-14)
     return dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=180,far_ankle=(ank[0]-14,ank[1]),far_foot=180,
                 near_foot_flip=True,far_foot_flip=True,   # heels under the knees, toes pointing away from the body
-                near_hand=hand,far_hand=(hand[0]-4,hand[1]),tilt=34*d,leg_prefer=(0,-1),arm_prefer=(0,-1),_ground=(30,FLOOR,420))
+                near_hand=hand,far_hand=(hand[0]-4,hand[1]),tilt=34*d,neck_bend=1.0,leg_prefer=(0,-1),arm_prefer=(0,-1),_ground=(30,FLOOR,420))
 
 def mountain_climber(x):
     """High plank, side view: hands under the shoulders, arms straight, body in one line, hips level, head neutral
@@ -227,7 +227,7 @@ def mountain_climber(x):
         kn=ik(hip,a_,THIGH,SHIN,pf_)
         if kn[1]>FL-24: hip=(hip[0],hip[1]-(kn[1]-(FL-24)))
     return dict(hip=hip,shoulder=sh,near_ankle=na,near_foot=nf,far_ankle=fa,far_foot=ff,near_foot_bend=nb,far_foot_bend=fb,near_leg_prefer=npf,far_leg_prefer=fpf,near_hand=hand,far_hand=(hand[0]+3,hand[1]),
-                tilt=14,leg_prefer=(-0.6,0.8),arm_prefer=(1,-0.35),_ground=(60,FL,380))
+                tilt=32,leg_prefer=(-0.6,0.8),arm_prefer=(1,-0.35),_ground=(60,FL,380))
 def long_lever_plank(x):
     """Forearm plank with the elbows a little ahead of the shoulders: forearms on the mat, body one rigid straight line
     from head to heels, hips level, on the toes, head neutral looking at the floor. Static hold, only breathing."""
@@ -241,21 +241,21 @@ def long_lever_plank(x):
     ank=(sh[0]+math.sqrt(R*R-(ank_y-sh[1])**2), ank_y)
     hip=add(sh, mul(unit(sub(ank,sh)),TORSO)); hip=(hip[0],hip[1]+br)
     return dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=th,far_ankle=(ank[0]+6,ank[1]),far_foot=th,near_foot_bend=True,far_foot_bend=True,
-                near_hand=hand,far_hand=(hand[0]+5,hand[1]),near_elbow=elbow,far_elbow=(elbow[0]+5,elbow[1]),tilt=6,
+                near_hand=hand,far_hand=(hand[0]+5,hand[1]),near_elbow=elbow,far_elbow=(elbow[0]+5,elbow[1]),tilt=32,
                 leg_prefer=(-0.6,0.8),arm_prefer=(1,0.2),_ground=(30,FL,420))
 def hollow_rock(x):
     """On the back in a rigid hollow (boat) shape: lower back on the mat, shoulders and head lifted with the chin a
     little tucked, arms straight overhead by the ears, straight legs together lifted. The whole shape rocks head to toe
     about its middle, rolling on the curved back. Three rocks in 6 s."""
     rock=sine(x,3)
-    th=math.radians(7*rock)                        # whole-body rotation, + = feet down / head up
+    th=math.radians(5*rock)                        # whole-body rotation, + = feet down / head up
     P=(272, FLOOR)                                 # contact under the lower back
     hipL=(0,-30)
-    shL=(hipL[0]-TORSO*math.cos(math.radians(22)), hipL[1]-TORSO*math.sin(math.radians(22)))
+    shL=(hipL[0]-TORSO*math.cos(math.radians(28)), hipL[1]-TORSO*math.sin(math.radians(28)))
     L=LEG*0.995
     ankL=(hipL[0]+L*math.cos(math.radians(18)), hipL[1]-L*math.sin(math.radians(18)))
     reach=(UARM+FARM)*0.99
-    handL=(shL[0]-reach*math.cos(math.radians(24)), shL[1]-reach*math.sin(math.radians(24)))
+    handL=(shL[0]-reach*math.cos(math.radians(30)), shL[1]-reach*math.sin(math.radians(30)))
     roll=-150*th                                   # rolling on the curved back moves the contact point
     def T(p):
         c,s_=math.cos(-th),math.sin(-th)
@@ -264,7 +264,7 @@ def hollow_rock(x):
     v=unit(sub(ank,hip)); fd=180+math.degrees(math.atan2(-v[1],v[0]))   # toes pointed along the legs
     return dict(hip=hip,shoulder=sh,sign=-1,near_ankle=ank,near_foot=fd,far_ankle=(ank[0]-3,ank[1]-3),far_foot=fd,
                 near_foot_flip=True,far_foot_flip=True,
-                near_hand=hand,far_hand=(hand[0]-3,hand[1]-3),tilt=-14,head_over_arm=True,leg_prefer=(0,-1),arm_prefer=(0,-1),_ground=(30,FLOOR,420))
+                near_hand=hand,far_hand=(hand[0]-3,hand[1]-3),tilt=22,head_over_arm=True,leg_prefer=(0,-1),arm_prefer=(0,-1),_ground=(30,FLOOR,420))
 def russian_twist(x):
     """Side view. Sitting on the floor, torso leaning back about 45 degrees with a straight back, knees bent, feet
     lifted. Both hands hold one dumbbell end-on in front of the chest. The torso turns so the dumbbell taps beside the
