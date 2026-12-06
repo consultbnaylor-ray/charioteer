@@ -84,8 +84,17 @@ describe('every programme loads the level and day that was picked', () => {
 
     const screen = readFileSync('src/features/routines/RoutinePlayer.tsx', 'utf8');
     expect(screen).toContain('<RoutineRun key={key}');
-    expect(screen).toContain('sessionHeading(session.programme.name, session.level.name, session.day.day)');
-    expect(readFileSync('src/features/routines/RoutineBrowse.tsx', 'utf8')).toContain('sessionHeading(session.programme.name, session.level.name, session.day.day)');
+    expect(screen).toContain('sessionHeading(session.programme.name, session.level.name, session.day.day, session.option?.name)');
+    expect(readFileSync('src/features/routines/RoutineBrowse.tsx', 'utf8')).toContain('sessionHeading(session.programme.name, session.level.name, session.day.day, session.option?.name)');
+  });
+
+  it('keys the player and the routes on the option too, so another option starts a clean screen', () => {
+    const bike = routineScreenId('routine-play', { programmeId: 'home-gym-hiit', levelId: 'advanced', day: '1', option: 'spin-bike' });
+    const rower = routineScreenId('routine-play', { programmeId: 'home-gym-hiit', levelId: 'advanced', day: '1', option: 'rower' });
+    expect(bike).toBe('routine-play/home-gym-hiit/advanced/1/spin-bike');
+    expect(bike).not.toBe(rower);
+    expect(routineSessionKey('home-gym-hiit', 'advanced', '1')).toBe('home-gym-hiit/advanced/1');
+    expect(sessionHeading('Home-gym HIIT', 'Advanced', 1, 'Spin bike')).toBe('Home-gym HIIT · Advanced · Day 1 · Spin bike');
   });
 
   it('shows the level in the header', () => {
@@ -217,19 +226,71 @@ describe('HIIT in three levels', () => {
     expect(steps[9]?.roundCount).toBe(10);
   });
 
-  it('Advanced is the Norwegian 4×4: 4 minutes hard, 3 minutes easy, four times, no rest stops', () => {
+  it('Advanced is the Norwegian 4×4: 4 minutes hard, 3 minutes easy, four times, no rest stops, on a spin bike by default', () => {
     const run = session('home-gym-hiit', 'advanced');
     const steps = playableSteps(run);
     expect(run.level.restSeconds).toBe(0);
+    expect(run.option?.id).toBe('spin-bike');
     expect(steps.map((step) => [step.name, step.seconds, step.roundIndex + 1])).toEqual([
-      ['Hard interval', 240, 1], ['Easy march', 180, 1],
-      ['Hard interval', 240, 2], ['Easy march', 180, 2],
-      ['Hard interval', 240, 3], ['Easy march', 180, 3],
-      ['Hard interval', 240, 4], ['Easy march', 180, 4],
+      ['Hard spin', 240, 1], ['Easy spin', 180, 1],
+      ['Hard spin', 240, 2], ['Easy spin', 180, 2],
+      ['Hard spin', 240, 3], ['Easy spin', 180, 3],
+      ['Hard spin', 240, 4], ['Easy spin', 180, 4],
     ]);
-    expect(steps.map((step) => step.animationKey)).toEqual(['high-knees', 'march', 'high-knees', 'march', 'high-knees', 'march', 'high-knees', 'march']);
+    expect(steps.map((step) => step.animationKey)).toEqual(Array.from({ length: 4 }, () => ['spin-bike', 'spin-bike-easy']).flat());
     expect(run.level.note).toBe('Hard is 85–95% of max heart rate, not all-out.');
     expect(run.level.schedule).toBe('4 × (4 min hard, 3 min easy).');
+  });
+
+  it('Advanced has three options: spin bike, rower, and no kit, each a 4×4', () => {
+    const day = ROUTINE_CATALOGUE.programmes.find((item) => item.id === 'home-gym-hiit')?.levels.find((item) => item.id === 'advanced')?.days[0];
+    expect(day?.options?.map((option) => [option.id, option.name])).toEqual([['spin-bike', 'Spin bike'], ['rower', 'Rower'], ['no-kit', 'No kit']]);
+    const clip = (optionId: string) => {
+      const run = findRoutineSession(ROUTINE_CATALOGUE, 'home-gym-hiit', 'advanced', 1, optionId)!;
+      return { run, steps: playableSteps(run) };
+    };
+    const rower = clip('rower');
+    expect(rower.run.option?.id).toBe('rower');
+    expect(rower.steps.map((step) => [step.name, step.seconds, step.animationKey])).toEqual(
+      Array.from({ length: 4 }, () => [['Hard row', 240, 'rower'], ['Easy row', 180, 'rower-easy']]).flat(),
+    );
+    const none = clip('no-kit');
+    // Each hard 4 minutes is eight 30 s blocks, burpees then jump squats, then 3 minutes marching.
+    const round = (n: number) => none.steps.filter((step) => step.roundIndex === n).map((step) => [step.name, step.seconds]);
+    const block: [string, number][] = Array.from({ length: 4 }, () => [['Hard burpees', 30], ['Hard jump squats', 30]] as [string, number][]).flat();
+    for (let n = 0; n < 4; n += 1) expect(round(n)).toEqual([...block, ['Easy march', 180]]);
+    expect(none.steps.filter((step) => step.roundIndex === 0).slice(0, 8).reduce((sum, step) => sum + (step.seconds ?? 0), 0)).toBe(240);
+    expect(none.steps.map((step) => step.animationKey).slice(0, 3)).toEqual(['burpee', 'jump-squat', 'burpee']);
+    expect(none.steps[0]?.roundCount).toBe(4);
+    // Unknown or missing option: the first one.
+    expect(findRoutineSession(ROUTINE_CATALOGUE, 'home-gym-hiit', 'advanced', 1, 'nope')?.option?.id).toBe('spin-bike');
+    expect(findRoutineSession(ROUTINE_CATALOGUE, 'home-gym-hiit', 'advanced', 1)?.option?.id).toBe('spin-bike');
+    // Levels with one way to do them have no option.
+    expect(findRoutineSession(ROUTINE_CATALOGUE, 'home-gym-hiit', 'beginner', 1, 'rower')?.option).toBeNull();
+  });
+
+  it('every option plays a whole 4×4 in 28 minutes', () => {
+    for (const optionId of ['spin-bike', 'rower', 'no-kit']) {
+      const run = findRoutineSession(ROUTINE_CATALOGUE, 'home-gym-hiit', 'advanced', 1, optionId)!;
+      const steps = playableSteps(run);
+      expect(steps.reduce((sum, step) => sum + (step.seconds ?? 0), 0), optionId).toBe(4 * (240 + 180));
+    }
+  });
+
+  it('says hard but steady on the hard intervals, on screen and aloud, and never "all-out" or a sprint', () => {
+    for (const optionId of ['spin-bike', 'rower', 'no-kit']) {
+      const run = findRoutineSession(ROUTINE_CATALOGUE, 'home-gym-hiit', 'advanced', 1, optionId)!;
+      const hard = playableSteps(run).filter((step) => step.name.startsWith('Hard'));
+      expect(hard.length, optionId).toBeGreaterThan(0);
+      for (const step of hard) {
+        expect(step.hint, step.name).toBeTruthy();
+        expect(step.say, step.name).toBeTruthy();
+        expect(spokenCue(step).toLowerCase(), step.name).not.toContain('all-out');
+      }
+    }
+    const bike = playableSteps(session('home-gym-hiit', 'advanced'))[0]!;
+    expect(bike.hint).toBe("Hard but steady, 8 out of 10. Don't sprint the first minute.");
+    expect(spokenCue(bike)).toBe('Hard spin. 4 minutes. Hard, not a sprint. Pace yourself.');
   });
 
   it('plays a whole 4×4 in 28 minutes, and Beginner in 7 min 20 s, from the timer alone', () => {
@@ -293,7 +354,7 @@ describe('HIIT in three levels', () => {
     expect(spokenSeconds(180)).toBe('3 minutes');
     expect(spokenSeconds(90)).toBe('90 seconds');
     const hard = playableSteps(session('home-gym-hiit', 'advanced'))[0]!;
-    expect(spokenCue(hard)).toBe('Hard interval. 4 minutes.');
+    expect(spokenCue(hard)).toBe('Hard spin. 4 minutes. Hard, not a sprint. Pace yourself.');
     expect(doseText({ sets: 3, reps: null, repsMax: null, repsEach: null, seconds: 30, holdSeconds: null, perSide: false })).toBe('3 × 30 s');
     expect(hiitRestLine(40)).toBe('Rest for 40 s');
     expect(roundsNoRestLine(4)).toBe('4 rounds, no rest stops.');
@@ -312,12 +373,15 @@ describe('Zagan cues', () => {
     for (const prog of ROUTINE_CATALOGUE.programmes) {
       for (const level of prog.levels) {
         for (const day of level.days) {
-          for (const step of playableSteps(session(prog.id, level.id, day.day))) {
-            const keys = manifest.lines[spokenCue(step)];
-            expect(keys, spokenCue(step)).toBeDefined();
-            for (const key of keys ?? []) {
-              expect(manifest.clips[key], key).toBeDefined();
-              expect(sources, key).toContain(`'${key}': require(`);
+          for (const option of day.options ?? [null]) {
+            const run = findRoutineSession(ROUTINE_CATALOGUE, prog.id, level.id, day.day, option?.id)!;
+            for (const step of playableSteps(run)) {
+              const keys = manifest.lines[spokenCue(step)];
+              expect(keys, spokenCue(step)).toBeDefined();
+              for (const key of keys ?? []) {
+                expect(manifest.clips[key], key).toBeDefined();
+                expect(sources, key).toContain(`'${key}': require(`);
+              }
             }
           }
         }

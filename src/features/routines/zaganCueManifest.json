@@ -8,7 +8,7 @@
     "source": "wav 48 kHz",
     "post": "silence trimmed, 5 ms fade-in, about -16 LUFS (peak limited at -1 dBFS), 350 ms trailing silence, AAC mono 48 kHz 96 kbps"
   },
-  "composition": "spokenCue(step) = name + '.' + (setCount > 1 ? ' Set i of n.' : '') + ' ' + dose. Play the clips for each part in order (each clip already ends with about 350 ms of silence). If any part has no clip, use expo-speech for the whole line.",
+  "composition": "spokenCue(step) = name + '.' + (setCount > 1 ? ' Set i of n.' : '') + ' ' + dose + (say ? ' ' + say : ''). Play the clips for each part in order (each clip already ends with about 350 ms of silence). If any part has no clip, use expo-speech for the whole line.",
   "clips": {
     "dose-10-reps": {
       "text": "10 reps.",
@@ -200,6 +200,16 @@
       "file": "name-easy-march.m4a",
       "durationMs": 1376
     },
+    "name-easy-row": {
+      "text": "Easy row.",
+      "file": "name-easy-row.m4a",
+      "durationMs": 1140
+    },
+    "name-easy-spin": {
+      "text": "Easy spin.",
+      "file": "name-easy-spin.m4a",
+      "durationMs": 1385
+    },
     "name-glute-bridges": {
       "text": "Glute bridges.",
       "file": "name-glute-bridges.m4a",
@@ -215,10 +225,25 @@
       "file": "name-hanging-leg-raises.m4a",
       "durationMs": 1925
     },
-    "name-hard-interval": {
-      "text": "Hard interval.",
-      "file": "name-hard-interval.m4a",
-      "durationMs": 1433
+    "name-hard-burpees": {
+      "text": "Hard burpees.",
+      "file": "name-hard-burpees.m4a",
+      "durationMs": 1499
+    },
+    "name-hard-jump-squats": {
+      "text": "Hard jump squats.",
+      "file": "name-hard-jump-squats.m4a",
+      "durationMs": 1885
+    },
+    "name-hard-row": {
+      "text": "Hard row.",
+      "file": "name-hard-row.m4a",
+      "durationMs": 1124
+    },
+    "name-hard-spin": {
+      "text": "Hard spin.",
+      "file": "name-hard-spin.m4a",
+      "durationMs": 1365
     },
     "name-high-knees": {
       "text": "High knees.",
@@ -350,6 +375,16 @@
       "file": "name-weighted-decline-sit-ups.m4a",
       "durationMs": 2268
     },
+    "say-hard-not-a-sprint-pace-yourself": {
+      "text": "Hard, not a sprint. Pace yourself.",
+      "file": "say-hard-not-a-sprint-pace-yourself.m4a",
+      "durationMs": 3535
+    },
+    "say-steady-rhythm": {
+      "text": "Steady rhythm.",
+      "file": "say-steady-rhythm.m4a",
+      "durationMs": 1405
+    },
     "set-1-of-2": {
       "text": "Set 1 of 2.",
       "file": "set-1-of-2.m4a",
@@ -410,10 +445,15 @@
     "Dumbbell Russian twists": "name-dumbbell-russian-twists",
     "Dumbbell squats": "name-dumbbell-squats",
     "Easy march": "name-easy-march",
+    "Easy row": "name-easy-row",
+    "Easy spin": "name-easy-spin",
     "Glute bridges": "name-glute-bridges",
     "Hammer curls": "name-hammer-curls",
     "Hanging leg raises": "name-hanging-leg-raises",
-    "Hard interval": "name-hard-interval",
+    "Hard burpees": "name-hard-burpees",
+    "Hard jump squats": "name-hard-jump-squats",
+    "Hard row": "name-hard-row",
+    "Hard spin": "name-hard-spin",
     "High knees": "name-high-knees",
     "Hollow hold": "name-hollow-hold",
     "Hollow rocks": "name-hollow-rocks",
@@ -478,6 +518,10 @@
     "8 reps.": "dose-8-reps",
     "8 to 10 reps.": "dose-8-to-10-reps",
     "8 to 12 reps.": "dose-8-to-12-reps"
+  },
+  "says": {
+    "Hard, not a sprint. Pace yourself.": "say-hard-not-a-sprint-pace-yourself",
+    "Steady rhythm.": "say-steady-rhythm"
   },
   "lines": {
     "Bicep curls. Set 1 of 2. 10 to 12 reps.": [
@@ -910,6 +954,14 @@
       "name-easy-march",
       "dose-3-minutes"
     ],
+    "Easy row. 3 minutes.": [
+      "name-easy-row",
+      "dose-3-minutes"
+    ],
+    "Easy spin. 3 minutes.": [
+      "name-easy-spin",
+      "dose-3-minutes"
+    ],
     "Glute bridges. 10 reps.": [
       "name-glute-bridges",
       "dose-10-reps"
@@ -1019,9 +1071,25 @@
       "set-3-of-3",
       "dose-8-to-12-reps"
     ],
-    "Hard interval. 4 minutes.": [
-      "name-hard-interval",
-      "dose-4-minutes"
+    "Hard burpees. 30 seconds. Steady rhythm.": [
+      "name-hard-burpees",
+      "dose-30-seconds",
+      "say-steady-rhythm"
+    ],
+    "Hard jump squats. 30 seconds. Steady rhythm.": [
+      "name-hard-jump-squats",
+      "dose-30-seconds",
+      "say-steady-rhythm"
+    ],
+    "Hard row. 4 minutes. Hard, not a sprint. Pace yourself.": [
+      "name-hard-row",
+      "dose-4-minutes",
+      "say-hard-not-a-sprint-pace-yourself"
+    ],
+    "Hard spin. 4 minutes. Hard, not a sprint. Pace yourself.": [
+      "name-hard-spin",
+      "dose-4-minutes",
+      "say-hard-not-a-sprint-pace-yourself"
     ],
     "High knees. 20 seconds.": [
       "name-high-knees",

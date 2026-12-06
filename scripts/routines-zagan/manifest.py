@@ -3,11 +3,11 @@ clips=json.load(open('clips.json')); steps=json.load(open('steps.json'))
 def slug(s): return re.sub(r'[^a-z0-9]+','-',s.lower()).strip('-')
 def dur(k): return round(float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f'm4a/{k}.m4a'],capture_output=True,text=True).stdout)*1000)
 m={"voice":{"provider":"xai","endpoint":"POST /v1/tts","voice_id":"zagan","language":"en","speed":0.9,"source":"wav 48 kHz","post":"silence trimmed, 5 ms fade-in, about -16 LUFS (peak limited at -1 dBFS), 350 ms trailing silence, AAC mono 48 kHz 96 kbps"},
-   "composition":"spokenCue(step) = name + '.' + (setCount > 1 ? ' Set i of n.' : '') + ' ' + dose. Play the clips for each part in order (each clip already ends with about 350 ms of silence). If any part has no clip, use expo-speech for the whole line.",
-   "clips":{}, "names":{}, "sets":{}, "doses":{}, "lines":{}}
+   "composition":"spokenCue(step) = name + '.' + (setCount > 1 ? ' Set i of n.' : '') + ' ' + dose + (say ? ' ' + say : ''). Play the clips for each part in order (each clip already ends with about 350 ms of silence). If any part has no clip, use expo-speech for the whole line.",
+   "clips":{}, "names":{}, "sets":{}, "doses":{}, "says":{}, "lines":{}}
 for k,(kind,text) in sorted(clips.items()):
     m["clips"][k]={"text":text,"file":f"{k}.m4a","durationMs":dur(k)}
-    {"name":m["names"],"set":m["sets"],"dose":m["doses"]}[kind][text[:-1] if kind=='name' else text]=k
+    {"name":m["names"],"set":m["sets"],"dose":m["doses"],"say":m["says"]}[kind][text[:-1] if kind=='name' else text]=k
 def secs(n):
     if n >= 60 and n % 60 == 0: return '1 minute' if n == 60 else f'{n // 60} minutes'
     return f'{n} seconds'
@@ -20,6 +20,7 @@ for s in steps:
     if s['setCount']>1: keys.append(f"set-{s['setIndex']+1}-of-{s['setCount']}")
     d=dose(s)
     if d: keys.append('dose-'+slug(d))
+    if s.get('say'): keys.append('say-'+slug(s['say']))
     text=' '.join(m['clips'][k]['text'] for k in keys)
     assert text==s['c'], (text,s['c'])
     m["lines"][s['c']]=keys

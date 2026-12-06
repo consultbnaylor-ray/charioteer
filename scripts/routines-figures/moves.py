@@ -309,7 +309,8 @@ def render(pose):
     back=pose.pop('_back','') if '_back' in pose else ''
     ground=pose.pop('_ground',(40,FL,400))
     pose.pop('_hands_over',None); z=pose.pop('_z',None)
-    return compose(pose, ground, back)
+    front=pose.pop('_front','')
+    return compose(pose, ground, back, front)
 MOVES = ['squat','dumbbell_squat','reverse_lunge','calf_raise','wall_sit','high_knees','march','thigh_stretch','jump_squat',
          'single_leg_calf_raise','bulgarian','rdl','glute_bridge','floor_fly','mountain_climber','long_lever_plank','hollow_rock',
          'russian_twist','hanging_leg_raise','side_plank_hip_dip','weighted_sit_up','ovh_triceps_ext','arm_circle','shoulder_roll',
@@ -440,3 +441,162 @@ def diamond_push_up(x):
     p.append(f'<ellipse cx="232" cy="{hc[1]+15:.1f}" rx="3" ry="2" fill="#2A1A10"/><ellipse cx="248" cy="{hc[1]+15:.1f}" rx="3" ry="2" fill="#2A1A10"/>')
     return svg(''.join(p))
 MOVES.append('diamond_push_up')
+
+
+# ------------------------------------------------------------------ Advanced HIIT: spin bike, rower, burpee
+STEEL='#46464B'; STEEL_L='#6C6C72'; STEEL_D='#2E2E32'; RUBBER='#1C1C1F'
+def _line(a,b,w,col,cap='round'):
+    return f'<path d="M{a[0]:.1f} {a[1]:.1f} L{b[0]:.1f} {b[1]:.1f}" stroke="{col}" stroke-width="{w}" stroke-linecap="{cap}"/>'
+def _disc(c,r,col,stroke=None,sw=0):
+    st=f' stroke="{stroke}" stroke-width="{sw}"' if stroke else ''
+    return f'<circle cx="{c[0]:.1f}" cy="{c[1]:.1f}" r="{r:.1f}" fill="{col}"{st}/>'
+def _ease(t):
+    t=max(0.0,min(1.0,t)); return 0.5-0.5*math.cos(math.pi*t)
+
+def spin_bike(x, turns=8, lean=42):
+    """Seated on an exercise (spin) bike, side view, steady hard pedalling. 8 turns of the cranks in 6 s (80 rpm).
+    The easy version turns 5 times in 6 s (50 rpm) and sits a little more upright."""
+    rev=2*math.pi*turns*x
+    C=(262,394); R=34                      # crank centre, crank length
+    fly=(172,390)                          # flywheel under the front guard
+    hip=(298,248+1.5*math.sin(2*rev)); sh=sh_from(hip,lean)
+    def pedal(a): return (C[0]+R*math.cos(a), C[1]+R*math.sin(a))
+    pn=pedal(rev); pf=pedal(rev+math.pi)
+    def ankle(p,a):
+        # foot stays roughly level, toe dipping a little as the pedal comes over the top
+        return (p[0]+27, p[1]-16), 6*math.sin(a)
+    na,nf=ankle(pn,rev); fa,ff=ankle(pf,rev+math.pi)
+    bar=(158,254)                          # handlebar grip
+    back=[]
+    # floor feet, frame, flywheel, seat post, handlebar post
+    back.append(f'<rect x="150" y="426" width="46" height="14" rx="5" fill="{STEEL_D}"/><rect x="298" y="426" width="46" height="14" rx="5" fill="{STEEL_D}"/>')
+    back.append(_line((172,432),(322,432),12,STEEL_D))
+    back.append(_line((314,430),(308,300),10,STEEL))              # seat post
+    back.append(_line((178,432),(186,300),12,STEEL))              # front post
+    back.append(_line((192,300),(158,256),11,STEEL))              # handlebar stem
+    back.append(_line((190,424),(C[0],C[1]),12,STEEL_D))          # down tube to the cranks
+    back.append(_line((C[0],C[1]),(310,322),12,STEEL_D))          # tube to the seat
+    back.append(_disc(fly,46,'#26262A',STEEL_L,4))
+    back.append(_disc(fly,33,'#303034'))
+    for k in range(6):
+        a=rev*0.7+k*math.pi/3
+        back.append(_line(fly,(fly[0]+31*math.cos(a),fly[1]+31*math.sin(a)),5,'#4A4A50'))
+    back.append(_disc(fly,9,STEEL_L))
+    back.append(_line(C,pf,9,STEEL_D))                             # far crank arm
+    back.append(f'<rect x="{pf[0]-17:.1f}" y="{pf[1]-3:.1f}" width="34" height="9" rx="4" fill="{STEEL_D}"/>')
+    # saddle and bars: drawn behind the rider, then the grips in front
+    back.append(f'<path d="M272 {hip[1]+26:.1f} Q302 {hip[1]+16:.1f} 334 {hip[1]+32:.1f} Q328 {hip[1]+42:.1f} 298 {hip[1]+40:.1f} Q274 {hip[1]+40:.1f} 272 {hip[1]+26:.1f} Z" fill="{RUBBER}" stroke="{STEEL}" stroke-width="2"/>')
+    front=[]
+    front.append(_disc(C,15,STEEL,STEEL_L,3))                      # chainring
+    front.append(_line(C,pn,10,STEEL))                              # near crank arm
+    front.append(f'<rect x="{pn[0]-17:.1f}" y="{pn[1]+1:.1f}" width="34" height="10" rx="4" fill="{STEEL}" stroke="{STEEL_L}" stroke-width="1.5"/>')
+    front.append(_line((bar[0]-12,bar[1]),(bar[0]+12,bar[1]),9,RUBBER))
+    return dict(hip=hip,shoulder=sh,near_ankle=na,near_foot=nf,far_ankle=fa,far_foot=ff,
+                near_hand=(bar[0]+2,bar[1]-1),far_hand=(bar[0]+6,bar[1]-3),tilt=-24,leg_prefer=(-1,-0.1),arm_prefer=(0.6,1),
+                _back=''.join(back),_front=''.join(front),_ground=(120,440,260))
+
+def rower(x, strokes=3):
+    """Indoor rower, side view, three strokes in 6 s (30 a minute). Legs, then back, then arms; and the reverse on the way up.
+    The easy version rows two strokes in 6 s (20 a minute), a slower recovery."""
+    u=(x*strokes)%1.0
+    DR=0.36 if strokes==3 else 0.30
+    def ramp(t,a,b): return _ease((t-a)/(b-a))
+    if u<DR:
+        s=u/DR; L=ramp(s,0.0,0.75); B=ramp(s,0.28,0.9); A=ramp(s,0.6,1.0)
+    else:
+        r=(u-DR)/(1-DR); A=1-ramp(r,0.0,0.3); B=1-ramp(r,0.2,0.6); L=1-ramp(r,0.45,0.95)
+    ank=(204,378)
+    hip=(298+70*L, 362); lean=40-66*B; sh=sh_from(hip,lean)
+    catch=(-96,80); fin=(-54,40)
+    vec=(catch[0]+(fin[0]-catch[0])*A, catch[1]+(fin[1]-catch[1])*A)
+    hand=(sh[0]+vec[0], sh[1]+vec[1])
+    seat_x=hip[0]
+    fly=(100,388)
+    back=[]
+    # rail, legs of the machine, flywheel cage, foot plate
+    back.append(_line((126,404),(468,424),13,STEEL_D))
+    back.append(f'<rect x="120" y="424" width="26" height="16" rx="5" fill="{STEEL_D}"/><rect x="436" y="428" width="40" height="12" rx="5" fill="{STEEL_D}"/>')
+    back.append(_line((140,404),(132,430),10,STEEL))
+    back.append(_disc(fly,50,'#26262A',STEEL_L,4)); back.append(_disc(fly,34,'#303034'))
+    for k in range(8):
+        a=-rev_fly(x,strokes)+k*math.pi/4
+        back.append(_line(fly,(fly[0]+32*math.cos(a),fly[1]+32*math.sin(a)),4,'#4A4A50'))
+    back.append(_disc(fly,8,STEEL_L))
+    # foot stretcher, tilted
+    back.append(f'<g transform="rotate(-32 {ank[0]+2} {ank[1]+8})"><rect x="{ank[0]-34}" y="{ank[1]+10}" width="82" height="9" rx="4" fill="{STEEL}"/></g>')
+    back.append(_line((ank[0]+6,ank[1]+22),(ank[0]+12,408),9,STEEL))
+    # seat on the rail
+    back.append(f'<rect x="{seat_x-28:.1f}" y="{hip[1]+30:.1f}" width="56" height="12" rx="6" fill="{RUBBER}" stroke="{STEEL}" stroke-width="2"/>')
+    back.append(f'<rect x="{seat_x-16:.1f}" y="{hip[1]+42:.1f}" width="32" height="10" rx="3" fill="{STEEL_D}"/>')
+    # chain from the flywheel to the handle
+    back.append(_line((fly[0]+10,fly[1]-40),(hand[0]-10,hand[1]),4,'#8A8A90'))
+    front=[]
+    front.append(_line((hand[0]-12,hand[1]),(hand[0]+12,hand[1]),9,RUBBER))
+    return dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=-40,far_ankle=(ank[0]-2,ank[1]-1),far_foot=-40,
+                near_hand=hand,far_hand=(hand[0]+3,hand[1]-2),tilt=-6*(1-B)+4*B,leg_prefer=(-0.5,-1),arm_prefer=(0.3,1),
+                _back=''.join(back),_front=''.join(front),_ground=(70,440,420))
+def rev_fly(x, strokes=3):
+    u=(x*strokes)%1.0
+    return 2*math.pi*(strokes*math.sin(math.pi*u)**2)*0.5
+
+def _mixp(a,b,t):
+    out={}
+    for k in a:
+        va,vb=a[k],b[k]
+        if isinstance(va,tuple): out[k]=tuple(va[i]+(vb[i]-va[i])*t for i in range(len(va)))
+        elif isinstance(va,(int,float)): out[k]=va+(vb-va)*t
+        else: out[k]=va
+    return out
+def _bk_stand():
+    return dict(hip=(268,STAND_HIP),shoulder=sh_from((268,STAND_HIP),6),near_ankle=(272,ANK),far_ankle=(264,ANK),near_foot=0,far_foot=0,
+                near_hand=(sh_from((268,STAND_HIP),6)[0]-10,sh_from((268,STAND_HIP),6)[1]+UARM+FARM-8),far_hand=(sh_from((268,STAND_HIP),6)[0]-4,sh_from((268,STAND_HIP),6)[1]+UARM+FARM-14),
+                tilt=0,leg_prefer=(-1,0),arm_prefer=(0.4,1))
+def _bk_crouch():
+    hip=(318,356); sh=sh_from(hip,72); hand=(198,428)
+    return dict(hip=hip,shoulder=sh,near_ankle=(274,ANK),far_ankle=(266,ANK),near_foot=0,far_foot=0,near_hand=hand,far_hand=(hand[0]+8,hand[1]),
+                tilt=-10,leg_prefer=(-1,0),arm_prefer=(0.6,0.9))
+def _bk_plank(drop=0.0):
+    sh=(196,300+66*drop); hand=(190,428)
+    ball=(452,FL-4); ank=foot_ankle(ball,64)
+    hip=add(sh, mul(unit(sub(ank,sh)),TORSO))
+    hip=(hip[0],hip[1]-2)
+    return dict(hip=hip,shoulder=sh,near_ankle=ank,far_ankle=(ank[0]+8,ank[1]),near_foot=64,far_foot=64,near_hand=hand,far_hand=(hand[0]+8,hand[1]),
+                tilt=34-8*drop,leg_prefer=(-0.6,0.8),arm_prefer=(1,0.1))
+def _bk_air(h):
+    ax=272; hip=(268,STAND_HIP-h); sh=sh_from(hip,2); L=UARM+FARM
+    air=(sh[0]-5,sh[1]-L*1.0)
+    return dict(hip=hip,shoulder=sh,near_ankle=(ax,ANK-h),far_ankle=(ax-8,ANK-h),near_foot=35,far_foot=35,near_hand=air,far_hand=(air[0]+6,air[1]+2),
+                tilt=-4,leg_prefer=(-1,0),arm_prefer=(0.3,1))
+
+def burpee(x):
+    """Burpee with a chest drop, side view. Three in 6 s: down, feet back, chest down, up, feet in, jump with hands overhead."""
+    u=(x*3)%1.0
+    S0,CR,PL,DN,AIR=_bk_stand(),_bk_crouch(),_bk_plank(0),_bk_plank(1),None
+    def seg(a,b,t0,t1,u=u): return _mixp(a,b,_ease((u-t0)/(t1-t0)))
+    if u<0.14: p=seg(S0,CR,0.0,0.14)
+    elif u<0.26:
+        p=seg(CR,PL,0.14,0.26)
+        w=(u-0.14)/0.12; hop=-34*math.sin(math.pi*w)       # feet kick back with a small hop
+        p['near_ankle']=(p['near_ankle'][0],p['near_ankle'][1]+hop); p['far_ankle']=(p['far_ankle'][0],p['far_ankle'][1]+hop*0.9)
+    elif u<0.35: p=seg(PL,DN,0.26,0.35)
+    elif u<0.44: p=seg(DN,PL,0.35,0.44)
+    elif u<0.56:
+        p=seg(PL,CR,0.44,0.56)
+        w=(u-0.44)/0.12; hop=-34*math.sin(math.pi*w)
+        p['near_ankle']=(p['near_ankle'][0],p['near_ankle'][1]+hop); p['far_ankle']=(p['far_ankle'][0],p['far_ankle'][1]+hop*0.9)
+    elif u<0.66:
+        p=seg(CR,_bk_air(0),0.56,0.66)
+        sw=-46*math.sin(math.pi*_ease((u-0.56)/0.10))          # arms swing up in front
+        for k in ('near_hand','far_hand'): p[k]=(p[k][0]+sw,p[k][1])
+    elif u<0.82:
+        w=(u-0.66)/0.16; h=62*math.sin(math.pi*w)
+        p=_bk_air(h); 
+    else:
+        t=_ease((u-0.82)/0.14)
+        p=_mixp(_bk_air(0),S0,t)
+        sw=-52*math.sin(math.pi*min(1.0,(u-0.82)/0.14))         # arms sweep down in front
+        for k in ('near_hand','far_hand'): p[k]=(p[k][0]+sw,p[k][1])
+    return p
+def spin_bike_easy(x): return spin_bike(x,5,34)
+def rower_easy(x): return rower(x,2)
+for _m in ('spin_bike','spin_bike_easy','rower','rower_easy','burpee'): MOVES.append(_m)

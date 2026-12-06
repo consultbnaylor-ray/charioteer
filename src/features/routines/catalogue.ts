@@ -18,6 +18,10 @@ export type RoutineExercise = {
   animationKey: string;
   defaultReps: number | null;
   defaultSeconds: number | null;
+  /** One short line shown on the player under the dose. */
+  hint: string | null;
+  /** Spoken after the name and the dose, such as a pacing reminder. */
+  say: string | null;
 };
 
 export type RoutineMove = {
@@ -33,11 +37,22 @@ export type RoutineMove = {
   note: string | null;
 };
 
+/** One way to do a day, picked before it starts. Same structure, other moves. */
+export type RoutineOption = {
+  id: string;
+  name: string;
+  hint: string;
+  moves: readonly RoutineMove[];
+};
+
 export type RoutineDay = {
   day: number;
+  /** The moves of the first option when the day has options. */
   moves: readonly RoutineMove[];
   /** When set, the player cycles these moves this many times. */
   cycleIntervals: number | null;
+  /** Ways to do the day, such as a spin bike, a rower or no kit. Null when there is one way. */
+  options: readonly RoutineOption[] | null;
 };
 
 export type RoutineLevel = {
@@ -70,6 +85,8 @@ export type ListedMove = RoutineMove & {
   name: string;
   cues: readonly string[];
   animationKey: string;
+  hint: string | null;
+  say: string | null;
 };
 
 export type PlayableMove = {
@@ -87,12 +104,16 @@ export type PlayableMove = {
   holdSeconds: number | null;
   perSide: boolean;
   note: string | null;
+  hint: string | null;
+  say: string | null;
 };
 
 export type RoutineSession = {
   programme: RoutineProgramme;
   level: RoutineLevel;
   day: RoutineDay;
+  /** The option being done, or null for a day with one way to do it. */
+  option: RoutineOption | null;
   moves: readonly ListedMove[];
 };
 
@@ -280,6 +301,16 @@ export function parseRoutineCatalogue(input: unknown): CatalogueParse {
       animationKey = asId(record.animation);
       if (!animationKey) errors.push(`${where}.animation`);
     }
+    let hint: string | null = null;
+    if (owns(record, 'hint')) {
+      hint = asText(record.hint, 90);
+      if (!hint) errors.push(`${where}.hint`);
+    }
+    let say: string | null = null;
+    if (owns(record, 'say')) {
+      say = asText(record.say, 60);
+      if (!say) errors.push(`${where}.say`);
+    }
     if (!id || !name || !animationKey || cueText.length < 1) return;
     if ((defaultReps == null) === (defaultSeconds == null)) return;
     exercises.push({
@@ -289,6 +320,8 @@ export function parseRoutineCatalogue(input: unknown): CatalogueParse {
       animationKey,
       defaultReps,
       defaultSeconds,
+      hint,
+      say,
     });
   });
 
@@ -360,31 +393,70 @@ export function parseRoutineCatalogue(input: unknown): CatalogueParse {
         if (dayNumber !== dayIndex + 1) errors.push(`${dayWhere}.day`);
         const cycleIntervals = owns(dayRecord, 'cycleIntervals') ? asCount(dayRecord.cycleIntervals, 12) : null;
         if (owns(dayRecord, 'cycleIntervals') && cycleIntervals == null) errors.push(`${dayWhere}.cycleIntervals`);
-        const moveRows = Array.isArray(dayRecord.moves) ? dayRecord.moves : null;
-        const moveMax = cycleIntervals ? 6 : 8;
-        if (!moveRows || moveRows.length < 1 || moveRows.length > moveMax) {
-          errors.push(`${dayWhere}.moves`);
-          return;
+        const parseMoves = (rowsValue: unknown, moveWhere: string, max: number): RoutineMove[] | null => {
+          const rows = Array.isArray(rowsValue) ? rowsValue : null;
+          if (!rows || rows.length < 1 || rows.length > max) {
+            errors.push(`${moveWhere}.moves`);
+            return null;
+          }
+          const list: RoutineMove[] = [];
+          rows.forEach((moveRow, moveIndex) => {
+            const where2 = `${moveWhere}.moves[${moveIndex}]`;
+            if (!moveRow || typeof moveRow !== 'object') {
+              errors.push(where2);
+              return;
+            }
+            const move = moveRow as Record<string, unknown>;
+            const exerciseId = asId(move.exerciseId);
+            const exercise = exerciseId ? byId.get(exerciseId) : undefined;
+            if (!exerciseId || !exercise) {
+              errors.push(`${where2}.exerciseId`);
+              return;
+            }
+            const parsedMove = parseMove(move, exercise, where2, errors);
+            if (parsedMove) list.push(parsedMove);
+          });
+          return list.length === rows.length ? list : null;
+        };
+        const hasOptions = owns(dayRecord, 'options');
+        let moves: RoutineMove[] | null = null;
+        let options: RoutineOption[] | null = null;
+        if (hasOptions) {
+          const optionRows = Array.isArray(dayRecord.options) ? dayRecord.options : null;
+          if (owns(dayRecord, 'moves') || !optionRows || optionRows.length < 2 || optionRows.length > 4) {
+            errors.push(`${dayWhere}.options`);
+            return;
+          }
+          const seenOption = new Set<string>();
+          const parsedOptions: RoutineOption[] = [];
+          optionRows.forEach((optionRow, optionIndex) => {
+            const optionWhere = `${dayWhere}.options[${optionIndex}]`;
+            if (!optionRow || typeof optionRow !== 'object') {
+              errors.push(optionWhere);
+              return;
+            }
+            const optionRecord = optionRow as Record<string, unknown>;
+            const optionId = asId(optionRecord.id);
+            const optionName = asText(optionRecord.name, 20);
+            const optionHint = asText(optionRecord.hint, 90);
+            if (!optionId || seenOption.has(optionId)) errors.push(`${optionWhere}.id`);
+            if (optionId) seenOption.add(optionId);
+            if (!optionName) errors.push(`${optionWhere}.name`);
+            if (!optionHint) errors.push(`${optionWhere}.hint`);
+            const optionMoves = parseMoves(optionRecord.moves, optionWhere, cycleIntervals ? 6 : 10);
+            if (optionId && optionName && optionHint && optionMoves) {
+              parsedOptions.push({ id: optionId, name: optionName, hint: optionHint, moves: optionMoves });
+            }
+          });
+          if (parsedOptions.length !== optionRows.length) return;
+          options = parsedOptions;
+          moves = [...parsedOptions[0]!.moves];
+        } else {
+          moves = parseMoves(dayRecord.moves, dayWhere, cycleIntervals ? 6 : 8);
+          if (!moves) return;
         }
-        const moves: RoutineMove[] = [];
-        moveRows.forEach((moveRow, moveIndex) => {
-          const moveWhere = `${dayWhere}.moves[${moveIndex}]`;
-          if (!moveRow || typeof moveRow !== 'object') {
-            errors.push(moveWhere);
-            return;
-          }
-          const move = moveRow as Record<string, unknown>;
-          const exerciseId = asId(move.exerciseId);
-          const exercise = exerciseId ? byId.get(exerciseId) : undefined;
-          if (!exerciseId || !exercise) {
-            errors.push(`${moveWhere}.exerciseId`);
-            return;
-          }
-          const parsed = parseMove(move, exercise, moveWhere, errors);
-          if (parsed) moves.push(parsed);
-        });
-        if (dayNumber != null && moves.length === moveRows.length && (cycleIntervals != null || !owns(dayRecord, 'cycleIntervals'))) {
-          days.push({ day: dayNumber, moves, cycleIntervals });
+        if (dayNumber != null && (cycleIntervals != null || !owns(dayRecord, 'cycleIntervals'))) {
+          days.push({ day: dayNumber, moves, cycleIntervals, options });
         }
       });
       if (levelId && restSeconds != null && restLabel && schedule && rounds != null && days.length === dayRows.length) {
@@ -464,11 +536,12 @@ export function stepDose(step: Pick<PlayableMove, 'reps' | 'repsMax' | 'seconds'
   return '';
 }
 
-export function spokenCue(step: Pick<PlayableMove, 'name' | 'reps' | 'repsMax' | 'seconds' | 'holdSeconds' | 'perSide' | 'setIndex' | 'setCount'>): string {
+export function spokenCue(step: Pick<PlayableMove, 'name' | 'reps' | 'repsMax' | 'seconds' | 'holdSeconds' | 'perSide' | 'setIndex' | 'setCount'> & { say?: string | null }): string {
   const set = step.setCount > 1 ? ` Set ${step.setIndex + 1} of ${step.setCount}.` : '';
   if (step.seconds != null) {
     const side = step.perSide ? ' each side' : '';
-    return `${step.name}.${set} ${spokenSeconds(step.seconds)}${side}.`;
+    const say = step.say ? ` ${step.say}` : '';
+    return `${step.name}.${set} ${spokenSeconds(step.seconds)}${side}.${say}`;
   }
   if (step.reps != null && step.repsMax) return `${step.name}.${set} ${step.reps} to ${step.repsMax} reps.`;
   if (step.reps != null) {
@@ -494,6 +567,8 @@ function asListed(move: RoutineMove, exercise: RoutineExercise): ListedMove {
     name: exercise.name,
     cues: exercise.cues,
     animationKey: exercise.animationKey,
+    hint: exercise.hint,
+    say: exercise.say,
   };
 }
 
@@ -515,6 +590,8 @@ function stepsForMove(move: ListedMove, roundIndex: number, roundCount: number):
     holdSeconds: move.holdSeconds,
     perSide: move.perSide,
     note: move.note,
+    hint: move.hint,
+    say: move.say,
   }));
 }
 
@@ -536,17 +613,20 @@ export function findRoutineSession(
   programmeId: string,
   levelId: string,
   dayNumber: number,
+  optionId?: string | null,
 ): RoutineSession | null {
   const programme = catalogue.programmes.find((item) => item.id === programmeId);
   if (!programme || !isRoutineLevelId(levelId)) return null;
   const level = programme.levels.find((item) => item.id === levelId);
   const day = level?.days.find((item) => item.day === dayNumber);
   if (!level || !day) return null;
+  // A day with options plays the one asked for, and the first when none or an unknown one is asked for.
+  const option = day.options ? (day.options.find((item) => item.id === optionId) ?? day.options[0] ?? null) : null;
   const moves: ListedMove[] = [];
-  for (const move of day.moves) {
+  for (const move of option ? option.moves : day.moves) {
     const exercise = catalogue.exercises.find((item) => item.id === move.exerciseId);
     if (!exercise) return null;
     moves.push(asListed(move, exercise));
   }
-  return { programme, level, day, moves };
+  return { programme, level, day, option, moves };
 }

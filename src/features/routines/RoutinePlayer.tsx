@@ -285,16 +285,16 @@ function PrepList({ title, minutes, hint, moves, action, onAction, programmeId, 
  * It is keyed on that, so a screen that is reused with other params starts clean.
  */
 export function RoutinePlayer() {
-  const params = useLocalSearchParams<{ programmeId?: string; levelId?: string; day?: string }>();
-  const key = routineSessionKey(one(params.programmeId), one(params.levelId), one(params.day));
-  return <RoutineRun key={key} programmeId={one(params.programmeId)} levelId={one(params.levelId)} day={one(params.day)} />;
+  const params = useLocalSearchParams<{ programmeId?: string; levelId?: string; day?: string; option?: string }>();
+  const key = routineSessionKey(one(params.programmeId), one(params.levelId), one(params.day), one(params.option));
+  return <RoutineRun key={key} programmeId={one(params.programmeId)} levelId={one(params.levelId)} day={one(params.day)} option={one(params.option)} />;
 }
 
-function RoutineRun({ programmeId, levelId, day }: { programmeId?: string; levelId?: string; day?: string }) {
+function RoutineRun({ programmeId, levelId, day, option }: { programmeId?: string; levelId?: string; day?: string; option?: string }) {
   const dayNumber = Number(day);
   const session = useMemo(
-    () => (Number.isInteger(dayNumber) ? findRoutineSession(ROUTINE_CATALOGUE, programmeId ?? '', levelId ?? '', dayNumber) : null),
-    [dayNumber, levelId, programmeId],
+    () => (Number.isInteger(dayNumber) ? findRoutineSession(ROUTINE_CATALOGUE, programmeId ?? '', levelId ?? '', dayNumber, option) : null),
+    [dayNumber, levelId, option, programmeId],
   );
   const [started, setStarted] = useState(false);
   if (!session) {
@@ -564,7 +564,7 @@ function PlayerSession({ session }: { session: RoutineSession }) {
     <Screen
       eyebrow="Workouts"
       title={resting ? 'Rest' : move.name}
-      intro={resting ? 'Between moves.' : sessionHeading(session.programme.name, session.level.name, session.day.day)}
+      intro={resting ? 'Between moves.' : sessionHeading(session.programme.name, session.level.name, session.day.day, session.option?.name)}
       footer={footer}
     >
       {session.programme.sessionType === 'hiit'
@@ -578,6 +578,7 @@ function PlayerSession({ session }: { session: RoutineSession }) {
         {resting ? clockText(player.restLeft) : dose}
       </Text>
       {resting ? <T variant="muted">Rest {session.level.restLabel}. Next: {upcoming ? upcoming.name : 'Done'}</T> : <SetLine move={move} />}
+      {resting || !move.hint ? null : <T>{move.hint}</T>}
       {resting ? null : <T variant="muted">Tick Done when you finish.</T>}
       <Button label="More info" tone="quiet" onPress={() => setInfoFor(resting && upcoming ? player.index + 1 : player.index)} />
       <Card>

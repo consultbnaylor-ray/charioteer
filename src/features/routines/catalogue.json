@@ -253,11 +253,54 @@
       "defaultReps": 10
     },
     {
-      "id": "hard-interval",
-      "name": "Hard interval",
-      "cues": ["Bike, rower, run or high knees.", "Hard, about 85–95% of max heart rate.", "Not an all-out sprint."],
-      "animation": "high-knees",
+      "id": "hard-spin",
+      "name": "Hard spin",
+      "cues": ["Hard but steady: about 8 out of 10.", "A few words, not a chat. Aim for 85–95% of max heart rate.", "Pace yourself. Don't sprint the first minute.", "Stay seated and add resistance until it is hard."],
+      "hint": "Hard but steady, 8 out of 10. Don't sprint the first minute.",
+      "say": "Hard, not a sprint. Pace yourself.",
+      "animation": "spin-bike",
       "defaultSeconds": 240
+    },
+    {
+      "id": "easy-spin",
+      "name": "Easy spin",
+      "cues": ["Pedal easily with light resistance.", "Breathe slowly.", "Next hard interval soon."],
+      "animation": "spin-bike-easy",
+      "defaultSeconds": 180
+    },
+    {
+      "id": "hard-row",
+      "name": "Hard row",
+      "cues": ["Hard but steady: about 8 out of 10.", "A few words, not a chat. Aim for 85–95% of max heart rate.", "Pace yourself. Don't sprint the first minute.", "Legs first, then lean back, then pull."],
+      "hint": "Hard but steady, 8 out of 10. Don't sprint the first minute.",
+      "say": "Hard, not a sprint. Pace yourself.",
+      "animation": "rower",
+      "defaultSeconds": 240
+    },
+    {
+      "id": "easy-row",
+      "name": "Easy row",
+      "cues": ["Row easily with short, light strokes.", "Breathe slowly.", "Next hard interval soon."],
+      "animation": "rower-easy",
+      "defaultSeconds": 180
+    },
+    {
+      "id": "hard-burpees",
+      "name": "Hard burpees",
+      "cues": ["Hands down, feet back, chest down, push up.", "Feet in, then jump. Step back and in if jumping is too much.", "Steady rhythm, 8 out of 10. Don't rush the first minutes."],
+      "hint": "Steady rhythm. Step back instead of jumping if you need to.",
+      "say": "Steady rhythm.",
+      "animation": "burpee",
+      "defaultSeconds": 30
+    },
+    {
+      "id": "hard-jump-squats",
+      "name": "Hard jump squats",
+      "cues": ["Squat down, then jump up.", "Land softly with your knees bent.", "Steady rhythm. A plain squat is fine if you need it."],
+      "hint": "Steady rhythm. Do a plain squat instead if you need to.",
+      "say": "Steady rhythm.",
+      "animation": "jump-squat",
+      "defaultSeconds": 30
     },
     {
       "id": "easy-march",
@@ -548,9 +591,41 @@
           "days": [
             {
               "day": 1,
-              "moves": [
-                { "exerciseId": "hard-interval", "seconds": 240 },
-                { "exerciseId": "easy-march", "seconds": 180 }
+              "options": [
+                {
+                  "id": "spin-bike",
+                  "name": "Spin bike",
+                  "hint": "Stay seated. Add resistance until it feels hard but steady.",
+                  "moves": [
+                    { "exerciseId": "hard-spin", "seconds": 240 },
+                    { "exerciseId": "easy-spin", "seconds": 180 }
+                  ]
+                },
+                {
+                  "id": "rower",
+                  "name": "Rower",
+                  "hint": "Legs first, then lean back, then pull.",
+                  "moves": [
+                    { "exerciseId": "hard-row", "seconds": 240 },
+                    { "exerciseId": "easy-row", "seconds": 180 }
+                  ]
+                },
+                {
+                  "id": "no-kit",
+                  "name": "No kit",
+                  "hint": "30 s burpees, 30 s jump squats. Step back instead of jumping if needed.",
+                  "moves": [
+                    { "exerciseId": "hard-burpees", "seconds": 30 },
+                    { "exerciseId": "hard-jump-squats", "seconds": 30 },
+                    { "exerciseId": "hard-burpees", "seconds": 30 },
+                    { "exerciseId": "hard-jump-squats", "seconds": 30 },
+                    { "exerciseId": "hard-burpees", "seconds": 30 },
+                    { "exerciseId": "hard-jump-squats", "seconds": 30 },
+                    { "exerciseId": "hard-burpees", "seconds": 30 },
+                    { "exerciseId": "hard-jump-squats", "seconds": 30 },
+                    { "exerciseId": "easy-march", "seconds": 180 }
+                  ]
+                }
               ]
             }
           ]

@@ -5,9 +5,9 @@ const p = parseRoutineCatalogue(raw as unknown);
 if (!p.ok) { console.error(p.errors); process.exit(1); }
 const cat = p.catalogue;
 const cues = new Set<string>(); const steps:any[]=[];
-for (const prog of cat.programmes) for (const lvl of prog.levels) for (const d of lvl.days) {
-  const s = findRoutineSession(cat, prog.id, lvl.id, d.day); if (!s) { console.error('missing', prog.id, lvl.id, d.day); continue; }
-  for (const st of playableSteps(s)) { const c = spokenCue(st); cues.add(c); steps.push({c, name: st.name, setIndex: st.setIndex, setCount: st.setCount, reps: st.reps, repsMax: st.repsMax, seconds: st.seconds, hold: st.holdSeconds, perSide: st.perSide}); }
+for (const prog of cat.programmes) for (const lvl of prog.levels) for (const d of lvl.days) for (const opt of (d.options ?? [null])) {
+  const s = findRoutineSession(cat, prog.id, lvl.id, d.day, opt?.id); if (!s) { console.error('missing', prog.id, lvl.id, d.day); continue; }
+  for (const st of playableSteps(s)) { const c = spokenCue(st); cues.add(c); steps.push({c, say: st.say, name: st.name, setIndex: st.setIndex, setCount: st.setCount, reps: st.reps, repsMax: st.repsMax, seconds: st.seconds, hold: st.holdSeconds, perSide: st.perSide}); }
 }
 writeFileSync('steps.json', JSON.stringify(steps));
 console.log('unique full cues', cues.size);

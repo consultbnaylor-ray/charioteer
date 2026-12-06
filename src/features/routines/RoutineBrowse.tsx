@@ -11,7 +11,8 @@ import {
   moveLine,
   type RoutineCatalogue,
 } from '@/features/routines/catalogue';
-import { HIIT_DAY_HINT, HIIT_PREVIEW_HINT, MOVE_UP_LINE, ROUTINE_SAFETY, roundsNoRestLine, routineSource, sessionHeading, showsMoveUp, WATCH_START_LINE } from '@/features/routines/copy';
+import { HIIT_DAY_HINT, HIIT_PREVIEW_HINT, MOVE_UP_LINE, OPTION_PICKER_HINT, OPTION_PICKER_TITLE, ROUTINE_SAFETY, roundsNoRestLine, routineSource, sessionHeading, showsMoveUp, stepsToggleLabel, WATCH_START_LINE } from '@/features/routines/copy';
+import { OptionPicker, useRoutineOption } from '@/features/routines/OptionPicker';
 import { StepList } from '@/features/routines/StepList';
 import { radius, useAppTheme } from '@/ui/theme';
 import { Button, Card, Screen, T } from '@/ui/ui';
@@ -165,7 +166,9 @@ export function DayList({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: Routine
         const exercise = catalogue.exercises.find((item) => item.id === move.exerciseId);
         return exercise ? [moveLine(exercise.name, move)] : [];
       });
-      return { day: day.day, summary: daySummary(lines), count: day.moves.length, cycle: day.cycleIntervals };
+      // A day with options lists the ways to do it, not the moves of the first one.
+      const ways = day.options ? day.options.map((option) => option.name).join(' · ') : null;
+      return { day: day.day, summary: ways ?? daySummary(lines), count: day.moves.length, cycle: day.cycleIntervals, rounds: day.options ? level.rounds : null };
     });
   }, [catalogue, level, programme]);
   if (!programme || !level) return <MissingSession />;
@@ -179,10 +182,10 @@ export function DayList({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: Routine
             pathname: '/routine-preview',
             params: { programmeId: programme.id, levelId: level.id, day: String(day.day) },
           })}
-          accessibilityLabel={day.cycle ? `Day ${day.day}. ${day.cycle} rounds.` : `Day ${day.day}. ${day.count} moves.`}
+          accessibilityLabel={day.cycle ? `Day ${day.day}. ${day.cycle} rounds.` : day.rounds ? `Day ${day.day}. ${day.rounds} rounds. ${day.summary}.` : `Day ${day.day}. ${day.count} moves.`}
         >
           <T variant="title">{level.days.length === 1 ? 'Session' : `Day ${day.day}`}</T>
-          <T>{day.cycle ? `${day.cycle} rounds` : `${day.count} moves`}</T>
+          <T>{day.cycle ? `${day.cycle} rounds` : day.rounds ? `${day.rounds} rounds` : `${day.count} moves`}</T>
           <T variant="muted">{day.summary}</T>
         </Card>
       ))}
@@ -193,20 +196,28 @@ export function DayList({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: Routine
   );
 }
 
+/** More rows than this go under a toggle, so the screen stays short. */
+const STEPS_OPEN_MAX = 6;
+
 export function SessionPreview({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: RoutineCatalogue }) {
   const router = useRouter();
   const params = useLocalSearchParams<{ programmeId?: string; levelId?: string; day?: string }>();
+  const [stepsOpen, setStepsOpen] = useState(false);
   const dayNumber = Number(one(params.day));
-  const session = Number.isInteger(dayNumber)
+  const first = Number.isInteger(dayNumber)
     ? findRoutineSession(catalogue, one(params.programmeId), one(params.levelId), dayNumber)
     : null;
+  const { optionId, choose } = useRoutineOption(one(params.programmeId), one(params.levelId), first?.day.options ?? null);
+  const session = first && first.day.options ? findRoutineSession(catalogue, first.programme.id, first.level.id, first.day.day, optionId) : first;
   if (!session) return <MissingSession />;
   const cycling = session.day.cycleIntervals;
+  const rows = session.moves.map((move) => ({ name: move.name, dose: doseText(move), note: move.note }));
+  const folded = rows.length > STEPS_OPEN_MAX;
   return (
     <Screen
       eyebrow="Workouts"
       title={session.level.days.length === 1 ? 'Session' : `Day ${session.day.day}`}
-      intro={sessionHeading(session.programme.name, session.level.name, session.day.day)}
+      intro={sessionHeading(session.programme.name, session.level.name, session.day.day, session.option?.name)}
       footer={(
         <View style={{ gap: 8 }}>
           <T variant="muted">{WATCH_START_LINE}</T>
@@ -214,16 +225,31 @@ export function SessionPreview({ catalogue = ROUTINE_CATALOGUE }: { catalogue?: 
             label="Start Warm-up"
             onPress={() => router.push({
               pathname: '/routine-play',
-              params: { programmeId: session.programme.id, levelId: session.level.id, day: String(session.day.day) },
+              params: {
+                programmeId: session.programme.id,
+                levelId: session.level.id,
+                day: String(session.day.day),
+                ...(session.option ? { option: session.option.id } : {}),
+              },
             })}
           />
         </View>
       )}
     >
       {session.level.note ? <T variant="muted">{session.level.note}</T> : null}
+      {session.day.options ? (
+        <OptionPicker
+          title={OPTION_PICKER_TITLE}
+          hint={OPTION_PICKER_HINT}
+          options={session.day.options}
+          selectedId={session.option?.id ?? null}
+          onSelect={choose}
+        />
+      ) : null}
       {cycling ? <T>{cycling} rounds, in this order. Rest {session.level.restLabel}.</T> : null}
       {session.level.rounds > 1 ? <T>{session.level.restSeconds > 0 ? `${session.level.rounds} rounds. Rest ${session.level.restLabel}.` : roundsNoRestLine(session.level.rounds)}</T> : null}
-      <StepList rows={session.moves.map((move) => ({ name: move.name, dose: doseText(move), note: move.note }))} />
+      {folded ? <Button label={stepsToggleLabel(stepsOpen, rows.length)} tone="quiet" onPress={() => setStepsOpen((open) => !open)} /> : null}
+      {!folded || stepsOpen ? <StepList rows={rows} /> : null}
       <T variant="muted">{session.programme.sessionType === 'hiit' ? HIIT_PREVIEW_HINT : 'Hint: warm up first. Tick Done after each set.'}</T>
       <ProgrammeMore programmeId={session.programme.id} levelCount={session.programme.levels.length} />
     </Screen>

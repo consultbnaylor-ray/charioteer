@@ -10,10 +10,12 @@ NAMES={ # move fn -> clip id
  'mountain_climber':'mountain-climber','long_lever_plank':'long-lever-plank','hollow_rock':'hollow-rock','russian_twist':'dumbbell-russian-twist',
  'hanging_leg_raise':'hanging-leg-raise','side_plank_hip_dip':'side-plank-hip-dip','weighted_sit_up':'weighted-sit-up',
  'ovh_triceps_ext':'overhead-triceps-extension','arm_circle':'arm-circle','shoulder_roll':'shoulder-roll','jumping_jack':'jumping-jack',
- 'overhead_press':'dumbbell-overhead-press','rear_delt_fly':'rear-delt-fly','hammer_curl':'hammer-curl','diamond_push_up':'diamond-push-up'}
+ 'overhead_press':'dumbbell-overhead-press','rear_delt_fly':'rear-delt-fly','hammer_curl':'hammer-curl','diamond_push_up':'diamond-push-up','spin_bike':'spin-bike','spin_bike_easy':'spin-bike-easy','rower':'rower','rower_easy':'rower-easy','burpee':'burpee'}
 M=34
+# The bike scene is busy, so it needs a higher CRF to stay under the 150 KB clip limit.
+CRF={'spin-bike':28,'spin-bike-easy':26}
 # Always bent over, so drawn a little bigger to read at the same size as the standing moves.
-KCAP={'rear_delt_fly':1.15,'diamond_push_up':1.35}
+KCAP={'rear_delt_fly':1.15,'diamond_push_up':1.35,'spin_bike':1.25,'spin_bike_easy':1.25}
 def frame_svg(fn,i,tf=''):
     s=moves.render(getattr(moves,fn)(i/N))
     if tf:
@@ -51,7 +53,7 @@ def build(fn, center=True):
     for i in range(N):
         open(f'{d}/f{i:03d}.png','wb').write(frame_png(fn,i,tf))
     mp4=f'{OUT}/clips/{cid}.small.mp4'; os.makedirs(f'{OUT}/clips',exist_ok=True)
-    subprocess.run(['ffmpeg','-v','error','-y','-framerate','24','-i',f'{d}/f%03d.png','-c:v','libx264','-profile:v','main','-level','3.1','-pix_fmt','yuv420p','-crf','24','-an','-movflags','+faststart',mp4],check=True)
+    subprocess.run(['ffmpeg','-v','error','-y','-framerate','24','-i',f'{d}/f%03d.png','-c:v','libx264','-profile:v','main','-level','3.1','-pix_fmt','yuv420p','-crf',str(CRF.get(cid,24)),'-an','-movflags','+faststart',mp4],check=True)
     return cid,round(k,3),bb
 if __name__=='__main__':
     for fn in (sys.argv[1].split(',') if len(sys.argv)>1 else moves.MOVES):

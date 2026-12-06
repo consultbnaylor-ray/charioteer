@@ -15,6 +15,7 @@ for s in steps:
     if s['setCount']>1: clips[f"set-{s['setIndex']+1}-of-{s['setCount']}"] = ('set', f"Set {s['setIndex']+1} of {s['setCount']}.")
     d = dose(s)
     if d: clips['dose-'+slug(d)] = ('dose', d)
+    if s.get('say'): clips['say-'+slug(s['say'])] = ('say', s['say'])
 print(len(clips), 'clips', sum(len(t) for _,t in clips.values()), 'chars')
 json.dump(clips, open('clips.json','w'), indent=1)
 os.makedirs('raw', exist_ok=True); os.makedirs('m4a', exist_ok=True)

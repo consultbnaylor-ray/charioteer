@@ -50,14 +50,16 @@ export const COOL_DOWN_HINT = 'Ease off for 2–5 min. Then finish.';
 /** Above Start Warm-up on the day preview. Approved by Ben, 5 Dec 2026. */
 export const WATCH_START_LINE = 'Recording on a watch? Start a Strength workout on it now.';
 
-/** Header line on the day preview and the player. The level is always shown. */
-export function sessionHeading(programmeName: string, levelName: string, day: number): string {
-  return `${programmeName} · ${levelName} · Day ${day}`;
+/** Header line on the day preview and the player. The level is always shown, and the option when there is one. */
+export function sessionHeading(programmeName: string, levelName: string, day: number, optionName?: string | null): string {
+  const base = `${programmeName} · ${levelName} · Day ${day}`;
+  return optionName ? `${base} · ${optionName}` : base;
 }
 
-/** One id for one programme, level and day. Screens and player state are keyed on it. */
-export function routineSessionKey(programmeId: string, levelId: string, day: string): string {
-  return `${programmeId}/${levelId}/${day}`;
+/** One id for one programme, level, day and option. Screens and player state are keyed on it. */
+export function routineSessionKey(programmeId: string, levelId: string, day: string, optionId?: string): string {
+  const base = `${programmeId}/${levelId}/${day}`;
+  return optionId ? `${base}/${optionId}` : base;
 }
 
 /**
@@ -68,7 +70,7 @@ export function routineScreenId(name: string, params: Record<string, string | st
   const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] ?? '' : value ?? '');
   const programme = one(params?.programmeId);
   if (!programme) return undefined;
-  return `${name}/${routineSessionKey(programme, one(params?.levelId), one(params?.day))}`;
+  return `${name}/${routineSessionKey(programme, one(params?.levelId), one(params?.day), one(params?.option))}`;
 }
 
 /** Beside the rest figure in HIIT, where the rest is shorter than a minute. */
@@ -83,4 +85,18 @@ export const HIIT_PREVIEW_HINT = 'Hint: warm up first. The timer runs each round
 /** The preview line for a level that repeats its moves with no rest stops. */
 export function roundsNoRestLine(rounds: number): string {
   return `${rounds} rounds, no rest stops.`;
+}
+
+/** Above the options on a day that can be done more than one way. Pending Ben's approval. */
+export const OPTION_PICKER_TITLE = 'Choose your kit';
+export const OPTION_PICKER_HINT = 'Hint: the easy 3 minutes match your choice. It is remembered for next time.';
+
+/** Over the step list when a round has many steps. Pending Ben's approval. */
+export function stepsToggleLabel(open: boolean, count: number): string {
+  return open ? 'Hide the steps' : `See all ${count} steps`;
+}
+
+/** Storage key for the option last picked on one programme and level. */
+export function routineOptionKey(programmeId: string, levelId: string): string {
+  return `charioteer.guidedRoutine.option.${programmeId}.${levelId}.v1`;
 }
