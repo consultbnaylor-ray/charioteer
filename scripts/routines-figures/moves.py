@@ -73,15 +73,18 @@ def calf_raise(x):
                 near_hand=hand,far_hand=(hand[0]+4,hand[1]-3),arm_prefer=(1,0.2)), body=True)
 
 def wall_sit(x):
-    d=hold(x,0.25); wallX=372
-    hip=(wallX-30*S-2, STAND_HIP+ (ANK-SHIN-STAND_HIP)*d)
-    ank=(hip[0]-THIGH*d*0.98-6*(1-d), ANK)
-    sh=(hip[0]+2, hip[1]-TORSO)
-    hand=(hip[0]-THIGH*0.5, hip[1]-10)       # hands rest on the thighs
+    """A held wall sit: back flat on the wall, thighs level, knees at 90 degrees over the ankles, shins vertical, feet
+    flat. Arms crossed on the chest. Only a slow breath moves (two breaths in 6 s); hips, feet and the floor never move."""
+    wallX=372
+    br=0.5-0.5*math.cos(2*math.pi*2*x)          # 0..1, two breaths per loop, seamless
+    hip=(wallX-30*S-2, ANK-SHIN)
+    ank=(hip[0]-THIGH, ANK)
+    sh=(hip[0]+2, hip[1]-TORSO-1.6*br)
+    hand=(sh[0]-34, sh[1]+34-1.2*br)             # forearms folded across the chest
     back=(f'<rect x="{wallX+6}" y="-400" width="1200" height="{FL+4+800}" fill="#131315"/>'
           f'<rect x="{wallX}" y="-400" width="8" height="{FL+4+800}" fill="#222225"/>')
-    return dict(hip=hip,shoulder=sh,near_ankle=ank,far_ankle=(ank[0]-8,ank[1]),near_hand=hand,far_hand=(hand[0]-4,hand[1]),
-                tilt=0,arm_prefer=(1,0.8),_back=back)
+    return dict(hip=hip,shoulder=sh,near_ankle=ank,far_ankle=(ank[0]+6,ank[1]),near_hand=hand,far_hand=(hand[0]+8,hand[1]-6),
+                tilt=0,arm_prefer=(-0.4,1),leg_prefer=(-1,-0.2),_back=back)
 
 def _gait(x, k, lift_h, arm_a, knee_up=1.0, fx=262, bounce=8):
     """Running-in-place. Returns pose."""
