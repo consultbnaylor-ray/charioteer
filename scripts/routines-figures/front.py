@@ -68,8 +68,8 @@ def front(left, right, spread=0, bob=0.0, shrug=(0,0), lift=0, extra_back='', he
     p.append(f'<rect x="199" y="228" width="82" height="7" rx="2" fill="#151417"/>')
     p.append(f'<g transform="rotate({headtilt:.1f} 240 110)"><ellipse cx="213" cy="80" rx="6" ry="9" fill="{SKIN_D}"/><ellipse cx="267" cy="80" rx="6" ry="9" fill="{SKIN_D}"/>')
     p.append(f'<ellipse cx="240" cy="74" rx="27" ry="33" fill="{SKIN}"/>')
-    p.append(f'<path d="M214 70 C210 51 218 39 232 36 C238 32 252 32 257 37 C268 41 271 54 266 70 C266 62 262 56 256 54 C250 58 240 59 232 56 C224 54 218 60 213 74 Z" fill="{HAIR}"/>')
-    p.append(f'<path d="M233 56 C237 51 244 50 249 53" stroke="{HAIR}" stroke-width="3" fill="none" stroke-linecap="round"/></g>')
+    p.append(f'<path d="M214 70 C211 52 219 42 232 39 C238 36 252 36 257 40 C267 44 270 54 266 70 L263 59 L259 62 L256 55 L251 61 L246 55 L241 61 L236 55 L231 61 L226 55 L221 61 L217 58 L214 70 Z" fill="{HAIR}"/>')
+    p.append('</g>')
     for side,a,shr in ((-1,left,sl),(1,right,sr)):
         sx=240+side*56; sy=132-shr
         p.append(arm(side,sx,sy,a['upper'],a['fore'],a.get('hand',0),a.get('bell')))

@@ -76,20 +76,22 @@ def head_art(k, skin=None, skin_d=None, hair=None):
     # small ear
     o.append(f'<ellipse cx="{f(-5*k)}" cy="{f(5*k)}" rx="{f(5.5*k)}" ry="{f(8*k)}" fill="{skin}" stroke="{skin_d}" stroke-width="{f(0.8*k)}" opacity="0.9"/>')
     o.append(f'<path d="M{P([(-6.5,2)])} C{P([(-4,2),(-3,5),(-5,8)])}" stroke="{skin_d}" stroke-width="{f(0.8*k)}" fill="none" stroke-linecap="round" opacity="0.7"/>')
-    # hair: full cap over the top and back, down behind and around the ear to the nape; spiky fringe at the front
-    o.append(f'<path d="M{P([(24.5,-6)])} C{P([(25.5,-19),(18.5,-30.5),(7.5,-33)])} C{P([(-4,-36),(-18,-32.5),(-24,-20)])} '
-             f'L{P([(-25.5,-18)])} L{P([(-24.5,-14)])} L{P([(-26.5,-10.5)])} L{P([(-24.5,-6)])} L{P([(-25,0)])} L{P([(-24,5)])} '
-             f'C{P([(-24,10),(-21.5,15),(-16.5,18)])} C{P([(-14,15),(-12.5,12),(-12,8)])} C{P([(-12,2),(-11,-4),(-6,-8)])} '
-             f'C{P([(-2,-8),(4,-7),(8,-8)])} L{P([(11,-4)])} L{P([(13,-8)])} L{P([(16.5,-4.5)])} L{P([(19,-9)])} '
-             f'L{P([(23,-6)])} Z" fill="{hair}"/>')
-    # a few small tousled tufts on the crown
-    o.append(f'<path d="M{P([(-5,-33)])} L{P([(-3,-36)])} L{P([(0,-33.5)])} L{P([(3,-36.5)])} L{P([(6,-32.5)])} Z" fill="{hair}"/>')
+    # hair: a close-fitting cap over a round skull (like the original dead-bug figure). Smooth rounded top just above the
+    # skull, a few small spikes at the back of the crown, the back follows the skull and curves in behind the ear to the
+    # nape (nothing sticking out backwards or hanging down the neck), a small sideburn hook in front of the ear to about
+    # mid-ear, and a short fringe that sweeps forward and down to a pointed tip above the brow with a couple of small spikes.
+    o.append(f'<path d="M{P([(27.5,-11)])} C{P([(26,-16),(24.5,-20),(22,-23)])} C{P([(17,-31),(7,-35),(-4,-34.5)])} '
+             f'L{P([(-11,-33.5)])} L{P([(-13.5,-36.5)])} L{P([(-15.5,-32.5)])} L{P([(-19.5,-33)])} L{P([(-20.5,-28.5)])} '
+             f'C{P([(-23.5,-24),(-25,-20),(-24.5,-15)])} C{P([(-24.5,-7),(-23.5,0),(-20,5)])} C{P([(-18,8.5),(-15.5,10.5),(-13.5,11.5)])} '
+             f'C{P([(-12.5,7),(-12,2),(-11,-2)])} C{P([(-9,-5.5),(-3,-6),(0.5,-4.5)])} '
+             f'L{P([(1.5,4.5)])} L{P([(4,5)])} L{P([(6.5,-8)])} C{P([(7,-12),(9,-14.5),(12,-15)])} '
+             f'L{P([(15,-12)])} L{P([(17,-16)])} L{P([(20,-11.5)])} L{P([(22,-14.5)])} Z" fill="{hair}"/>')
     return ''.join(o)
 
 class Side:
     """Facing left. All joints are given in world px."""
     def __init__(self, hip, shoulder, sign=1):
-        self.hip=hip; self.shoulder=shoulder
+        self.hip=hip; self.shoulder=shoulder; self.aw=1.0
         self.axis=unit(sub(shoulder,hip))
         self.n=mul((self.axis[1], -self.axis[0]), sign)     # front of the body
     # ---- pieces
@@ -176,12 +178,12 @@ class Side:
         skin=SKIN_F if far else SKIN; od=SKIN_D if not far else '#9A6540'
         shirt=SHIRT_F if far else SHIRT
         s=[]
-        s.append(cap(elbow, hand, 14*S, 11*S, skin, od, 2.2))
-        s.append(cap(sh, elbow, 18*S, 14.5*S, skin, od, 2.2))
+        s.append(cap(elbow, hand, 14*S*self.aw, 11*S*self.aw, skin, od, 2.2))
+        s.append(cap(sh, elbow, 18*S*self.aw, 14.5*S*self.aw, skin, od, 2.2))
         # sleeve over the top 52% of the upper arm
-        e=lerp(sh,elbow,0.55); s.append(cap(sh, e, 21*S, 19*S, shirt, None))
+        e=lerp(sh,elbow,0.55); s.append(cap(sh, e, 21*S*self.aw, 19*S*self.aw, shirt, None))
         # hand
-        s.append(f'<circle cx="{f(hand[0])}" cy="{f(hand[1])}" r="{f(12*S)}" fill="{skin}" stroke="{od}" stroke-width="2"/>')
+        s.append(f'<circle cx="{f(hand[0])}" cy="{f(hand[1])}" r="{f(12*S*self.aw)}" fill="{skin}" stroke="{od}" stroke-width="2"/>')
         if hold: s.append(hold(hand, elbow))
         return ''.join(s), elbow
 
@@ -211,7 +213,7 @@ FLOOR_TOL=1.0  # up to 1 px overlap into the 5 px floor line is contact, not pen
 LIFTS=[]
 def compose(p, ground=None, back='', front_extra=''):
     """p: dict with hip, shoulder, sign, tilt, near/far ankle + foot deg, hands, prefers, hold fns."""
-    B=Side(p['hip'],p['shoulder'],p.get('sign',1))
+    B=Side(p['hip'],p['shoulder'],p.get('sign',1)); B.aw=p.get('arm_w',1.0)
     if ground:   # FLOOR RULE, per foot: raise an ankle just enough that its shoe never goes through the floor line
         p=dict(p)
         for s_ in ('near','far'):

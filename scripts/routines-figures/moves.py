@@ -434,7 +434,7 @@ def ovh_triceps_ext(x):
     hand=(elbow[0]+math.sin(a)*FARM, elbow[1]-math.cos(a)*FARM)
     def hold(h,e): return dumbbell((h[0]+3,h[1]+16),90)
     return dict(hip=hip,shoulder=sh,near_ankle=(262,ANK),far_ankle=(254,ANK),near_hand=hand,far_hand=(hand[0]+3,hand[1]),
-                near_elbow=elbow,far_elbow=(elbow[0]+3,elbow[1]),near_hold=hold,far_hold=lambda h,e:'',tilt=0)   # z-order: far arm, head, NEAR ARM IN FRONT
+                near_elbow=elbow,far_elbow=(elbow[0]+3,elbow[1]),near_hold=hold,far_hold=lambda h,e:'',tilt=0,arm_w=0.86)   # slightly thinner arms; z-order: far arm, head, NEAR ARM IN FRONT
 
 # ------------------------------------------------------------------ front views
 def arm_circle(x):
@@ -788,7 +788,7 @@ def _front_body(shift=0.0, bob=0.0, legs=None, left=None, right=None, k=0.82, sh
     p.append(f'<rect x="199" y="228" width="82" height="7" rx="2" fill="#151417"/>')
     p.append(f'<ellipse cx="213" cy="80" rx="6" ry="9" fill="{SKIN_D}"/><ellipse cx="267" cy="80" rx="6" ry="9" fill="{SKIN_D}"/>')
     p.append(f'<ellipse cx="240" cy="74" rx="27" ry="33" fill="{SKIN}"/>')
-    p.append(f'<path d="M214 70 C210 51 218 39 232 36 C238 32 252 32 257 37 C268 41 271 54 266 70 C266 62 262 56 256 54 C250 58 240 59 232 56 C224 54 218 60 213 74 Z" fill="{HAIR}"/>')
+    p.append(f'<path d="M214 70 C211 52 219 42 232 39 C238 36 252 36 257 40 C267 44 270 54 266 70 L263 59 L259 62 L256 55 L251 61 L246 55 L241 61 L236 55 L231 61 L226 55 L221 61 L217 58 L214 70 Z" fill="{HAIR}"/>')
     for side,a in ((-1,left),(1,right)):
         p.append(FR.arm(side,240+side*56,132,a['upper'],a['fore']))
     p.append('</g></g></g></svg>')

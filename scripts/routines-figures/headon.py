@@ -18,10 +18,11 @@ def front_head(cx, cy, s=1.08, look=0.6):
     o.append(f'<ellipse cx="-27" cy="3" rx="6" ry="9" fill="{SKIN_D}"/><ellipse cx="27" cy="3" rx="6" ry="9" fill="{SKIN_D}"/>')
     o.append(f'<ellipse cx="0" cy="0" rx="27" ry="32" fill="{SKIN}"/>')
     # full hair: thick cap over the top down to the ears, tousled crown, spiky fringe
-    o.append(f'<path d="M-27 -4 C-30 -22 -22 -36 -4 -37 C13 -38 29 -27 27 -4 L24 -7 '
-             f'L22 {-11+fr:.1f} L17 {-6+fr:.1f} L12 {-13+fr:.1f} L6 {-6+fr:.1f} L1 {-14+fr:.1f} '
-             f'L-5 {-6+fr:.1f} L-10 {-13+fr:.1f} L-15 {-6+fr:.1f} L-20 {-11+fr:.1f} L-24 -7 Z" fill="{HAIR}"/>')
-    o.append(f'<path d="M-10 -35 L-7 -40 L-3 -36 L1 -41 L5 -36 L9 -39 L11 -34 Z" fill="{HAIR}"/>')
+    # close-fitting cap: smooth round top just above the skull, short fringe spikes, hair stops above the ears
+    o.append(f'<path d="M-27 -6 C-28.5 -24 -18 -35.5 0 -36 C18 -35.5 28.5 -24 27 -6 L24.5 -8 '
+             f'L22 {-11+fr:.1f} L18 {-7+fr:.1f} L13 {-12+fr:.1f} L8 {-7.5+fr:.1f} L3 {-12.5+fr:.1f} '
+             f'L-2 {-7.5+fr:.1f} L-7 {-12.5+fr:.1f} L-12 {-7.5+fr:.1f} L-17 {-12+fr:.1f} L-21 {-7.5+fr:.1f} L-24.5 -8 Z" fill="{HAIR}"/>')
+    o.append(f'<path d="M-7 -35 L-5 -38.5 L-2 -35.5 L1 -39 L4 -35.5 L7 -38 L9 -34.5 Z" fill="{HAIR}"/>')
     o.append('</g>')
     return ''.join(o)
 
