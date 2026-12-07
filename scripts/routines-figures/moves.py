@@ -610,7 +610,7 @@ def _ease(t):
 def spin_bike(x, turns=8, lean=42):
     """Seated on an exercise (spin) bike, side view, steady hard pedalling. 8 turns of the cranks in 6 s (80 rpm).
     The easy version turns 5 times in 6 s (50 rpm) and sits a little more upright."""
-    rev=2*math.pi*turns*x
+    rev=-2*math.pi*turns*x                 # facing left: cranks (and flywheel) turn anticlockwise on screen, front pedal going down
     C=(262,394); R=34                      # crank centre, crank length
     fly=(172,390)                          # flywheel under the front guard
     hip=(298,248+1.5*math.sin(2*rev)); sh=sh_from(hip,lean)
