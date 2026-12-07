@@ -618,6 +618,20 @@ export function playableSteps(session: Pick<RoutineSession, 'level' | 'day' | 'm
  * one-set move at the end of the list (a finisher such as a timed plank) stays at the very end.
  * `perMove` is each move's own sets, in list order.
  */
+/**
+ * The set round (0-based) of each step on a strength day taken in set rounds, for the "Round N of M" label and cue.
+ * Null for HIIT, circuits, and days where every move has one set. A finisher after the last round stays in that round.
+ */
+export function setRoundOfSteps(
+  session: Pick<RoutineSession, 'level' | 'day'> & { programme: Pick<RoutineProgramme, 'sessionType'> },
+  steps: readonly Pick<PlayableMove, 'setIndex' | 'setCount'>[],
+): number[] | null {
+  if (session.programme.sessionType === 'hiit' || session.level.rounds > 1 || session.day.cycleIntervals) return null;
+  if (Math.max(0, ...steps.map((step) => step.setCount)) <= 1) return null;
+  let high = 0;
+  return steps.map((step) => (high = Math.max(high, step.setIndex)));
+}
+
 export function setRounds<T>(perMove: readonly (readonly T[])[]): T[] {
   let tail = perMove.length;
   const most = Math.max(0, ...perMove.map((sets) => sets.length));

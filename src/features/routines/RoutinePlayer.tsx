@@ -12,6 +12,7 @@ import {
   ROUTINE_CATALOGUE,
   findRoutineSession,
   playableSteps,
+  setRoundOfSteps,
   clockText,
   spokenCue,
   stepDose,
@@ -339,12 +340,7 @@ function PlayerSession({ session }: { session: RoutineSession }) {
   const steps = useMemo(() => playableSteps(session), [session]);
   const clocks = useMemo<readonly MoveClock[]>(() => steps.map((step) => ({ seconds: step.seconds })), [steps]);
   /** Strength days take their sets in rounds: the round of each step (0-based), or null when the day is not in set rounds. */
-  const setRound = useMemo(() => {
-    if (session.programme.sessionType === 'hiit' || session.level.rounds > 1 || session.day.cycleIntervals) return null;
-    if (Math.max(0, ...steps.map((step) => step.setCount)) <= 1) return null;
-    let high = 0;
-    return steps.map((step) => (high = Math.max(high, step.setIndex)));
-  }, [session, steps]);
+  const setRound = useMemo(() => setRoundOfSteps(session, steps), [session, steps]);
   const setRoundCount = setRound ? Math.max(...setRound) + 1 : 0;
   const [player, setPlayer] = useState<PlayerState>(() => createPlayer(clocks, session.level.restSeconds));
   const playerRef = useRef(player);
