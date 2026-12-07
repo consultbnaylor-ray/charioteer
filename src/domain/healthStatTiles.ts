@@ -705,7 +705,7 @@ function citedFrom(
 
 function sessionTile(item: CatalogItem, input: HealthStatBoardInput, grown: boolean): HealthStatTile | null {
   const about = 'Session heart rate: the average heart rate during logged workouts. The unit is bpm.';
-  return bpmBandTile(item, input, grown, about, (bpm) => sessionHeartReading(bpm, input.goalAge, goalLabel(input)));
+  return bpmBandTile(item, input, grown, about, (bpm) => sessionHeartReading(bpm, input.goalAge, goalLabel(input)), 'latest');
 }
 
 function walkingTile(item: CatalogItem, input: HealthStatBoardInput, grown: boolean): HealthStatTile | null {
@@ -732,7 +732,7 @@ function bpmBandTile(
   if (window === 'gap') return olderReadingTile(item, input, all, (point) => `Latest ${Math.round(point.value)} bpm`);
   const period = periodOf(input);
   const bpm = figure === 'latest'
-    ? (latestBpm(window.current) ?? Math.round(averageOf(window.current, input.today)))
+    ? (chartLatestBpm(window.current, input.today, period) ?? latestBpm(window.current) ?? Math.round(averageOf(window.current, input.today)))
     : Math.round(averageOf(window.current, input.today));
   if (!grown) {
     return finish(item, {
@@ -1826,6 +1826,22 @@ function olderReadingTile(
  * one earlier day, today is left out. A window that is only today stays as
  * today's figure. A past window that does not include today keeps every day.
  */
+/**
+ * The last point the card's chart draws, on the same window and bucket, so the
+ * zone dot, the note, and the badge use the number shown as Latest under the chart.
+ */
+function chartLatestBpm(points: readonly DayValue[], today: string, period: HealthStatPeriod): number | null {
+  const bounds = rollingWindow(today, period);
+  const last = chartPlot({
+    points: points.filter((point) => point.value > 0),
+    start: bounds.start,
+    end: bounds.end,
+    bucket: chartBucketForPeriod(period),
+    aggregate: 'mean',
+  }).points.at(-1)?.value;
+  return last != null && Number.isFinite(last) && last > 0 ? Math.round(last) : null;
+}
+
 function latestBpm(points: readonly DayValue[]): number | null {
   const ordered = points.filter((point) => point.value > 0).sort((left, right) => left.day.localeCompare(right.day));
   const latest = ordered.at(-1);

@@ -466,7 +466,7 @@ export function sessionHeartReading(bpm: number, age: number | null | undefined,
     goalLow: zones.vigorousLow,
     goalHigh: zones.vigorousHigh,
     goalCaption: `Vigorous ${zones.vigorousLow}–${zones.vigorousHigh} bpm.`,
-    scaleMin: Math.min(40, zones.moderateLow - 10, Math.round(bpm) - 5),
+    scaleMin: Math.min(zones.moderateLow - 30, Math.round(bpm) - 5),
     scaleMax: Math.max(zones.vigorousHigh + 10, Math.round(bpm) + 5),
   }, {
     measures: 'Session heart rate is the average heart rate during the workouts you logged. The unit is beats per minute.',

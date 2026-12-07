@@ -395,6 +395,36 @@ describe('health stat tiles', () => {
       expect(item.status).toContain('under 18');
     }
 
+    // Ben's card, 7 December 2026: easy sessions pull the average under moderate, the latest session is vigorous.
+    const mixed = buildHealthStatBoard(input({
+      today: '2026-12-07',
+      period: '30',
+      goalAge: 45,
+      samples: [
+        { kind: 'session_heart_rate', value: 71, recordedOn: '2026-11-13' },
+        { kind: 'session_heart_rate', value: 95, recordedOn: '2026-11-18' },
+        { kind: 'session_heart_rate', value: 88, recordedOn: '2026-11-22' },
+        { kind: 'session_heart_rate', value: 151, recordedOn: '2026-11-27' },
+        { kind: 'session_heart_rate', value: 80, recordedOn: '2026-12-01' },
+        { kind: 'session_heart_rate', value: 146, recordedOn: '2026-12-05' },
+      ],
+    }));
+    const latestSession = tile(mixed, 'session_heart_rate');
+    expect(latestSession.valueText).toBe('146');
+    expect(latestSession.status).toContain('Inside the vigorous zone');
+    expect(latestSession.status).not.toContain('Below the moderate zone');
+    expect(latestSession.rating?.label).toBe('Good');
+    if (latestSession.visual.kind === 'zone') {
+      expect(latestSession.visual.value).toBe(146);
+      const { scaleMin, scaleMax, goalLow, goalHigh } = latestSession.visual;
+      const at = (bpm: number) => (bpm - scaleMin) / (scaleMax - scaleMin);
+      expect(at(146)).toBeGreaterThan(at(goalLow ?? 0));
+      expect(at(146)).toBeLessThan(at(goalHigh ?? 0));
+      expect(scaleMin).toBeGreaterThan(40);
+    } else {
+      throw new Error('session tile should draw a zone');
+    }
+
     const ageless = buildHealthStatBoard(alex({ goalAge: null }));
     const unplaced = tile(ageless, 'session_heart_rate');
     expect(unplaced.hasGuideline).toBe(false);
