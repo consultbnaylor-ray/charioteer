@@ -1018,7 +1018,7 @@ def _bell3(wr, ax):
     return ''.join(o)
 FLOOR3D=[]   # (what, lowest z) of every floor-touching 3D element drawn in the last 3D frame; z=0 is the floor plane
 def _f3(what, z, r): FLOOR3D.append((what, z-r))
-def _bench_scene(arm_fn, bar_axis):
+def _bench_scene(arm_fn, bar_axis, head_c=None, arms_over_head=False):
     """Lying on a flat bench, feet flat on the floor either side. arm_fn(side) -> (shoulder, elbow, wrist)."""
     from figure import SKIN, SKIN_D, HAIR, SHIRT, SHIRT_D, SHORTS, SOCK, SHOE, SOLE, BG, BELL, BELL_L
     H=BN_H
@@ -1063,13 +1063,14 @@ def _bench_scene(arm_fn, bar_axis):
         heel=(sd*52,-58,14); toe=(sd*52,-96,14)       # feet flat ON the floor: the sole's underside sits at z=0
         o.append(limb(heel,toe,26,SHOE)); o.append(limb((heel[0],heel[1],5),(toe[0],toe[1],5),10,SOLE))
         _f3('shoe',14,13); _f3('sole',5,5)
-    o.append(limb((0,240,H+18),(0,214,H+18),26,SKIN_D))
+    hc=head_c or (0,252,H+30)
+    o.append(limb((hc[0]*0.8,240,H+18),(0,214,H+18),26,SKIN_D))
     o.append(f'<polygon points="{pts((-50,214,H+20),(50,214,H+20),(54,196,H+22),(40,70,H+18),(-40,70,H+18),(-54,196,H+22))}" fill="{SHIRT}" stroke="{SHIRT}" stroke-width="10" stroke-linejoin="round"/>')
     o.append(f'<polygon points="{pts((-42,76,H+18),(42,76,H+18),(46,30,H+20),(4,22,H+24),(-4,22,H+24),(-46,30,H+20))}" fill="{SHORTS}" stroke="{SHORTS}" stroke-width="8" stroke-linejoin="round"/>')
-    o.append(arm(near))
+    if not arms_over_head: o.append(arm(near))
     # head last, so it always shows resting on the far end of the bench. He lies face up: the camera sees the head
     # roughly in profile, crown toward the far end of the bench, nose up to the ceiling, chin toward the chest.
-    C=(0,252,H+30)
+    C=hc
     (hx,hy),hs=_bn_proj(C)
     (cx,cy),_=_bn_proj((C[0],C[1]+10,C[2]))       # toward the crown
     (zx,zy),_=_bn_proj((C[0],C[1],C[2]+10))       # toward the ceiling
@@ -1078,6 +1079,7 @@ def _bench_scene(arm_fn, bar_axis):
     k=hs*0.95
     # canonical head: local +x (face) -> up toward the ceiling, local +y (chin side) -> away from the crown
     o.append(f'<g transform="matrix({V[0]:.4f} {V[1]:.4f} {-U[0]:.4f} {-U[1]:.4f} {hx:.1f} {hy:.1f})">'+head_art(k)+'</g>')
+    if arms_over_head: o.append(arm(near))   # the near arm passes in front of the head
     o.append('</svg>')
     return ''.join(o)
 
@@ -1161,6 +1163,7 @@ def dumbbell_push_up(x):
 MOVES.append('dumbbell_push_up')
 
 # ------------------------------------------------------------------ Arms on the flat bench
+SK_HEAD=(16,244,BN_H+30)   # head nudged toward the far side so the camera sees it between the upper arms
 def skull_crusher(x):
     """Flat bench, three-quarter view like the bench press. Upper arms stay upright; only the elbows bend, lowering the
     dumbbells (palms facing in) to either side of the head, then straightening again. Two reps in 6 s."""
@@ -1171,7 +1174,7 @@ def skull_crusher(x):
         el=(sh[0]-sd*4, sh[1]+14, sh[2]+76)
         wr=(el[0]-sd*6*(1-d)-sd*0, el[1]+72*math.sin(a), el[2]+72*math.cos(a))
         return sh,el,wr
-    return _bench_scene(arm,(0.6,-0.8,0))
+    return _bench_scene(arm,(0.6,-0.8,0),head_c=SK_HEAD,arms_over_head=True)
 def close_grip_press(x):
     """Flat bench, three-quarter view. Dumbbells held together over the chest, palms facing in. Lower them to the chest
     with the elbows tucked in along the ribs, then press back up. Two reps in 6 s."""
