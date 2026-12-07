@@ -338,6 +338,14 @@ function PlayerSession({ session }: { session: RoutineSession }) {
   const snap = useSnapshot();
   const steps = useMemo(() => playableSteps(session), [session]);
   const clocks = useMemo<readonly MoveClock[]>(() => steps.map((step) => ({ seconds: step.seconds })), [steps]);
+  /** Strength days take their sets in rounds: the round of each step (0-based), or null when the day is not in set rounds. */
+  const setRound = useMemo(() => {
+    if (session.programme.sessionType === 'hiit' || session.level.rounds > 1 || session.day.cycleIntervals) return null;
+    if (Math.max(0, ...steps.map((step) => step.setCount)) <= 1) return null;
+    let high = 0;
+    return steps.map((step) => (high = Math.max(high, step.setIndex)));
+  }, [session, steps]);
+  const setRoundCount = setRound ? Math.max(...setRound) + 1 : 0;
   const [player, setPlayer] = useState<PlayerState>(() => createPlayer(clocks, session.level.restSeconds));
   const playerRef = useRef(player);
   playerRef.current = player;
@@ -410,8 +418,10 @@ function PlayerSession({ session }: { session: RoutineSession }) {
     if (!move) return;
     const cut = cutNext.current;
     cutNext.current = false;
-    talk(spokenCue(move), cut);
-  }, [player.index, player.phase, speechOn, steps]);
+    const round = setRound?.[player.index];
+    const newRound = round != null && round > 0 && setRound?.[player.index - 1] !== round;
+    talk(newRound ? `Round ${round + 1} of ${setRoundCount}. ${spokenCue(move)}` : spokenCue(move), cut);
+  }, [player.index, player.phase, speechOn, steps, setRound, setRoundCount]);
 
   useEffect(() => {
     if (player.phase !== 'done' || finished || !cooled) return;
@@ -583,7 +593,12 @@ function PlayerSession({ session }: { session: RoutineSession }) {
     >
       {session.programme.sessionType === 'hiit'
         ? <RoundProgressRow state={player} rounds={steps.map((step) => step.roundIndex)} seconds={clocks.map((clock) => clock.seconds)} />
-        : <MoveProgress state={player} names={steps.map((step) => step.name)} />}
+        : (
+          <View style={{ gap: 6 }}>
+            {setRound ? <T variant="label">{`Round ${(setRound[resting ? Math.min(player.index + 1, steps.length - 1) : player.index] ?? 0) + 1} of ${setRoundCount}`}</T> : null}
+            <MoveProgress state={player} names={steps.map((step) => step.name)} />
+          </View>
+        )}
       <FormLoop pose={resting ? 'rest' : 'move'} animationKey={move.animationKey} name={move.name} restText={restText} />
       <Text
         accessibilityLiveRegion={resting || move.seconds != null ? 'polite' : undefined}
