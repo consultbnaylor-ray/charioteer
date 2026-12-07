@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useRepository, useSnapshot } from '@/data';
@@ -22,7 +22,12 @@ import {
   type GratitudePhoto,
 } from '@/domain/gratitude';
 import { dismissSheetBeforePhotoPicker, gratitudePhotoLimitMessage, photoPickerSheetDelay } from '@/domain/gratitudePhotos';
-import { createComposerSave, gratitudePhotoShareLabel } from '@/domain/gratitudeSave';
+import {
+  createComposerSave,
+  gratitudeAddView,
+  GRATITUDE_SAVED_FLASH_MS,
+  gratitudePhotoShareLabel,
+} from '@/domain/gratitudeSave';
 import { randomId } from '@/domain/id';
 import { SHARE_NEW_GRATITUDE, SHARE_NEW_GRATITUDE_HINT, toggleShareId } from '@/domain/profileSharing';
 import { DateField } from '@/ui/DateField';
@@ -30,11 +35,27 @@ import { OwnerPhoto } from '@/ui/OwnerPhoto';
 import { GratitudeSectionShare } from '@/ui/SectionShare';
 import { ShareOnProfile } from '@/ui/ShareOnProfile';
 import { pickProgressPhoto } from '@/ui/prepareProgressPhoto';
+import { dismissKeyboard } from '@/ui/keyboard';
 import { ScrollTarget } from '@/ui/ScrollTarget';
+import { statsToneColors } from '@/ui/statsPalette';
 import { Button, Card, Choice, EditSheet, ErrorNote, Field, playSavedHaptic, Screen, T } from '@/ui/ui';
 import { radius, useAppTheme } from '@/ui/theme';
 
 const EXAMPLE = 'My daughter laughing at breakfast';
+
+/** The check-in's green saved colours, for a photo that has just saved. */
+function SavedNote({ children }: { children: string }) {
+  const theme = useAppTheme();
+  const good = statsToneColors(theme.scheme).good;
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={{ backgroundColor: good.bg, borderColor: good.ink, borderWidth: 1, borderRadius: radius.md, paddingVertical: 10, paddingHorizontal: 12 }}
+    >
+      <T style={{ color: good.ink }}>{children}</T>
+    </View>
+  );
+}
 
 type PhotoTarget = { kind: 'composer' } | { kind: 'edit' } | { kind: 'entry'; id: string };
 
@@ -85,7 +106,35 @@ export default function GratitudeDiary() {
   const [error, setError] = useState<string | null>(null);
   const [upload, setUpload] = useState<PendingPhoto | null>(null);
   const [photoPending, setPhotoPending] = useState<null | 'camera' | 'library' | 'save' | 'remove'>(null);
-  const [photoNotice, setPhotoNotice] = useState<string | null>(null);
+  /** The line a photo has just saved onto. Its photo strip shows the green Photo saved note. */
+  const [photoSavedFor, setPhotoSavedFor] = useState<string | null>(null);
+  /** The composer's own error, shown just above Add to the diary so the keyboard and the list never hide it. */
+  const [addError, setAddError] = useState<string | null>(null);
+  const [addFailed, setAddFailed] = useState(false);
+  const [addFlashed, setAddFlashed] = useState(false);
+  const addView = gratitudeAddView({ pending, flashed: addFlashed, failed: addFailed });
+
+  useEffect(() => {
+    if (!addFlashed) return;
+    const timer = setTimeout(() => setAddFlashed(false), GRATITUDE_SAVED_FLASH_MS);
+    return () => clearTimeout(timer);
+  }, [addFlashed]);
+
+  useEffect(() => {
+    if (!photoSavedFor) return;
+    const timer = setTimeout(() => setPhotoSavedFor(null), GRATITUDE_SAVED_FLASH_MS);
+    return () => clearTimeout(timer);
+  }, [photoSavedFor]);
+
+  /** Typing or changing the line again brings Add to the diary back. */
+  function editComposer<V>(set: (value: V) => void) {
+    return (value: V) => {
+      setAddFlashed(false);
+      setAddFailed(false);
+      setAddError(null);
+      set(value);
+    };
+  }
   const [viewing, setViewing] = useState<GratitudePhoto | null>(null);
   const [removePhotoId, setRemovePhotoId] = useState<string | null>(null);
 
@@ -109,15 +158,19 @@ export default function GratitudeDiary() {
   }
 
   async function addEntry() {
-    if (adding.current) return;
+    if (adding.current || addView.hold) return;
+    dismissKeyboard();
     const plan = planGratitudeEntry(body, isoDay(date), today);
     if (!plan.ok) {
-      setError(plan.message);
+      setAddFailed(false);
+      setAddError(plan.message);
       return;
     }
     adding.current = true;
     setPending(true);
-    setError(null);
+    setAddError(null);
+    setAddFailed(false);
+    setAddFlashed(false);
     const fields = {
       body: plan.body,
       entryDate: plan.entryDate,
@@ -130,8 +183,11 @@ export default function GratitudeDiary() {
       const saved = await composerSave.current.ensure(() => repo.addGratitudeEntry(fields));
       if (!saved.created) await repo.updateGratitudeEntry(saved.id, fields);
       clearComposer();
+      setAddFlashed(true);
+      playSavedHaptic();
     } catch (err) {
-      setError(shownError(err, 'Could not save that line.'));
+      setAddFailed(true);
+      setAddError(shownError(err, 'Could not save that line.'));
     } finally {
       adding.current = false;
       setPending(false);
@@ -271,7 +327,7 @@ export default function GratitudeDiary() {
   async function choosePhoto(source: 'camera' | 'library', target: PhotoTarget) {
     if (photoBusy.current) return;
     setError(null);
-    setPhotoNotice(null);
+    setPhotoSavedFor(null);
     const editSnapshot = target.kind === 'edit' ? editing : null;
     let entryId = target.kind === 'entry' ? target.id : target.kind === 'edit' ? editing?.id ?? null : composerSave.current.id();
     if (target.kind === 'composer') {
@@ -317,11 +373,11 @@ export default function GratitudeDiary() {
     setUpload(next);
     setError(null);
     setPhotoPending('save');
-    setPhotoNotice(null);
+    setPhotoSavedFor(null);
     try {
       await repo.addGratitudePhoto(entryId, next.bytes, next.photoId);
       setUpload(null);
-      setPhotoNotice('Photo saved');
+      setPhotoSavedFor(entryId);
       playSavedHaptic();
     } catch (err) {
       // The line is already saved. Keep the photo on screen with Try again,
@@ -366,18 +422,17 @@ export default function GratitudeDiary() {
       <T variant="muted">{SHARE_NEW_GRATITUDE_HINT}</T>
       <ScrollTarget id="diary">
       <T>{gratitudeCountLabel(entries.length)}</T>
-      {photoNotice ? <T>{photoNotice}</T> : null}
       <Card>
-        <Field label="A line to keep" value={body} onChangeText={setBody} multiline placeholder={EXAMPLE} maxLength={1000} />
-        <DateField label="Date" value={date} onChange={setDate} maximumDate={new Date()} />
+        <Field label="A line to keep" value={body} onChangeText={editComposer(setBody)} multiline placeholder={EXAMPLE} maxLength={1000} />
+        <DateField label="Date" value={date} onChange={editComposer(setDate)} maximumDate={new Date()} />
         <T variant="label">Tag, if you want</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Choice label="No tag" selected={draftCategory == null} onPress={() => setDraftCategory(null)} />
+          <Choice label="No tag" selected={draftCategory == null} onPress={() => editComposer(setDraftCategory)(null)} />
           {GRATITUDE_CATEGORIES.map((item) => (
-            <Choice key={item} label={item} selected={draftCategory === item} onPress={() => setDraftCategory(item)} />
+            <Choice key={item} label={item} selected={draftCategory === item} onPress={() => editComposer(setDraftCategory)(item)} />
           ))}
         </View>
-        <Choice label="Favourite" selected={favourite} onPress={() => setFavourite((value) => !value)} />
+        <Choice label="Favourite" selected={favourite} onPress={() => editComposer(setFavourite)(!favourite)} />
         <T variant="muted">A photo saves straight away into your private diary.</T>
         <PhotoPickers
           pending={photoPending}
@@ -392,10 +447,14 @@ export default function GratitudeDiary() {
           onView={setViewing}
           onRetry={(next) => void storePhoto(next.entryId, next)}
         />
+        {composerEntryId && photoSavedFor === composerEntryId ? <SavedNote>Photo saved</SavedNote> : null}
+        <ErrorNote>{addError}</ErrorNote>
         <Button
-          label="Add to the diary"
+          label={addView.label}
           pending={pending && !editing}
-          disabled={pending}
+          pendingLabel="Saving..."
+          tone={addView.success ? 'success' : 'primary'}
+          disabled={pending || addView.hold}
           onPress={() => void addEntry()}
         />
       </Card>
@@ -468,6 +527,7 @@ export default function GratitudeDiary() {
                   onView={setViewing}
                   onRetry={(next) => void storePhoto(entry.id, next)}
                 />
+                {photoSavedFor === entry.id && editing?.id !== entry.id ? <SavedNote>Photo saved</SavedNote> : null}
                 {entry.photos.map((photo, index) => (
                   <ShareOnProfile
                     key={photo.id}
@@ -550,7 +610,6 @@ export default function GratitudeDiary() {
         <Choice label="Favourite" selected={editFavourite} onPress={() => setEditFavourite((value) => !value)} />
         <T variant="label">Photos</T>
         <T variant="muted">Up to four. They stay private and are not sent to Thumos. A photo saves as soon as you pick it.</T>
-        {photoNotice ? <T>{photoNotice}</T> : null}
         {photoLimit ? <T>{photoLimit}</T> : null}
         <PhotoPickers
           pending={photoPending}
@@ -565,6 +624,7 @@ export default function GratitudeDiary() {
           onView={setViewing}
           onRetry={(next) => void storePhoto(editingLive?.id ?? next.entryId, next)}
         />
+        {editingLive && photoSavedFor === editingLive.id ? <SavedNote>Photo saved</SavedNote> : null}
         <ErrorNote>{error}</ErrorNote>
       </EditSheet>
       <PhotoViewer

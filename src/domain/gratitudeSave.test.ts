@@ -14,7 +14,15 @@ import { DEMO_PASSWORD } from '@/data/demo-seed';
 
 import { isoDay } from './dates';
 import type { GratitudeEntry } from './gratitude';
-import { createComposerSave, gratitudePhotoShareLabel, isStoredAlready, withSavedGratitudeEntry } from './gratitudeSave';
+import { CHECK_IN_SAVED_FLASH } from './checkIns';
+import {
+  createComposerSave,
+  gratitudeAddView,
+  GRATITUDE_ADD,
+  gratitudePhotoShareLabel,
+  isStoredAlready,
+  withSavedGratitudeEntry,
+} from './gratitudeSave';
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -111,12 +119,12 @@ describe('the diary screen and repository stay idempotent', () => {
   it('routes every composer save through the one shared insert', () => {
     expect(diary.match(/repo\.addGratitudeEntry\(/g)).toHaveLength(3);
     const add = diary.slice(diary.indexOf('async function addEntry()'), diary.indexOf('async function ensureComposerEntry()'));
-    expect(add).toContain('if (adding.current) return;');
+    expect(add).toContain('if (adding.current || addView.hold) return;');
     expect(add).toContain('composerSave.current.ensure(');
     expect(add).toContain('if (!saved.created) await repo.updateGratitudeEntry(saved.id, fields);');
     expect(diary.slice(diary.indexOf('async function ensureComposerEntry()'))).toContain('composerSave.current.ensure(');
     expect(diary).not.toMatch(/repo\.getSnapshot\(\)\.gratitude\.some\(\(item\) => item\.id === (existing|known)\)/);
-    expect(diary).toMatch(/label="Add to the diary"[\s\S]{0,80}disabled=\{pending\}/);
+    expect(diary).toMatch(/label=\{addView\.label\}[\s\S]{0,200}disabled=\{pending \|\| addView\.hold\}/);
   });
 
   it('keeps the photo id on Try again and says the photo was not saved', () => {
@@ -135,5 +143,34 @@ describe('the diary screen and repository stay idempotent', () => {
     expect(photo).toContain('isStoredAlready(');
     expect(photo).toContain('!isDuplicateWrite(inserted.error)');
     expect(photo).toContain("await this.refreshAfterSave('gratitude photo')");
+  });
+});
+
+describe('Add to the diary goes green like the check-in', () => {
+  const diary = readFileSync('src/app/(main)/gratitude.tsx', 'utf8');
+
+  it('shows the check-in Saved tick in green after a save, and never on a failure', () => {
+    expect(gratitudeAddView({ pending: false, flashed: false, failed: false })).toEqual({ label: GRATITUDE_ADD, success: false, hold: false });
+    expect(gratitudeAddView({ pending: true, flashed: false, failed: false }).success).toBe(false);
+    expect(gratitudeAddView({ pending: false, flashed: true, failed: false })).toEqual({ label: CHECK_IN_SAVED_FLASH, success: true, hold: true });
+    expect(gratitudeAddView({ pending: false, flashed: true, failed: true }).success).toBe(false);
+    expect(GRATITUDE_ADD).toBe('Add to the diary');
+  });
+
+  it('locks while saving, dismisses the keyboard, and keeps the error beside the button', () => {
+    const add = diary.slice(diary.indexOf('async function addEntry()'), diary.indexOf('async function ensureComposerEntry()'));
+    expect(add).toContain('if (adding.current || addView.hold) return;');
+    expect(add).toContain('dismissKeyboard();');
+    expect(add.indexOf('setAddFlashed(true)')).toBeGreaterThan(add.indexOf('clearComposer()'));
+    expect(add).toContain('setAddFailed(true)');
+    expect(add).not.toMatch(/scrollTo|scrollToTarget/);
+    expect(diary).toMatch(/<ErrorNote>\{addError\}<\/ErrorNote>\s*<Button\s*label=\{addView\.label\}/);
+    expect(diary).toContain('pendingLabel="Saving..."');
+    expect(diary).toContain("tone={addView.success ? 'success' : 'primary'}");
+  });
+
+  it('shows Photo saved in the check-in green beside the photos it saved', () => {
+    expect(diary).toContain('<SavedNote>Photo saved</SavedNote>');
+    expect(diary).toContain('statsToneColors(theme.scheme).good');
   });
 });

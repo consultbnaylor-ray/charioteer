@@ -1,5 +1,6 @@
 import type { GratitudeEntry } from './gratitude';
 import { isDuplicateWrite } from './writes';
+import { CHECK_IN_SAVED_FLASH } from './checkIns';
 
 /**
  * The composer saves its line once. "Choose photo" and "Add to the diary"
@@ -59,4 +60,26 @@ export function withSavedGratitudeEntry(entries: readonly GratitudeEntry[], entr
 /** One switch per photo. Numbers only appear when there is more than one photo to tell apart. */
 export function gratitudePhotoShareLabel(index: number, total: number): string {
   return total > 1 ? `Include photo ${index + 1}` : 'Include photo';
+}
+
+export const GRATITUDE_ADD = 'Add to the diary';
+/** How long the green Saved tick stays on the button, the same as the check-in. */
+export const GRATITUDE_SAVED_FLASH_MS = 2500;
+
+export type GratitudeAddView = {
+  label: string;
+  /** Green, the same as the check-in Saved tick. */
+  success: boolean;
+  /** Holding the tick. The press does not start another save. */
+  hold: boolean;
+};
+
+/**
+ * The Add to the diary button. It goes green with the check-in's Saved tick
+ * after a line saves, and comes back as Add to the diary once you type again
+ * or the tick has shown for a moment. A failed save never goes green.
+ */
+export function gratitudeAddView(input: { pending: boolean; flashed: boolean; failed: boolean }): GratitudeAddView {
+  if (input.pending || input.failed || !input.flashed) return { label: GRATITUDE_ADD, success: false, hold: false };
+  return { label: CHECK_IN_SAVED_FLASH, success: true, hold: true };
 }
