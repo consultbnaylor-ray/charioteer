@@ -143,20 +143,27 @@ export function progressLabel(state: PlayerState): string {
 
 export type MoveGroup = {
   name: string;
+  /** First step of this move. */
   start: number;
   count: number;
+  /** Every step (set) of this move, in order. With sets in rounds they are not next to each other. */
+  steps: number[];
 };
 
-/** Consecutive steps that share a name. One group is one move, and each step is a set. */
+/** Steps that share a name are one move, and each step is a set. Moves are in the order they first come up. */
 export function moveGroups(names: readonly string[]): MoveGroup[] {
   const groups: MoveGroup[] = [];
+  const byName = new Map<string, MoveGroup>();
   names.forEach((name, index) => {
-    const last = groups[groups.length - 1];
-    if (last && last.name === name) {
-      last.count += 1;
+    const known = byName.get(name);
+    if (known) {
+      known.count += 1;
+      known.steps.push(index);
       return;
     }
-    groups.push({ name, start: index, count: 1 });
+    const group = { name, start: index, count: 1, steps: [index] };
+    byName.set(name, group);
+    groups.push(group);
   });
   return groups;
 }
@@ -178,18 +185,19 @@ export function progressFocus(state: PlayerState, names: readonly string[]): Pro
     : state.phase === 'rest'
       ? Math.min(state.index + 1, last)
       : Math.min(state.index, last);
-  const found = groups.findIndex((group) => cursor >= group.start && cursor < group.start + group.count);
+  const found = groups.findIndex((group) => group.steps.includes(cursor));
   const groupIndex = found >= 0 ? found : 0;
   const group = groups[groupIndex];
+  const at = group ? group.steps.indexOf(cursor) : -1;
   return {
     groups,
     groupIndex,
-    setInGroup: group ? Math.max(0, cursor - group.start) : 0,
-    nextMarker: state.phase === 'rest' && group != null && state.index < group.start,
+    setInGroup: group && at >= 0 ? at : 0,
+    nextMarker: state.phase === 'rest' && group != null && !group.steps.includes(state.index),
   };
 }
 
-/** What the progress row says. Move numbers count moves, not sets. */
+/** What the progress row says. Move numbers count moves, not sets. Next names the next different move to come. */
 export function progressAnnouncement(state: PlayerState, names: readonly string[]): string {
   if (state.phase === 'done') return progressLabel(state);
   const focus = progressFocus(state, names);
@@ -198,8 +206,9 @@ export function progressAnnouncement(state: PlayerState, names: readonly string[
   const set = Math.min(group.count, focus.setInGroup + 1);
   const body = `Move ${focus.groupIndex + 1} of ${focus.groups.length}, ${group.name}, set ${set} of ${group.count}`;
   if (focus.nextMarker) return `Next: ${group.name}. ${body}.`;
-  const next = focus.groups[focus.groupIndex + 1];
-  return next ? `${body}. Next: ${next.name}` : `${body}.`;
+  const cursor = group.steps[focus.setInGroup] ?? group.start;
+  const next = names.slice(cursor + 1).find((name) => name !== group.name);
+  return next ? `${body}. Next: ${next}` : `${body}.`;
 }
 
 export function formatElapsed(totalSeconds: number): string {

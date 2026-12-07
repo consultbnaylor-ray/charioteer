@@ -167,4 +167,31 @@ describe('routine player', () => {
     expect(progressFocus(resting, names).nextMarker).toBe(true);
     expect(progressAnnouncement(resting, names)).toBe('Next: Lunges. Move 2 of 3, Lunges, set 1 of 2.');
   });
+
+  it('follows sets taken in rounds: a move is one group across the rounds, and its dashes fill set by set', () => {
+    const names = ['Curls', 'Dips', 'Press', 'Curls', 'Dips', 'Press', 'Curls'];
+    const groups = moveGroups(names);
+    expect(groups.map((group) => [group.name, group.steps])).toEqual([['Curls', [0, 3, 6]], ['Dips', [1, 4]], ['Press', [2, 5]]]);
+    const moves = names.map(() => ({ seconds: null }));
+    let state = createPlayer(moves, 0);
+    state = advance(state, moves).state; // Curls set 1 done
+    expect(progressFocus(state, names)).toMatchObject({ groupIndex: 1, setInGroup: 0 });
+    expect(progressAnnouncement(state, names)).toBe('Move 2 of 3, Dips, set 1 of 2. Next: Press');
+    state = advance(state, moves).state; // Dips set 1 done
+    state = skip(state, moves).state; // Press set 1 skipped: only that set
+    expect(progressFocus(state, names)).toMatchObject({ groupIndex: 0, setInGroup: 1 });
+    expect(progressSegments(state)).toEqual(['done', 'done', 'ahead', 'now', 'ahead', 'ahead', 'ahead']);
+    state = back(state, moves).state; // back to Press set 1
+    expect(progressFocus(state, names)).toMatchObject({ groupIndex: 2, setInGroup: 0 });
+    for (let i = 0; i < 5; i += 1) state = advance(state, moves).state;
+    expect(state.phase).toBe('done');
+    expect(completedCount(state)).toBe(7);
+
+    // With rest: Done on Curls set 2 rests, and the row marks Dips as next.
+    const resting: PlayerState = { phase: 'rest', index: 3, restSeconds: 60, restLeft: 60, secondsLeft: null, done: [true, true, true, true, false, false, false] };
+    expect(progressFocus(resting, names)).toMatchObject({ groupIndex: 1, setInGroup: 1, nextMarker: true });
+    // The last set of a move with more sets than the others: nothing different is next.
+    const last: PlayerState = { ...resting, phase: 'move', index: 6, done: [true, true, true, true, true, true, false] };
+    expect(progressAnnouncement(last, names)).toBe('Move 1 of 3, Curls, set 3 of 3.');
+  });
 });

@@ -595,7 +595,7 @@ function stepsForMove(move: ListedMove, roundIndex: number, roundCount: number):
   }));
 }
 
-/** One player step per set, repeated for each round. A HIIT day cycles its moves. */
+/** One player step per set. A strength day takes its sets in rounds (see setRounds); a circuit repeats its moves for each round; a HIIT day cycles its moves. */
 export function playableSteps(session: Pick<RoutineSession, 'level' | 'day' | 'moves'>): PlayableMove[] {
   const cycle = session.day.cycleIntervals;
   if (cycle) {
@@ -605,7 +605,33 @@ export function playableSteps(session: Pick<RoutineSession, 'level' | 'day' | 'm
   }
   const sequence = [...session.moves];
   const rounds = session.level.rounds;
-  return Array.from({ length: rounds }, (_, roundIndex) => sequence.flatMap((move) => stepsForMove(move, roundIndex, rounds))).flat();
+  // A circuit (more than one round) already goes round its moves, so it keeps its order, pyramids and all.
+  if (rounds > 1) {
+    return Array.from({ length: rounds }, (_, roundIndex) => sequence.flatMap((move) => stepsForMove(move, roundIndex, rounds))).flat();
+  }
+  return setRounds(sequence.map((move) => stepsForMove(move, 0, 1)));
+}
+
+/**
+ * Sets in rounds, the way you would do them in the gym to give each muscle a break: set 1 of every move, then set 2
+ * of every move, and so on until every set is done. A move with fewer sets drops out once its sets are done. A
+ * one-set move at the end of the list (a finisher such as a timed plank) stays at the very end.
+ * `perMove` is each move's own sets, in list order.
+ */
+export function setRounds<T>(perMove: readonly (readonly T[])[]): T[] {
+  let tail = perMove.length;
+  const most = Math.max(0, ...perMove.map((sets) => sets.length));
+  if (most > 1) while (tail > 0 && (perMove[tail - 1]?.length ?? 0) <= 1) tail -= 1;
+  const body = perMove.slice(0, tail);
+  const out: T[] = [];
+  for (let set = 0; set < most; set += 1) {
+    for (const sets of body) {
+      const step = sets[set];
+      if (step !== undefined) out.push(step);
+    }
+  }
+  for (const sets of perMove.slice(tail)) out.push(...sets);
+  return out;
 }
 
 export function findRoutineSession(

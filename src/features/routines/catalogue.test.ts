@@ -12,6 +12,7 @@ import {
   moveLine,
   parseRoutineCatalogue,
   playableSteps,
+  setRounds,
   spokenCue,
   stepDose,
 } from './catalogue';
@@ -74,7 +75,7 @@ describe('routine catalogue', () => {
     const day = findRoutineSession(ROUTINE_CATALOGUE, 'arms', 'beginner', 1);
     expect(day?.moves.map((move) => doseText(move))).toEqual(['2 × 8–12', '2 × 10–12', '2 × 8–12', '20 s']);
     expect(playableSteps(day!).map((step) => step.exerciseId)).toEqual([
-      'knee-push-up', 'knee-push-up', 'bicep-curl', 'bicep-curl', 'tricep-dip', 'tricep-dip', 'plank-shoulder-tap',
+      'knee-push-up', 'bicep-curl', 'tricep-dip', 'knee-push-up', 'bicep-curl', 'tricep-dip', 'plank-shoulder-tap',
     ]);
     expect(moveLine('Knee push-ups', day!.moves[0]!)).toBe('Knee push-ups 2 × 8–12');
     expect(daySummary(['Squats 2 × 8–12', 'Glute bridges 2 × 8–12', 'Calf raises 2 × 8–12', 'Wall sit 20 s'])).toContain('+1');
@@ -218,5 +219,36 @@ describe('routine catalogue', () => {
     expect(browse).toContain('label="Start a routine ›"');
     expect(browse).toContain('accessibilityLabel="Start a routine"');
     expect(browse).toContain('tone="success"');
+  });
+
+  it('takes strength sets in rounds: one set of each move, then round again until every set is done', () => {
+    const arms = findRoutineSession(ROUTINE_CATALOGUE, 'build-arm-muscle', 'advanced', 1)!;
+    const steps = playableSteps(arms);
+    expect(steps.map((step) => `${step.exerciseId} ${step.setIndex + 1}/${step.setCount}`)).toEqual([
+      'bicep-curl 1/4', 'hammer-curl 1/3', 'diamond-push-up 1/3', 'tricep-dip 1/3', 'overhead-triceps-extension 1/4', 'push-up 1/3',
+      'bicep-curl 2/4', 'hammer-curl 2/3', 'diamond-push-up 2/3', 'tricep-dip 2/3', 'overhead-triceps-extension 2/4', 'push-up 2/3',
+      'bicep-curl 3/4', 'hammer-curl 3/3', 'diamond-push-up 3/3', 'tricep-dip 3/3', 'overhead-triceps-extension 3/4', 'push-up 3/3',
+      'bicep-curl 4/4', 'overhead-triceps-extension 4/4',
+    ]);
+    // Same sets as before, only the order changed.
+    expect(steps).toHaveLength(arms.moves.reduce((sum, move) => sum + move.sets, 0));
+
+    // A timed one-set finisher at the end stays last, after every round.
+    const finisher = playableSteps(findRoutineSession(ROUTINE_CATALOGUE, 'arms', 'advanced', 1)!);
+    expect(finisher.map((step) => step.exerciseId).slice(-3)).toEqual(['skull-crusher', 'tricep-dip', 'plank-shoulder-tap']);
+    expect(finisher.slice(0, 6).map((step) => step.exerciseId)).toEqual(['dumbbell-push-up', 'diamond-push-up', 'bicep-curl', 'skull-crusher', 'tricep-dip', 'dumbbell-push-up']);
+  });
+
+  it('leaves circuits and HIIT in their own order', () => {
+    expect(setRounds([['a1'], ['b1'], ['c1']])).toEqual(['a1', 'b1', 'c1']);
+    expect(setRounds([['a1', 'a2'], ['b1'], ['c1', 'c2', 'c3']])).toEqual(['a1', 'b1', 'c1', 'a2', 'c2', 'c3']);
+    expect(setRounds([['a1', 'a2'], ['f1']])).toEqual(['a1', 'a2', 'f1']);
+    expect(setRounds([])).toEqual([]);
+    const core = playableSteps(findRoutineSession(ROUTINE_CATALOGUE, 'core', 'beginner', 1)!);
+    expect(core.map((step) => step.exerciseId)).toEqual([
+      'mcgill-curl-up', 'bird-dog', 'dead-bug', 'plank', 'glute-bridge', 'mcgill-curl-up', 'bird-dog', 'dead-bug', 'plank', 'glute-bridge',
+    ]);
+    const pyramid = playableSteps(findRoutineSession(ROUTINE_CATALOGUE, 'core', 'intermediate', 1)!);
+    expect(pyramid.slice(0, 4).map((step) => [step.exerciseId, step.reps])).toEqual([['mcgill-curl-up', 6], ['mcgill-curl-up', 4], ['mcgill-curl-up', 2], ['side-plank', null]]);
   });
 });

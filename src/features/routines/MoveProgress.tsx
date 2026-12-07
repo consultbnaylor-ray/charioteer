@@ -14,16 +14,19 @@ import {
 } from '@/features/routines/player';
 import { useAppTheme } from '@/ui/theme';
 
-/** Labels above each move, with one dash per set. Scrolls so the current move and the next one stay in view. */
+/** Labels above each move, with one dash per set. Sets go in rounds, so the row scrolls to whichever move is on screen. */
 export function MoveProgress({ state, names }: { state: PlayerState; names: readonly string[] }) {
   const theme = useAppTheme();
   const focus = progressFocus(state, names);
   const segments = progressSegments(state);
   const scroll = useRef<ScrollView>(null);
+  /** Where each move sits in the row, so the row can scroll to the move on screen as the rounds hop between moves. */
+  const placed = useRef<number[]>([]);
   const label = progressAnnouncement(state, names);
 
   useEffect(() => {
-    scroll.current?.scrollTo({ x: Math.max(0, focus.groupIndex * 128 - 12), animated: true });
+    const x = placed.current[focus.groupIndex] ?? focus.groupIndex * 128;
+    scroll.current?.scrollTo({ x: Math.max(0, x - 12), animated: true });
   }, [focus.groupIndex, state.phase, state.index]);
 
   return (
@@ -37,13 +40,14 @@ export function MoveProgress({ state, names }: { state: PlayerState; names: read
       contentContainerStyle={{ flexDirection: 'row', alignItems: 'flex-end', gap: 16, paddingRight: 24 }}
     >
       {focus.groups.map((group, index) => {
-        const dashes = segments.slice(group.start, group.start + group.count);
+        const dashes = group.steps.map((step) => segments[step] ?? 'ahead');
         const done = dashes.length > 0 && dashes.every((dash) => dash === 'done');
         const current = index === focus.groupIndex && state.phase !== 'done';
         const upcoming = !done && !current;
         const color = done ? theme.colors.muted : theme.colors.ink;
         return (
           <View key={`${group.name}-${group.start}`} style={{ width: Math.max(112, group.count * 22) }} onLayout={(event) => {
+            placed.current[index] = event.nativeEvent.layout.x;
             if (index === focus.groupIndex) {
               scroll.current?.scrollTo({ x: Math.max(0, event.nativeEvent.layout.x - 12), animated: true });
             }
