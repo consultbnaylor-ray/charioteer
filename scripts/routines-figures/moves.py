@@ -527,7 +527,7 @@ def hammer_curl(x):
     def hand_at(e): return polar(e, fang, FARM)
     hand=hand_at(elbow)
     fe=(elbow[0]+3*S, elbow[1]); fh=hand_at(fe)
-    bar=-fang                         # handle across the forearm, in the side plane
+    bar=fang                          # handle square to the forearm (neutral grip), turning only with the forearm
     bell=lambda h,e: f'<g transform="translate({h[0]:.1f} {h[1]:.1f}) scale(1.35) translate({-h[0]:.1f} {-h[1]:.1f})">'+dumbbell(h, bar)+'</g>'
     return dict(hip=hip,shoulder=sh,near_ankle=(262,ANK),far_ankle=(254,ANK),near_hand=hand,far_hand=fh,
                 near_elbow=elbow,far_elbow=fe,near_hold=bell,far_hold=bell,tilt=-2)
