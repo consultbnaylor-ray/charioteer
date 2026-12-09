@@ -274,20 +274,25 @@ def hollow_rock(x):
                 near_foot_flip=True,far_foot_flip=True,
                 near_hand=hand,far_hand=(hand[0]-3,hand[1]-3),tilt=22,head_over_arm=True,leg_prefer=(0,-1),arm_prefer=(0,-1),_ground=(30,FLOOR,420))
 def russian_twist(x):
-    """Side view. Sitting on the floor, torso leaning back about 45 degrees with a straight back, knees bent, feet
-    lifted. Both hands hold one dumbbell end-on in front of the chest. The torso turns so the dumbbell taps beside the
-    near hip (in front of the body) and then beside the far hip (behind the body, partly hidden). Two taps each side."""
+    """Side view. Sitting on the floor, torso leaning back about 45 degrees with a straight back, knees bent, heels
+    resting on the floor with the feet flexed and the toes pointing up off the floor (beginner version). Both hands
+    hold one dumbbell end-on in front of the chest. The torso turns so the dumbbell taps beside the near hip (in
+    front of the body) and then beside the far hip (behind the body, partly hidden). Two taps each side."""
     tw=math.sin(2*math.pi*2*x)                   # +1 near hip, -1 far hip
     e=abs(tw)**0.8
     hip=(318,FLOOR-30); ta=math.radians(45)
     sh=(hip[0]+TORSO*math.sin(ta), hip[1]-TORSO*math.cos(ta))
     axis=unit(sub(sh,hip)); front=(axis[1],-axis[0])           # toward the knees and up
-    ank=(hip[0]-THIGH*0.95-SHIN*0.62, hip[1]-52)
+    # thighs and knees stay where they were with the feet lifted; only the shins swing down so the heels rest on the
+    # floor line (1 px into the 5 px line so the contact reads), feet flexed with the toes up off the floor
+    FT=-30
+    knee=ik(hip,(hip[0]-THIGH*0.95-SHIN*0.62, hip[1]-52),THIGH,SHIN,(0,-1))
+    ay=FLOOR-shoe_drop(FT)+1; ank=(knee[0]-math.sqrt(SHIN**2-(ay-knee[1])**2), ay)
     c0=add(add(sh, mul(axis,-40*S)), mul(front,54*S))          # dumbbell in front of the chest
     tap=(hip[0]-30, FLOOR-22)                                  # beside the hip, just above the floor
     c=lerp(c0,tap,e)
     behind = tw<0
-    return dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=25,far_ankle=(ank[0]-6,ank[1]-4),far_foot=25,
+    return dict(hip=hip,shoulder=sh,near_ankle=ank,near_foot=FT,far_ankle=(ank[0]-6,ank[1]),far_foot=FT,
                 near_hand=(c[0]+5,c[1]+2),far_hand=(c[0]-5,c[1]-2),tilt=-4,leg_prefer=(0,-1),arm_prefer=(front[0]*0.2-axis[0]*0.2+0.8,1),
                 _bell=c,_behind=behind,_ground=(30,FLOOR,420))
 
