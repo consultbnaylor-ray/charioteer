@@ -46,7 +46,7 @@ export function MoveProgress({ state, names }: { state: PlayerState; names: read
         const upcoming = !done && !current;
         const color = done ? theme.colors.muted : theme.colors.ink;
         return (
-          <View key={`${group.name}-${group.start}`} style={{ width: Math.max(112, group.count * 22) }} onLayout={(event) => {
+          <View key={`${group.name}-${group.start}`} style={{ minWidth: Math.max(112, group.count * 22) }} onLayout={(event) => {
             placed.current[index] = event.nativeEvent.layout.x;
             if (index === focus.groupIndex) {
               scroll.current?.scrollTo({ x: Math.max(0, event.nativeEvent.layout.x - 12), animated: true });
@@ -61,10 +61,7 @@ export function MoveProgress({ state, names }: { state: PlayerState; names: read
             )}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Text
-                numberOfLines={1}
-                ellipsizeMode="tail"
                 style={{
-                  flexShrink: 1,
                   fontFamily: current ? theme.font.bodyStrong : theme.font.body,
                   fontSize: 15 * theme.scale,
                   lineHeight: 20 * theme.scale,
