@@ -194,4 +194,17 @@ describe('routine player', () => {
     const last: PlayerState = { ...resting, phase: 'move', index: 6, done: [true, true, true, true, true, true, false] };
     expect(progressAnnouncement(last, names)).toBe('Move 1 of 3, Curls, set 3 of 3.');
   });
+
+  it('keeps a finished set filled when the rounds move on to the next move', () => {
+    const names = ['Curls', 'Dips', 'Curls', 'Dips'];
+    const moves = names.map(() => ({ seconds: null }));
+    const state = advance(createPlayer(moves, 0), moves).state; // Curls set 1 done, now on Dips
+    expect(progressFocus(state, names)).toMatchObject({ groupIndex: 1 });
+    expect(progressSegments(state)).toEqual(['done', 'now', 'ahead', 'ahead']);
+    const row = readFileSync('src/features/routines/MoveProgress.tsx', 'utf8');
+    // The dash colour depends only on the set, not on whether its move is on screen.
+    expect(row).toContain("if (dash === 'ahead') return line;");
+    expect(row).toContain('dashColor(dash, theme.colors.ink, theme.colors.line)');
+    expect(row).not.toContain('upcoming');
+  });
 });

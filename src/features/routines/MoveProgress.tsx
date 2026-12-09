@@ -43,7 +43,6 @@ export function MoveProgress({ state, names }: { state: PlayerState; names: read
         const dashes = group.steps.map((step) => segments[step] ?? 'ahead');
         const done = dashes.length > 0 && dashes.every((dash) => dash === 'done');
         const current = index === focus.groupIndex && state.phase !== 'done';
-        const upcoming = !done && !current;
         const color = done ? theme.colors.muted : theme.colors.ink;
         return (
           <View key={`${group.name}-${group.start}`} style={{ minWidth: Math.max(112, group.count * 22) }} onLayout={(event) => {
@@ -82,7 +81,7 @@ export function MoveProgress({ state, names }: { state: PlayerState; names: read
                     flex: 1,
                     height: 8,
                     borderRadius: 4,
-                    backgroundColor: dashColor(dash, upcoming, theme.colors.ink, theme.colors.line),
+                    backgroundColor: dashColor(dash, theme.colors.ink, theme.colors.line),
                     opacity: dash === 'now' ? 0.45 : 1,
                   }}
                 />
@@ -95,8 +94,9 @@ export function MoveProgress({ state, names }: { state: PlayerState; names: read
   );
 }
 
-function dashColor(dash: ProgressSegment, upcoming: boolean, ink: string, line: string): string {
-  if (dash === 'ahead' || upcoming) return line;
+/** A finished set stays filled, even while the rounds have moved on to another move; only sets still ahead are grey. */
+function dashColor(dash: ProgressSegment, ink: string, line: string): string {
+  if (dash === 'ahead') return line;
   return ink;
 }
 
@@ -137,7 +137,7 @@ function Dashes({ segments, height, ink, line }: { segments: readonly ProgressSe
             flex: 1,
             height,
             borderRadius: height / 2,
-            backgroundColor: dashColor(segment, false, ink, line),
+            backgroundColor: dashColor(segment, ink, line),
             opacity: segment === 'now' ? 0.45 : 1,
           }}
         />
