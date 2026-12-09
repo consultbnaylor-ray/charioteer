@@ -93,11 +93,12 @@ export default function SignIn() {
 
   return (
     <Screen title="Embrace the flames." intro={<WhyIronFire />}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
+      {/* Logo, wordmark and full name stacked on one centre line. */}
+      <View style={{ alignItems: 'center', gap: 10 }}>
         <Mark size={168} />
-        <View style={{ gap: 4, flexShrink: 1 }}>
+        <View style={{ alignItems: 'center', gap: 4 }}>
           <Wordmark size={28} />
-          <T variant="muted">{APP_FULL_NAME}</T>
+          <T variant="muted" style={{ textAlign: 'center' }}>{APP_FULL_NAME}</T>
         </View>
       </View>
       <Card>
