@@ -457,10 +457,10 @@ function Bubble({ mine, text, garmin = false }: { mine: boolean; text: string; g
             <T variant="muted">More</T>
           </Pressable>
         ) : null}
+        <ThumosGarminNote show={!mine && garmin} />
         </View>
       </View>
       {paused ? <PausedCoachingLink /> : null}
-      <ThumosGarminNote show={!mine && garmin} />
     </View>
   );
 }

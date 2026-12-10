@@ -17,7 +17,8 @@ describe('Garmin credits', () => {
     expect(GARMIN_PRIVACY).toContain('A shortened Garmin route is saved for the map.');
     expect(GARMIN_PRIVACY).toContain('It is not sent to Thumos.');
     expect(GARMIN_PRIVACY).not.toContain('A path is not stored');
-    expect(THUMOS_GARMIN_NOTE).toBe(GARMIN_INSIGHTS_SENTENCE);
+    expect(THUMOS_GARMIN_NOTE).toBe('This response has been produced, in part, by analysis of your Garmin data');
+    expect(GARMIN_INSIGHTS_SENTENCE).toBe('Insights derived in part from Garmin device-sourced data.');
     expect(GARMIN_EXPORT_CREDIT).toBe('Garmin');
     expect(GARMIN_EXPORT_CREDIT).not.toMatch(/train/i);
   });

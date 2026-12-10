@@ -63,8 +63,12 @@ export const GARMIN_CHART_SENTENCE = 'This chart was created using data provided
 /** OFFICIAL. Garmin Developer API Brand Guidelines V 6.30.2025. */
 export const GARMIN_INSIGHTS_SENTENCE = 'Insights derived in part from Garmin device-sourced data.';
 
-/** Shown beside a Thumos reply that was built with Garmin readings. */
-export const THUMOS_GARMIN_NOTE = GARMIN_INSIGHTS_SENTENCE;
+/**
+ * Shown, with the Garmin tag, inside a Thumos reply that was built with Garmin readings
+ * (thumos_messages.used_garmin_data). Approved by Ben, 10 December 2026.
+ * Not Garmin's own sample line (GARMIN_INSIGHTS_SENTENCE); switch back if Garmin's reviewers ask.
+ */
+export const THUMOS_GARMIN_NOTE = 'This response has been produced, in part, by analysis of your Garmin data';
 
 /**
  * File-level attribution when a download contains Garmin sections.

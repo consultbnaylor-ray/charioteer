@@ -108,15 +108,31 @@ describe('the app shows Garmin attribution under flagged replies only', () => {
     expect(showsGarminAttribution({ role: 'offline', content: 'Offline.', usedGarminData: true })).toBe(false);
   });
 
-  it('renders the note per reply, not once for the whole thread', () => {
+  it('renders the note per reply, inside that reply\'s bubble, not once for the whole thread', () => {
     expect(screen).toContain('<ThumosGarminNote show={!mine && garmin} />');
     expect(screen).toContain('garmin={showsGarminAttribution(message)}');
     expect(screen).not.toContain('<ThumosGarminNote show={garminNote} />');
     expect(screen).not.toContain('garminContextHasReadings');
+    // The note sits inside the bubble body, before the bubble frame closes,
+    // so it cannot read as a screen footer between the last reply and the input.
+    const bubble = screen.slice(screen.indexOf('function Bubble('), screen.indexOf('function EarlierDay('));
+    const note = bubble.indexOf('<ThumosGarminNote');
+    const more = bubble.indexOf('accessibilityLabel="More"');
+    const paused = bubble.indexOf('<PausedCoachingLink />');
+    expect(note).toBeGreaterThan(more);
+    expect(note).toBeLessThan(paused);
+    expect(bubble.slice(more, note)).toContain(') : null}');
+    expect(bubble.slice(note, paused).match(/<\/View>/g)?.length).toBe(2);
   });
 
-  it('keeps Garmin’s own sentence unchanged', () => {
-    expect(THUMOS_GARMIN_NOTE).toBe(GARMIN_INSIGHTS_SENTENCE);
+  it('the live and pending bubbles never carry the note until the saved, flagged reply arrives', () => {
+    expect(screen).toContain("<Bubble mine={false} text={liveReply || statusLine || 'Waiting for Thumos…'} />");
+    expect(screen).toContain('<Bubble mine text={outgoing} />');
+  });
+
+  it('uses Ben\'s approved Thumos line and keeps Garmin\'s own sentence for other uses', () => {
+    expect(THUMOS_GARMIN_NOTE).toBe('This response has been produced, in part, by analysis of your Garmin data');
     expect(GARMIN_INSIGHTS_SENTENCE).toBe('Insights derived in part from Garmin device-sourced data.');
+    expect(THUMOS_GARMIN_NOTE).not.toBe(GARMIN_INSIGHTS_SENTENCE);
   });
 });
