@@ -110,3 +110,8 @@ export function hardLeftLine(clock: string): string {
 export const EQUIPMENT_TITLE = 'Equipment needed?';
 export const EQUIPMENT_TEXT =
   'Only simple equipment needed for the more advanced strength sessions: dumbbells, a simple workout bench and a pull-up bar. Optional rowing machine and spin bike for the HIIT sessions, plus HIIT with no kit.';
+
+/** Asked before a move is skipped. Rest is skipped without asking. */
+export const SKIP_CONFIRM_TITLE = 'Are you sure you want to skip?';
+export const SKIP_CONFIRM_CANCEL = 'Cancel';
+export const SKIP_CONFIRM_SKIP = 'Skip';

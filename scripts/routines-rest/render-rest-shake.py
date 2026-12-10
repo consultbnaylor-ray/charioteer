@@ -1,5 +1,8 @@
 import math, os, sys, subprocess, cairosvg
 FPS=24; SECS=4; N=FPS*SECS
+# Cycles per 4 s loop. Whole numbers keep the loop seamless. Halved on 10 Dec 2026 so the shake looks relaxed
+# (was 12 shakes and 2 swings per loop, i.e. 3 shakes a second).
+SHAKES=6; SWINGS=1
 SKIN='#E8A86C'; SKIN_D='#C88550'; HAIR='#251E19'; SHIRT='#3E3D40'; SHIRT_D='#323135'
 SHORTS='#1D1C1F'; STRIPE='#D96126'; SOCK='#2C2B2E'; SHOE='#302E30'; SOLE='#D2601A'; BG='#0A0A0A'
 
@@ -10,13 +13,13 @@ def rot(x,y,a,cx,cy):
 def arm(side, t):
     """side -1 = figure's right (viewer left), +1 = viewer right. Angles: positive = away from body."""
     w=2*math.pi
-    # gentle outward swing (2 per loop) + quick shake (12 per loop)
+    # gentle outward swing (SWINGS per loop) + loose shake (SHAKES per loop)
     phase = 0.0 if side<0 else 0.35
-    abduct = 9 + 5*(0.5-0.5*math.cos(w*(2*t/SECS)))            # 9..14 deg
-    shake = math.sin(w*(12*t/SECS) + phase*w)
+    abduct = 9 + 5*(0.5-0.5*math.cos(w*(SWINGS*t/SECS)))            # 9..14 deg
+    shake = math.sin(w*(SHAKES*t/SECS) + phase*w)
     upper = abduct + 1.5*shake
     fore = upper + 4 + 5*shake                                   # forearm flicks sideways
-    hand = fore + 6*math.sin(w*(12*t/SECS) + phase*w - 0.6)     # wrist lags, loose
+    hand = fore + 6*math.sin(w*(SHAKES*t/SECS) + phase*w - 0.6)     # wrist lags, loose
     shrug = 1.6*abs(shake)
     sx, sy = 240 + side*56, 132 - shrug
     L1, L2 = 78, 70

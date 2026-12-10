@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState, Modal, Platform, Pressable, Switch, Text, View } from 'react-native';
+import { Alert, AppState, Modal, Platform, Pressable, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
@@ -28,6 +28,9 @@ import {
   WARM_UP_MINUTES,
   WARM_UP_MOVES,
   WARM_UP_TITLE,
+  SKIP_CONFIRM_CANCEL,
+  SKIP_CONFIRM_SKIP,
+  SKIP_CONFIRM_TITLE,
   hiitRestLine,
   routineSessionKey,
   sessionHeading,
@@ -55,7 +58,8 @@ import {
   createPlayer,
   endEarly,
   formatElapsed,
-  skip,
+  skipAfterConfirm,
+  skipNeedsConfirm,
   skipRest,
   tickMove,
   tickRest,
@@ -347,6 +351,8 @@ function PlayerSession({ session }: { session: RoutineSession }) {
   playerRef.current = player;
   /** Set by Skip and Back, so the next cue replaces the one being said instead of waiting for it. */
   const cutNext = useRef(false);
+  /** True while the skip question is showing, so a second tap on Skip does not open another. */
+  const askingSkip = useRef(false);
   const startedAt = useRef(new Date().toISOString());
   const logId = useRef(randomId());
   const [speechOn, setSpeechOn] = useState(false);
@@ -495,6 +501,27 @@ function PlayerSession({ session }: { session: RoutineSession }) {
     if (step.event === 'advanced' || step.event === 'finished') buzz();
   }
 
+  /** Skip a move only after the user confirms. Rest has its own Skip rest button, which never asks. */
+  function onSkip() {
+    const current = playerRef.current;
+    if (!skipNeedsConfirm(current) || askingSkip.current) return;
+    askingSkip.current = true;
+    const askedAt = current.index;
+    const release = () => { askingSkip.current = false; };
+    Alert.alert(SKIP_CONFIRM_TITLE, undefined, [
+      { text: SKIP_CONFIRM_CANCEL, style: 'cancel', onPress: release },
+      {
+        text: SKIP_CONFIRM_SKIP,
+        style: 'destructive',
+        onPress: () => {
+          release();
+          cutNext.current = true;
+          apply(skipAfterConfirm(askedAt, playerRef.current, clocks));
+        },
+      },
+    ], { cancelable: true, onDismiss: release });
+  }
+
   if (player.phase === 'done' && !cooled) {
     return (
       <PrepList
@@ -574,7 +601,7 @@ function PlayerSession({ session }: { session: RoutineSession }) {
           />
         </View>
         <View style={{ flex: 1 }}>
-          <Button label="Skip" tone="quiet" onPress={() => { cutNext.current = true; apply(skip(player, clocks)); }} />
+          <Button label="Skip" tone="quiet" onPress={onSkip} />
         </View>
       </View>
     </View>

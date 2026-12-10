@@ -84,6 +84,20 @@ export function skip(state: PlayerState, moves: readonly MoveClock[]): PlayerSte
   return { state: atMove(state, next, moves, state.done), event: 'none' };
 }
 
+/** Skipping a move asks first, because a skipped set stays grey and is not counted. Skipping rest never asks. */
+export function skipNeedsConfirm(state: PlayerState): boolean {
+  return state.phase === 'move';
+}
+
+/**
+ * Skip after the user confirms. If the timer has already moved on while the question was showing
+ * (a timed set finished, or rest began), nothing happens, so the wrong move is never skipped.
+ */
+export function skipAfterConfirm(askedAt: number, state: PlayerState, moves: readonly MoveClock[]): PlayerStep {
+  if (state.phase !== 'move' || state.index !== askedAt) return { state, event: 'none' };
+  return skip(state, moves);
+}
+
 /** From rest, return to the move just ticked and clear that tick. From a move, go to the previous one. */
 export function back(state: PlayerState, moves: readonly MoveClock[]): PlayerStep {
   if (state.phase === 'done') return { state, event: 'none' };
