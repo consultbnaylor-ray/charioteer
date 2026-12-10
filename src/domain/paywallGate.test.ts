@@ -222,3 +222,16 @@ describe('plan price on the paywall', () => {
     expect(paywall).toContain("periodPhrase(plan.periodUnit, 'per')");
   });
 });
+
+describe('Cancel anytime on monthly plans', () => {
+  it('shows Cancel anytime under Standard monthly, Pro and Max, and not under yearly', () => {
+    const paywall = readFileSync('src/app/paywall.tsx', 'utf8');
+    expect(paywall).toContain("const CANCEL_ANYTIME = 'Cancel anytime';");
+    expect(paywall).toContain('new Set([MONTHLY_PRODUCT_ID, PRO_PRODUCT_ID, UNLIMITED_PRODUCT_ID])');
+    expect(paywall).not.toMatch(/MONTHLY_PLAN_IDS: ReadonlySet<string> = new Set\([^)]*YEARLY_PRODUCT_ID/);
+    expect(paywall).toContain('monthly={MONTHLY_PLAN_IDS.has(plan.id)}');
+    expect(paywall).toContain('{monthly ? <T variant="muted">{CANCEL_ANYTIME}</T> : null}');
+    // Directly under the plan label, which sits under the price and period.
+    expect(paywall.indexOf('{monthly ? <T variant="muted">{CANCEL_ANYTIME}')).toBeGreaterThan(paywall.indexOf('<T variant="muted">{name}</T>'));
+  });
+});

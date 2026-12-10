@@ -61,6 +61,10 @@ const UNAVAILABLE = 'The subscription is not available from the App Store right 
 const RESTORE_EMPTY = 'No subscription was found for this Apple ID.';
 const ALREADY_OWNED = 'This Apple ID already has the subscription. Use Restore Purchases.';
 const NOT_ACTIVE = 'This subscription is not active.';
+/** Under every monthly plan. Not on the yearly plan. */
+const CANCEL_ANYTIME = 'Cancel anytime';
+/** Standard monthly, Pro and Max are billed monthly. The yearly Standard plan is not. */
+const MONTHLY_PLAN_IDS: ReadonlySet<string> = new Set([MONTHLY_PRODUCT_ID, PRO_PRODUCT_ID, UNLIMITED_PRODUCT_ID]);
 const SLOW = 'The plans are taking a while to load. Check your connection and try again.';
 /** How long the plans may load before the screen says so and offers Try again. */
 const LOAD_TIMEOUT_MS = 12_000;
@@ -101,6 +105,7 @@ function PlanOption({
   name,
   amount,
   period,
+  monthly,
   price,
   trial,
   badge,
@@ -113,6 +118,8 @@ function PlanOption({
   amount: string;
   /** Billing period, such as per month. */
   period: string;
+  /** Billed monthly, so the option says Cancel anytime. */
+  monthly: boolean;
   /** Price and period in one line, for the screen reader. */
   price: string;
   trial: boolean;
@@ -126,7 +133,7 @@ function PlanOption({
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ selected: chosen, checked: chosen }}
-      accessibilityLabel={`${name}, ${price}${trial ? ', 1-week free trial' : ''}${chosen ? ', selected' : ''}`}
+      accessibilityLabel={`${name}, ${price}${monthly ? `, ${CANCEL_ANYTIME}` : ''}${trial ? ', 1-week free trial' : ''}${chosen ? ', selected' : ''}`}
       onPress={onPress}
       style={({ pressed }) => ({
         alignSelf: 'stretch',
@@ -163,6 +170,7 @@ function PlanOption({
           {period ? <T style={{ fontFamily: theme.font.bodyStrong }}>{period}</T> : null}
         </View>
         <T variant="muted">{name}</T>
+        {monthly ? <T variant="muted">{CANCEL_ANYTIME}</T> : null}
         {trial ? <T>{`1-week free trial, then ${price}`}</T> : null}
         {extra ? <T variant="muted">{extra}</T> : null}
       </View>
@@ -410,6 +418,7 @@ export default function PaywallScreen() {
                 name={planName(plan.id)}
                 amount={plan.displayPrice}
                 period={periodPhrase(plan.periodUnit, 'per')}
+                monthly={MONTHLY_PLAN_IDS.has(plan.id)}
                 price={planPriceLine(plan.displayPrice, plan.periodUnit)}
                 trial={plan.paymentMode === 'free-trial'}
                 badge={plan.id === YEARLY_PRODUCT_ID ? 'Best value' : null}
