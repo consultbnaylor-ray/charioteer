@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { overrideActive } from '@/domain/entitlementOverride';
 import {
   ENTITLEMENT_RETRY_MS,
+  ENTITLEMENT_WAIT_MS,
   PAYWALL_CHANGE_HREF,
   entitlementGatePending,
   entitlementRefreshPlan,
@@ -134,24 +135,21 @@ describe('comp paywall gate', () => {
     expect(paywallRedirectTarget({ ...signedIn, pathname: '/paywall', changePlan: true, entitled: false, pending: false })).toBeNull();
   });
 
-  it('never sends a person with no entitlement to the paywall, and never locks the shell', async () => {
+  it('still sends a person with no entitlement to the paywall once both lookups have settled empty', async () => {
     clearEntitlement();
     clearEntitlementOverride();
     await refreshEntitlement('person', async () => null);
     await refreshEntitlementOverride('person', async () => null);
     const pending = entitlementGatePending({ enabled: true, ...flags('person'), entitled: false });
     expect(pending).toBe(false);
-    for (const pathname of ['/home', '/', '/onboarding', '/health', '/workouts', '/routines', '/profile']) {
-      expect(paywallRedirectTarget({ ...signedIn, pathname, changePlan: false, entitled: false, pending })).toBeNull();
-    }
-    expect(subscriptionShellLocked({ enabled: true, loading: pending, entitled: false })).toBe(false);
-    expect(paywallShowsNotNow({ entitled: false, intentional: false })).toBe(true);
+    expect(paywallRedirectTarget({ ...signedIn, pathname: '/home', changePlan: false, entitled: false, pending })).toBe('/paywall');
+    expect(subscriptionShellLocked({ enabled: true, loading: pending, entitled: false })).toBe(true);
+    expect(paywallShowsNotNow({ entitled: false, intentional: false })).toBe(false);
   });
 
-  it('shows Not now to everyone, and keeps the shell unlocked', () => {
+  it('shows Not now for an entitlement or an intentional visit, and keeps the shell unlocked while a lookup is unknown', () => {
     expect(paywallShowsNotNow({ entitled: true, intentional: false })).toBe(true);
     expect(paywallShowsNotNow({ entitled: false, intentional: true })).toBe(true);
-    expect(paywallShowsNotNow({ entitled: false, intentional: false })).toBe(true);
     expect(subscriptionShellLocked({ enabled: true, loading: true, entitled: false })).toBe(false);
     expect(subscriptionShellLocked({ enabled: false, loading: false, entitled: false })).toBe(false);
     expect(entitlementRefreshPlan({ sameUser: false, loading: false, failed: false })).toBe('load');
@@ -175,19 +173,16 @@ describe('comp paywall gate', () => {
     expect(entitlementSnapshot().row).toBeNull();
   });
 
-  it('wires the plan links, the close controls, and no launch gate', () => {
+  it('wires the gate, the intentional plan links, and Not now', () => {
     const layout = readFileSync('src/app/_layout.tsx', 'utf8');
     const main = readFileSync('src/app/(main)/_layout.tsx', 'utf8');
     const paywall = readFileSync('src/app/paywall.tsx', 'utf8');
     const hook = readFileSync('src/ui/useEntitlement.ts', 'utf8');
     expect(layout).toContain('paywallRedirectTarget');
     expect(layout).toContain('paywallChangeRequested');
-    // A slow or failed plan lookup never holds the app on a loading screen, and nobody is sent to /paywall.
-    expect(layout).not.toContain('entitlement.loading && !entitlement.entitled');
-    expect(layout).not.toContain('waitingForSubscription');
-    expect(layout).not.toContain("router.replace('/paywall')");
-    expect(main).not.toContain('subscriptionLocked');
-    expect(main).not.toContain("'/paywall'");
+    expect(layout).toContain('entitlement.loading && !entitlement.entitled');
+    expect(main).toContain('subscriptionShellLocked');
+    expect(main).toContain('subscriptionLocked');
     expect(main).not.toContain('PAYWALL_CHANGE_HREF');
     expect(hook).toContain('entitlementGatePending');
     expect(hook).toContain('entitlementRefreshPlan');
@@ -195,16 +190,35 @@ describe('comp paywall gate', () => {
     expect(readFileSync('src/ui/entitlementStore.ts', 'utf8')).toContain('ENTITLEMENT_RETRY_MS');
     expect(hook).toContain('compLoading: comp.loading');
     expect(hook).toContain('compFailed: comp.failed');
-    expect(paywall).toContain('label="Not now"');
-    expect(paywall).not.toContain('canLeave');
+    expect(paywall).toContain('paywallShowsNotNow');
+    // Compulsory subscription: no Not now. Close is only for a subscriber or a deliberate visit.
+    expect(paywall).not.toContain('Not now');
+    expect(paywall).toContain('canLeave');
     expect(paywall).toContain('accessibilityLabel="Close"');
-    expect(paywall).toContain('leaving.current');
+    // Never a dead end: Try again when plans do not load, Restore, and Sign out, each locked while busy.
+    expect(paywall).toContain('label="Try again"');
+    expect(paywall).toContain('LOAD_TIMEOUT_MS');
+    expect(paywall).toContain('label="Sign out"');
+    expect(paywall).toContain('pendingLabel="Signing out"');
+    expect(paywall).toContain('TERMS_URL');
+    expect(paywall).toContain('PRIVACY_POLICY_URL');
+    expect(layout).toContain('ENTITLEMENT_WAIT_MS');
     expect(paywall).toContain('router.canGoBack()');
+    expect(ENTITLEMENT_WAIT_MS).toBe(10_000);
     expect(paywall).toContain('Sign out');
     expect(paywall).toContain('Restore Purchases');
     expect(paywall).toContain('Delete account and data');
     for (const path of ['src/app/(main)/subscription.tsx', 'src/ui/AiCreditLine.tsx', 'src/ui/AiLimitCard.tsx']) {
       expect(readFileSync(path, 'utf8')).toContain('PAYWALL_CHANGE_HREF');
     }
+  });
+});
+
+describe('plan price on the paywall', () => {
+  it('makes the store price the biggest text in each plan option', () => {
+    const paywall = readFileSync('src/app/paywall.tsx', 'utf8');
+    expect(paywall).toContain('fontSize: 26 * theme.scale }}>{amount}');
+    expect(paywall).toContain("amount={plan.displayPrice}");
+    expect(paywall).toContain("periodPhrase(plan.periodUnit, 'per')");
   });
 });

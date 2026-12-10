@@ -22,7 +22,7 @@ import { useChatRead } from '@/ui/chatRead';
 import { CONSENT_VERSION } from '@/data/catalogue';
 import { clientAppBuild } from '@/domain/clientError';
 import { hasCurrentConsents } from '@/domain/consents';
-import { paywallChangeRequested, paywallRedirectTarget } from '@/domain/paywallGate';
+import { ENTITLEMENT_WAIT_MS, paywallChangeRequested, paywallRedirectTarget } from '@/domain/paywallGate';
 import { signInHandoffHolding } from '@/domain/signInHandoff';
 import { useEntitlement } from '@/ui/useEntitlement';
 import { RECONNECTING_ACCOUNT } from '@/domain/accountLink';
@@ -85,6 +85,20 @@ function Chrome() {
   const params = useGlobalSearchParams<{ change?: string | string[] }>();
   const changePlan = paywallChangeRequested(pathname === '/paywall' ? params.change : undefined);
   const entitlement = useEntitlement();
+  // A plan lookup that never settles (offline, or the server is slow) must not hold the app on the opening
+  // screen for ever. After a wait the gate decides with what it has; the subscription screen offers Restore
+  // and Sign out, and a late answer that finds a plan sends the person home.
+  const lookupHeld = Boolean(snap.session) && entitlement.loading && !entitlement.entitled;
+  const [lookupGaveUp, setLookupGaveUp] = useState(false);
+  useEffect(() => {
+    if (!lookupHeld) {
+      setLookupGaveUp(false);
+      return undefined;
+    }
+    const giveUp = setTimeout(() => setLookupGaveUp(true), ENTITLEMENT_WAIT_MS);
+    return () => clearTimeout(giveUp);
+  }, [lookupHeld]);
+  const lookupPending = entitlement.loading && !lookupGaveUp;
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
@@ -240,9 +254,15 @@ function Chrome() {
       onboarded,
       consentDue,
       entitled: entitlement.entitled,
-      pending: entitlement.loading,
+      pending: lookupPending,
     });
-    // Plans are never a gate, so a slow or failed plan lookup never holds anyone on a loading screen.
+    // Unknown (still loading, or a lookup failed) is not "no plan". An entitlement we already
+    // have is not held here, so a comp can leave /paywall while the other lookup retries.
+    if (lookupPending && !entitlement.entitled) return;
+    if (redirect === '/paywall') {
+      router.replace('/paywall');
+      return;
+    }
     if (pathname.startsWith('/buddies')) consumeBuddySecret();
     const buddySecret = peekBuddySecret();
     if (buddySecret) {
@@ -250,15 +270,18 @@ function Chrome() {
       router.replace(`/buddies?token=${encodeURIComponent(buddySecret)}` as never);
       return;
     }
-    // /paywall without ?change=1 is only for someone who has just subscribed. Purchase, restore, and an intentional plan change stay on the screen themselves.
+    // /paywall without ?change=1 is the launch gate. Once the person is not paywall-due, leave it.
+    // Purchase, restore, and an intentional plan change stay on the screen themselves.
     if (redirect === '/home') {
       router.replace('/home');
       return;
     }
     if (authRoute || onboarding || pathname === '/consent' || pathname === '/') router.replace('/home');
-  }, [changePlan, entitlement.enabled, entitlement.entitled, entitlement.loading, snap.ready, snap.session, snap.profile?.onboardingComplete, snap.consents, pathname, router]);
+  }, [changePlan, entitlement.enabled, entitlement.entitled, lookupPending, snap.ready, snap.session, snap.profile?.onboardingComplete, snap.consents, pathname, router]);
 
-  if (!snap.ready) {
+  // A known entitlement is not held on the opening screen while the other lookup finishes or retries.
+  const waitingForSubscription = Boolean(snap.session) && lookupPending && !entitlement.entitled;
+  if (!snap.ready || waitingForSubscription) {
     return <OpeningDay background={theme.colors.bg} />;
   }
 

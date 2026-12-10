@@ -1,8 +1,13 @@
+import { paywallRequired, routeAllowedWithoutSubscription } from '@/domain/subscription';
+
 /** Opens the plans screen on purpose. The launch gate does not use this. */
 export const PAYWALL_CHANGE_HREF = '/paywall?change=1';
 
 /** How long to wait before repeating a lookup that failed. The gate stays pending. */
 export const ENTITLEMENT_RETRY_MS = 2_000;
+
+/** How long the opening screen waits for the plan lookup before the gate decides with what it has. */
+export const ENTITLEMENT_WAIT_MS = 10_000;
 
 /**
  * True while the paywall gate still does not know. Either lookup in flight, or a failed
@@ -28,15 +33,15 @@ export function paywallChangeRequested(value: string | string[] | undefined): bo
   return raw === '1';
 }
 
-/** Not now. Every visit to the plans screen can be closed, so nobody is ever stuck on it. */
-export function paywallShowsNotNow(_input?: { entitled: boolean; intentional: boolean }): boolean {
-  return true;
+/** Not now. A first-run person with no entitlement does not get it. */
+export function paywallShowsNotNow(input: { entitled: boolean; intentional: boolean }): boolean {
+  return input.entitled || input.intentional;
 }
 
 /**
- * Where the shell goes for the subscription screen. Null means stay.
- * Plans are never a gate: nobody is sent to /paywall, and no free feature waits on a
- * purchase. An entitled person who lands on /paywall without ?change=1 goes home.
+ * Where the shell goes for the subscription gate. Null means stay.
+ * Pending and not yet entitled never redirects. An entitled person on /paywall
+ * goes home unless they opened the screen to change plan.
  */
 export function paywallRedirectTarget(input: {
   pathname: string;
@@ -47,16 +52,24 @@ export function paywallRedirectTarget(input: {
   consentDue: boolean;
   entitled: boolean;
   pending: boolean;
-}): '/home' | null {
+}): '/paywall' | '/home' | null {
   if (!input.authed || !input.onboarded || input.consentDue) return null;
   if (input.pending && !input.entitled) return null;
-  if (input.entitled && input.pathname === '/paywall' && !input.changePlan) return '/home';
+  const due = paywallRequired({
+    enabled: input.enabled,
+    authed: input.authed,
+    onboarded: input.onboarded,
+    consentDue: input.consentDue,
+    entitled: input.entitled,
+  });
+  if (due) return routeAllowedWithoutSubscription(input.pathname) ? null : '/paywall';
+  if (input.pathname === '/paywall' && !input.changePlan) return '/home';
   return null;
 }
 
-/** The main shell is never hidden behind the plans screen. */
-export function subscriptionShellLocked(_input?: { enabled: boolean; loading: boolean; entitled: boolean }): boolean {
-  return false;
+/** The main shell hides the app only when the gate has decided there is no entitlement. */
+export function subscriptionShellLocked(input: { enabled: boolean; loading: boolean; entitled: boolean }): boolean {
+  return input.enabled && !input.loading && !input.entitled;
 }
 
 /** What the lookup effect should do. A failure is retried. An in-flight lookup is left alone. */

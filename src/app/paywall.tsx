@@ -1,10 +1,11 @@
 import * as Linking from 'expo-linking';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
 import { useRepository, useSnapshot } from '@/data';
 import { shownError } from '@/domain/errors';
+import { paywallChangeRequested, paywallShowsNotNow } from '@/domain/paywallGate';
 import { PRIVACY_POLICY_URL } from '@/domain/privacyPolicy';
 import {
   MONTHLY_DISPLAY_NAME,
@@ -24,6 +25,7 @@ import {
   orderedPlanIds,
   paywallEnabled,
   paywallOpeningNote,
+  periodPhrase,
   planPriceLine,
   PRICES_LOADING_NOTE,
   purchaseOutcome,
@@ -37,7 +39,7 @@ import {
 import { TIER_LIMITS } from '@/domain/tierLimits';
 import { ChartSectionHeading } from '@/ui/ChartSectionHeading';
 import { restoreSubscription } from '@/ui/restorePurchases';
-import { rememberEntitlement } from '@/ui/useEntitlement';
+import { rememberEntitlement, useEntitlement } from '@/ui/useEntitlement';
 import { useAppTheme } from '@/ui/theme';
 import { Button, Card, ErrorNote, Field, Screen, T } from '@/ui/ui';
 
@@ -59,6 +61,9 @@ const UNAVAILABLE = 'The subscription is not available from the App Store right 
 const RESTORE_EMPTY = 'No subscription was found for this Apple ID.';
 const ALREADY_OWNED = 'This Apple ID already has the subscription. Use Restore Purchases.';
 const NOT_ACTIVE = 'This subscription is not active.';
+const SLOW = 'The plans are taking a while to load. Check your connection and try again.';
+/** How long the plans may load before the screen says so and offers Try again. */
+const LOAD_TIMEOUT_MS = 12_000;
 
 function readPlan(value: unknown): StorePlan | null {
   if (!value || typeof value !== 'object') return null;
@@ -94,6 +99,8 @@ function planName(id: string): string {
 /** One plan inside a tier card. The selected one has the accent edge, a filled marker and the word Selected. */
 function PlanOption({
   name,
+  amount,
+  period,
   price,
   trial,
   badge,
@@ -102,6 +109,11 @@ function PlanOption({
   onPress,
 }: {
   name: string;
+  /** The store price on its own, as the store sends it. The biggest text in the option. */
+  amount: string;
+  /** Billing period, such as per month. */
+  period: string;
+  /** Price and period in one line, for the screen reader. */
   price: string;
   trial: boolean;
   badge: string | null;
@@ -146,8 +158,12 @@ function PlanOption({
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         {badge ? <T variant="label">{badge}</T> : null}
-        <T style={{ fontFamily: theme.font.bodyStrong }}>{name}</T>
-        <T>{trial ? `1-week free trial, then ${price}` : price}</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 }}>
+          <T style={{ fontFamily: theme.font.bodyStrong, fontSize: 26 * theme.scale }}>{amount}</T>
+          {period ? <T style={{ fontFamily: theme.font.bodyStrong }}>{period}</T> : null}
+        </View>
+        <T variant="muted">{name}</T>
+        {trial ? <T>{`1-week free trial, then ${price}`}</T> : null}
         {extra ? <T variant="muted">{extra}</T> : null}
       </View>
       {chosen ? <T variant="label">Selected</T> : null}
@@ -160,6 +176,10 @@ export default function PaywallScreen() {
   const snap = useSnapshot();
   const router = useRouter();
   const theme = useAppTheme();
+  const params = useLocalSearchParams<{ change?: string | string[] }>();
+  const entitlement = useEntitlement();
+  const [attempt, setAttempt] = useState(0);
+  const [signingOut, setSigningOut] = useState(false);
   const [phase, setPhase] = useState<Phase>(Platform.OS === 'ios' && paywallEnabled() ? 'loading' : 'unavailable');
   const [plans, setPlans] = useState<StorePlan[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(YEARLY_PRODUCT_ID);
@@ -174,6 +194,15 @@ export default function PaywallScreen() {
     let removeUpdate = () => {};
     let removeError = () => {};
     let stopped = false;
+    // A store that never answers must not leave the screen on Loading with every button off.
+    const slow = setTimeout(() => {
+      if (stopped) return;
+      setPhase((current) => {
+        if (current !== 'loading') return current;
+        setNote(SLOW);
+        return 'unavailable';
+      });
+    }, LOAD_TIMEOUT_MS);
 
     const accept = async (purchase: { productId?: string | null; purchaseToken?: string | null; purchaseState?: string | null }) => {
       const picked = storeKitJwsFromPurchase(purchase);
@@ -237,10 +266,11 @@ export default function PaywallScreen() {
 
     return () => {
       stopped = true;
+      clearTimeout(slow);
       removeUpdate();
       removeError();
     };
-  }, [repo, router, snap.session?.userId]);
+  }, [repo, router, snap.session?.userId, attempt]);
 
   const selected = plans.find((plan) => plan.id === selectedId) ?? null;
   const yearly = plans.find((plan) => plan.id === YEARLY_PRODUCT_ID) ?? null;
@@ -305,9 +335,14 @@ export default function PaywallScreen() {
 
   const freeTrial = selected?.paymentMode === 'free-trial';
   const selectedName = selected ? planName(selected.id) : null;
+  // The close control is only for a subscriber, or for someone who opened this screen from Profile.
+  // A new person with no plan has no way past the plans except subscribing, restoring, or signing out.
+  const canLeave = paywallShowsNotNow({
+    entitled: entitlement.entitled,
+    intentional: paywallChangeRequested(params.change),
+  });
   const leaving = useRef(false);
 
-  // Always available, on every device: nobody is made to buy to carry on. Locked after the first tap.
   function leavePaywall() {
     if (leaving.current) return;
     leaving.current = true;
@@ -315,9 +350,27 @@ export default function PaywallScreen() {
     else router.replace('/home');
   }
 
+  function retryPlans() {
+    if (busy.current) return;
+    setPlans([]);
+    setError(null);
+    setNote(null);
+    setPhase('loading');
+    setAttempt((value) => value + 1);
+  }
+
+  function signOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    setError(null);
+    void repo.signOut()
+      .catch((err: unknown) => setError(shownError(err, 'Could not sign out.')))
+      .finally(() => setSigningOut(false));
+  }
+
   return (
     <Screen
-      banner={(
+      banner={canLeave ? (
         <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
           <Pressable
             accessibilityRole="button"
@@ -329,8 +382,8 @@ export default function PaywallScreen() {
             <T style={{ fontFamily: theme.font.bodyStrong, fontSize: 26 * theme.scale }}>✕</T>
           </Pressable>
         </View>
-      )}
-      eyebrow="Subscription" title="IronFire" intro="Pick a plan. Every plan has the full app; they differ in how much the AI coach can do each day.">
+      ) : undefined}
+      eyebrow="Subscription" title="IronFire" intro="IronFire is a subscription app. Pick a plan to start. Every plan has the full app; they differ in how much the AI coach can do each day.">
       <Card>
         <ChartSectionHeading>What you get</ChartSectionHeading>
         {SUBSCRIPTION_BENEFITS.map((benefit) => <T key={benefit}>{benefit}</T>)}
@@ -355,6 +408,8 @@ export default function PaywallScreen() {
               <PlanOption
                 key={plan.id}
                 name={planName(plan.id)}
+                amount={plan.displayPrice}
+                period={periodPhrase(plan.periodUnit, 'per')}
                 price={planPriceLine(plan.displayPrice, plan.periodUnit)}
                 trial={plan.paymentMode === 'free-trial'}
                 badge={plan.id === YEARLY_PRODUCT_ID ? 'Best value' : null}
@@ -393,7 +448,17 @@ export default function PaywallScreen() {
           disabled={Platform.OS !== 'ios' || phase === 'purchasing' || phase === 'restoring'}
           onPress={() => void restore()}
         />
-        <Button label="Not now" tone="quiet" onPress={leavePaywall} />
+        {phase === 'unavailable' && Platform.OS === 'ios' && paywallEnabled() ? (
+          <Button label="Try again" onPress={retryPlans} />
+        ) : null}
+        <Button
+          label="Sign out"
+          tone="quiet"
+          pending={signingOut}
+          pendingLabel="Signing out"
+          disabled={signingOut}
+          onPress={signOut}
+        />
         <View style={{ gap: 8, alignSelf: 'stretch' }}>
           <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(TERMS_URL)}>
             <T style={{ textDecorationLine: 'underline' }}>Terms of Use</T>
@@ -422,7 +487,6 @@ export default function PaywallScreen() {
             .finally(() => setDeleting(false));
         }}
       />
-      <Button label="Sign out" tone="quiet" onPress={() => void repo.signOut().catch((err: unknown) => setError(shownError(err, 'Could not sign out.')))} />
       </Card>
       <ErrorNote>{error}</ErrorNote>
     </Screen>
