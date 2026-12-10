@@ -37,6 +37,7 @@ import { DailyTargets } from '@/ui/DailyTargets';
 import { YourGoal } from '@/ui/YourGoal';
 import { OutingInProgressBanner } from '@/ui/OutingInProgressBanner';
 import { TodayGlance } from '@/ui/TodayGlance';
+import { TodayHealthCard } from '@/ui/TodayHealthCard';
 import { WalkThisOff } from '@/ui/WalkThisOff';
 import { radius, useAppTheme } from '@/ui/theme';
 
@@ -169,6 +170,7 @@ export default function Home() {
     <Screen refreshing={refreshing} onRefresh={() => void pullToRefresh()}>
       <OutingInProgressBanner />
       <TodayGlance now={now} onCorrectDate={openCorrection} />
+      <TodayHealthCard />
       {!moreOpen ? (
         <>
           <AiCreditLine />

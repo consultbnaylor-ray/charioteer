@@ -134,21 +134,24 @@ describe('comp paywall gate', () => {
     expect(paywallRedirectTarget({ ...signedIn, pathname: '/paywall', changePlan: true, entitled: false, pending: false })).toBeNull();
   });
 
-  it('still sends a person with no entitlement to the paywall once both lookups have settled empty', async () => {
+  it('never sends a person with no entitlement to the paywall, and never locks the shell', async () => {
     clearEntitlement();
     clearEntitlementOverride();
     await refreshEntitlement('person', async () => null);
     await refreshEntitlementOverride('person', async () => null);
     const pending = entitlementGatePending({ enabled: true, ...flags('person'), entitled: false });
     expect(pending).toBe(false);
-    expect(paywallRedirectTarget({ ...signedIn, pathname: '/home', changePlan: false, entitled: false, pending })).toBe('/paywall');
-    expect(subscriptionShellLocked({ enabled: true, loading: pending, entitled: false })).toBe(true);
-    expect(paywallShowsNotNow({ entitled: false, intentional: false })).toBe(false);
+    for (const pathname of ['/home', '/', '/onboarding', '/health', '/workouts', '/routines', '/profile']) {
+      expect(paywallRedirectTarget({ ...signedIn, pathname, changePlan: false, entitled: false, pending })).toBeNull();
+    }
+    expect(subscriptionShellLocked({ enabled: true, loading: pending, entitled: false })).toBe(false);
+    expect(paywallShowsNotNow({ entitled: false, intentional: false })).toBe(true);
   });
 
-  it('shows Not now for an entitlement or an intentional visit, and keeps the shell unlocked while a lookup is unknown', () => {
+  it('shows Not now to everyone, and keeps the shell unlocked', () => {
     expect(paywallShowsNotNow({ entitled: true, intentional: false })).toBe(true);
     expect(paywallShowsNotNow({ entitled: false, intentional: true })).toBe(true);
+    expect(paywallShowsNotNow({ entitled: false, intentional: false })).toBe(true);
     expect(subscriptionShellLocked({ enabled: true, loading: true, entitled: false })).toBe(false);
     expect(subscriptionShellLocked({ enabled: false, loading: false, entitled: false })).toBe(false);
     expect(entitlementRefreshPlan({ sameUser: false, loading: false, failed: false })).toBe('load');
@@ -172,16 +175,19 @@ describe('comp paywall gate', () => {
     expect(entitlementSnapshot().row).toBeNull();
   });
 
-  it('wires the gate, the intentional plan links, and Not now', () => {
+  it('wires the plan links, the close controls, and no launch gate', () => {
     const layout = readFileSync('src/app/_layout.tsx', 'utf8');
     const main = readFileSync('src/app/(main)/_layout.tsx', 'utf8');
     const paywall = readFileSync('src/app/paywall.tsx', 'utf8');
     const hook = readFileSync('src/ui/useEntitlement.ts', 'utf8');
     expect(layout).toContain('paywallRedirectTarget');
     expect(layout).toContain('paywallChangeRequested');
-    expect(layout).toContain('entitlement.loading && !entitlement.entitled');
-    expect(main).toContain('subscriptionShellLocked');
-    expect(main).toContain('subscriptionLocked');
+    // A slow or failed plan lookup never holds the app on a loading screen, and nobody is sent to /paywall.
+    expect(layout).not.toContain('entitlement.loading && !entitlement.entitled');
+    expect(layout).not.toContain('waitingForSubscription');
+    expect(layout).not.toContain("router.replace('/paywall')");
+    expect(main).not.toContain('subscriptionLocked');
+    expect(main).not.toContain("'/paywall'");
     expect(main).not.toContain('PAYWALL_CHANGE_HREF');
     expect(hook).toContain('entitlementGatePending');
     expect(hook).toContain('entitlementRefreshPlan');
@@ -189,8 +195,10 @@ describe('comp paywall gate', () => {
     expect(readFileSync('src/ui/entitlementStore.ts', 'utf8')).toContain('ENTITLEMENT_RETRY_MS');
     expect(hook).toContain('compLoading: comp.loading');
     expect(hook).toContain('compFailed: comp.failed');
-    expect(paywall).toContain('paywallShowsNotNow');
     expect(paywall).toContain('label="Not now"');
+    expect(paywall).not.toContain('canLeave');
+    expect(paywall).toContain('accessibilityLabel="Close"');
+    expect(paywall).toContain('leaving.current');
     expect(paywall).toContain('router.canGoBack()');
     expect(paywall).toContain('Sign out');
     expect(paywall).toContain('Restore Purchases');

@@ -242,13 +242,7 @@ function Chrome() {
       entitled: entitlement.entitled,
       pending: entitlement.loading,
     });
-    // Unknown (still loading, or a lookup failed) is not "no plan". An entitlement we already
-    // have is not held here, so a comp can leave /paywall while the other lookup retries.
-    if (entitlement.loading && !entitlement.entitled) return;
-    if (redirect === '/paywall') {
-      router.replace('/paywall');
-      return;
-    }
+    // Plans are never a gate, so a slow or failed plan lookup never holds anyone on a loading screen.
     if (pathname.startsWith('/buddies')) consumeBuddySecret();
     const buddySecret = peekBuddySecret();
     if (buddySecret) {
@@ -256,8 +250,7 @@ function Chrome() {
       router.replace(`/buddies?token=${encodeURIComponent(buddySecret)}` as never);
       return;
     }
-    // /paywall without ?change=1 is the launch gate. Once the person is not paywall-due, leave it.
-    // Purchase, restore, and an intentional plan change stay on the screen themselves.
+    // /paywall without ?change=1 is only for someone who has just subscribed. Purchase, restore, and an intentional plan change stay on the screen themselves.
     if (redirect === '/home') {
       router.replace('/home');
       return;
@@ -265,9 +258,7 @@ function Chrome() {
     if (authRoute || onboarding || pathname === '/consent' || pathname === '/') router.replace('/home');
   }, [changePlan, entitlement.enabled, entitlement.entitled, entitlement.loading, snap.ready, snap.session, snap.profile?.onboardingComplete, snap.consents, pathname, router]);
 
-  // A known entitlement is not held on the opening screen while the other lookup finishes or retries.
-  const waitingForSubscription = Boolean(snap.session) && entitlement.loading && !entitlement.entitled;
-  if (!snap.ready || waitingForSubscription) {
+  if (!snap.ready) {
     return <OpeningDay background={theme.colors.bg} />;
   }
 

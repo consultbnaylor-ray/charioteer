@@ -163,7 +163,8 @@ describe('subscription paywall', () => {
     expect(subscriptionScreen).toContain('PAYWALL_CHANGE_HREF');
     expect(subscriptionScreen).not.toMatch(/^import .*expo-iap/m);
     expect(readFileSync('src/app/_layout.tsx', 'utf8')).toContain('paywallChangeRequested');
-    expect(readFileSync('src/app/(main)/_layout.tsx', 'utf8')).toContain('subscriptionLocked');
+    // The plans screen is never a gate: the main shell is never hidden behind it.
+    expect(readFileSync('src/app/(main)/_layout.tsx', 'utf8')).not.toContain('subscriptionLocked');
   });
 
   it('builds the Apple renewal sentence from the StoreKit price', () => {

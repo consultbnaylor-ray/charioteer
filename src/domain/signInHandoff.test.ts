@@ -41,7 +41,7 @@ describe('sign-in handoff', () => {
 
     const layout = readFileSync('src/app/_layout.tsx', 'utf8');
     expect(layout).toContain('signInHandoffHolding(pathname, Boolean(snap.session))');
-    expect(layout).toContain('if (!snap.ready || waitingForSubscription)');
+    expect(layout).toContain('if (!snap.ready)');
     expect(layout).toContain('<OpeningDay background={theme.colors.bg} />');
     const shell = layout.slice(layout.indexOf('const accountGate'), layout.indexOf('function AccountLinkNotice'));
     expect(shell).toContain('handoff ?');
