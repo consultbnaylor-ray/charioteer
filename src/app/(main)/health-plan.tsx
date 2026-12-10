@@ -213,7 +213,6 @@ export default function HealthPlanScreen() {
         </Card>
       ) : null}
       <Card>
-        <T variant="label">Progress</T>
         <StatPeriodToggle />
       </Card>
       <View style={{ gap: 10, alignSelf: 'stretch' }}>

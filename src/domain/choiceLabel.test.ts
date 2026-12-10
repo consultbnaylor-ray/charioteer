@@ -75,7 +75,7 @@ describe('pill labels', () => {
 
   it('keeps the green footpath tick without stretching every pill', () => {
     expect(choice).toContain("tone === 'good' && selected");
-    expect(choice).toContain("backgroundColor: goodOn ? '#047857'");
+    expect(choice).toContain(": goodOn ? '#047857' : selected ? theme.colors.emphasisSoft");
     expect(choice).toContain("goodOn ? '#FFFFFF'");
     expect(choice).toContain('goodOn || badge > 0 ? <View style={styles.choiceSpacer} />');
     expect(choice).toContain('{goodOn ? <GoodCheck /> : null}');

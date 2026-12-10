@@ -37,7 +37,7 @@ import {
 import { DismissKeyboard, dismissKeyboard, dismissKeyboardOnAction, inputScrollProps, KeyboardDoneBar, KeyboardForm, keyboardAccessoryId, useKeyboardField, useKeyboardOffset } from '@/ui/keyboard';
 import { topSafeInset } from '@/ui/safeArea';
 import { FaintGrid, HudCorners } from '@/ui/gridChrome';
-import { statsToneColors } from '@/ui/statsPalette';
+import { rangeChipColors, statsToneColors } from '@/ui/statsPalette';
 import { radius, stroke, useAppTheme, type Scheme } from '@/ui/theme';
 
 type Variant = 'hero' | 'display' | 'title' | 'body' | 'muted' | 'label';
@@ -719,8 +719,11 @@ export function Choice({
   label: string;
   selected: boolean;
   onPress: () => void;
-  /** `alert` is the danger red, used when something is waiting. The label or badge carries the number. `good` is a filled green check when it is on. */
-  tone?: 'default' | 'alert' | 'good';
+  /**
+   * `alert` is the danger red, used when something is waiting. The label or badge carries the number. `good` is a filled green check when it is on.
+   * `range` is the green date-range chip: green edge and words when off, solid bright green with dark words when on.
+   */
+  tone?: 'default' | 'alert' | 'good' | 'range';
   /** Unread count drawn as a numbered danger pill beside the label. */
   badge?: number;
   /** Wrap the words when the chip is wider than the screen. Other pills stay one line. */
@@ -735,6 +738,7 @@ export function Choice({
   const theme = useAppTheme();
   const alert = tone === 'alert';
   const goodOn = tone === 'good' && selected;
+  const range = tone === 'range' ? rangeChipColors(theme.scheme) : null;
   const choose = () => {
     onPress();
     dismissKeyboard();
@@ -757,8 +761,8 @@ export function Choice({
         styles.choice,
         wrapLabel ? { maxWidth: '100%', flexShrink: 1 } : null,
         {
-          borderColor: alert ? theme.colors.danger : goodOn ? '#047857' : selected ? theme.colors.ink : theme.colors.line,
-          backgroundColor: goodOn ? '#047857' : selected ? theme.colors.emphasisSoft : theme.colors.surface,
+          borderColor: range ? range.edge : alert ? theme.colors.danger : goodOn ? '#047857' : selected ? theme.colors.ink : theme.colors.line,
+          backgroundColor: range ? (selected ? range.edge : range.wash) : goodOn ? '#047857' : selected ? theme.colors.emphasisSoft : theme.colors.surface,
           flexDirection: 'row',
           alignItems: 'center',
           gap: 8,
@@ -769,7 +773,7 @@ export function Choice({
         The words stay at their own width. flex:1 sets flexBasis to 0, so a
         shrink-wrapped pill clips the label and the row opens into a blank gap.
       */}
-      <Text style={[{ fontFamily: theme.font.bodyStrong, color: alert ? theme.colors.danger : goodOn ? '#FFFFFF' : theme.colors.ink, fontSize: 15 * theme.scale }, wrapLabel ? CHOICE_LABEL_WRAP : null]}>{label}</Text>
+      <Text style={[{ fontFamily: theme.font.bodyStrong, color: range ? (selected ? range.onInk : range.edge) : alert ? theme.colors.danger : goodOn ? '#FFFFFF' : theme.colors.ink, fontSize: 15 * theme.scale }, wrapLabel ? CHOICE_LABEL_WRAP : null]}>{label}</Text>
       {goodOn || badge > 0 ? <View style={styles.choiceSpacer} /> : null}
       {goodOn ? <GoodCheck /> : null}
       <CountBadge count={badge} />

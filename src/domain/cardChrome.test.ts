@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { cardAccent, statsToneColors } from '@/ui/statsPalette';
+import { cardAccent, rangeChipColors, statsToneColors } from '@/ui/statsPalette';
 
 function channel(hex: string, index: number): number {
   const value = Number.parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16) / 255;
@@ -71,5 +71,25 @@ describe('card chrome', () => {
     expect(field).not.toContain('theme.colors.accent');
     expect(ui).toContain('borderRadius: radius.md');
     expect(ui).toContain('borderWidth: stroke.control');
+  });
+
+  it('shows a bright green Change Data Range heading over green period chips', () => {
+    const toggle = readFileSync('src/ui/StatPeriodToggle.tsx', 'utf8');
+    const plan = readFileSync('src/app/(main)/health-plan.tsx', 'utf8');
+    expect(toggle).toContain("CHANGE_DATA_RANGE_HEADING = 'Change Data Range'");
+    expect(toggle).toContain('accessibilityRole="header"');
+    expect(toggle).toContain('accessibilityRole="radiogroup"');
+    expect(toggle).toContain('tone="range"');
+    expect(toggle.indexOf('{CHANGE_DATA_RANGE_HEADING}')).toBeLessThan(toggle.indexOf('<ScrollView\n'));
+    expect(choice).toContain("tone === 'range' ? rangeChipColors(theme.scheme)");
+    // The heading replaces the old period label, so the card does not show two.
+    expect(plan).not.toContain('<T variant="label">Progress</T>');
+    for (const scheme of ['light', 'dark'] as const) {
+      const green = rangeChipColors(scheme);
+      const page = scheme === 'dark' ? '#1A1A1A' : '#FFFFFF';
+      expect(contrast(green.edge, page)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(green.edge, green.wash)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(green.onInk, green.edge)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

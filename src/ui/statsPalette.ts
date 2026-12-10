@@ -28,6 +28,17 @@ export function statsToneColors(scheme: Scheme): Record<StatsTone, StatsInk> {
   };
 }
 
+/**
+ * The Change Data Range heading and its period chips. The same green as the On-track ink.
+ * edge is the heading, chip edge, unselected words and the selected fill.
+ * wash is the unselected chip fill. onInk is the words on the selected fill.
+ * edge on wash and onInk on edge both clear 4.5:1.
+ */
+export function rangeChipColors(scheme: Scheme): { edge: string; wash: string; onInk: string } {
+  if (scheme === 'dark') return { edge: '#2DE0A0', wash: '#143024', onInk: '#0C0C0C' };
+  return { edge: '#047857', wash: '#E7F5EC', onInk: '#FFFFFF' };
+}
+
 /** Pale mint edge for cards, the sober ring, and the On-track tick. Fully opaque, and separate from the text ink. */
 export function cardAccent(scheme: Scheme): string {
   if (scheme === 'dark') return '#D1FAE5';
