@@ -6,16 +6,18 @@ import {
   back,
   completedCount,
   createPlayer,
+  DONE_TAP_GUARD_MS,
+  doneTapAllowed,
   endEarly,
+  endRest,
   formatElapsed,
   moveGroups,
   progressAnnouncement,
   progressFocus,
   progressLabel,
   progressSegments,
+  roundProgress,
   skip,
-  skipAfterConfirm,
-  skipNeedsConfirm,
   skipRest,
   tickMove,
   tickRest,
@@ -94,28 +96,48 @@ describe('routine player', () => {
     expect(completedCount(ended.state)).toBe(0);
   });
 
-  it('asks before skipping a move but never before skipping rest, and a late confirm skips nothing', () => {
-    const start = createPlayer(moves, 20);
-    expect(skipNeedsConfirm(start)).toBe(true);
-    const rested = advance(start, moves).state;
-    expect(rested.phase).toBe('rest');
-    expect(skipNeedsConfirm(rested)).toBe(false);
+  it('ending a rest early with Done never changes a set already done', () => {
+    // Done a set, rest starts, Done on the rest: the set is still done.
+    const start = createPlayer(moves, 30);
+    const rested = advance(start, moves);
+    expect(rested.state).toMatchObject({ phase: 'rest', index: 0 });
+    expect(progressSegments(rested.state)[0]).toBe('done');
+    const ended = endRest(rested.state, moves);
+    expect(ended.state).toMatchObject({ phase: 'move', index: 1 });
+    expect(ended.state.done).toEqual([true, false, false]);
+    expect(progressSegments(ended.state)).toEqual(['done', 'now', 'ahead']);
 
-    const confirmed = skipAfterConfirm(0, start, moves);
-    expect(confirmed.state).toMatchObject({ phase: 'move', index: 1 });
-    expect(completedCount(confirmed.state)).toBe(0);
+    // Part-way through the rest makes no difference.
+    const partWay = tickRest(rested.state, moves).state;
+    expect(endRest(partWay, moves).state.done).toEqual([true, false, false]);
+  });
 
-    // The timed set finished (or rest began) while the question was up: confirming does nothing.
-    expect(skipAfterConfirm(0, rested, moves).state).toBe(rested);
-    const onSecond = skip(start, moves).state;
-    expect(skipAfterConfirm(0, onSecond, moves).state).toBe(onSecond);
+  it('keeps every finished set done when the last set of a move is followed by rest and the next move', () => {
+    // Sets in rounds: Calf raises set 1, Squats set 1, Calf raises set 2 (its last), Squats set 2.
+    const names = ['Single-leg calf raises', 'Squats', 'Single-leg calf raises', 'Squats'];
+    const clocks = names.map(() => ({ seconds: null }));
+    let state = createPlayer(clocks, 45);
+    for (let set = 0; set < 3; set += 1) {
+      state = advance(state, clocks).state;
+      expect(state.phase).toBe('rest');
+      state = endRest(state, clocks).state;
+    }
+    expect(state).toMatchObject({ phase: 'move', index: 3 });
+    expect(state.done).toEqual([true, true, true, false]);
+    expect(progressSegments(state)).toEqual(['done', 'done', 'done', 'now']);
+    const calf = moveGroups(names)[0]!;
+    expect(calf.steps.map((step) => progressSegments(state)[step])).toEqual(['done', 'done']);
 
-    const screen = readFileSync('src/features/routines/RoutinePlayer.tsx', 'utf8');
-    expect(screen).toContain('<Button label="Skip" tone="quiet" onPress={onSkip} />');
-    expect(screen).toContain('Alert.alert(SKIP_CONFIRM_TITLE');
-    expect(screen).toContain("style: 'destructive'");
-    expect(screen).toContain('<Button label="Skip rest" onPress={() => { cutNext.current = true; apply(skipRest(player, clocks)); }} />');
-    expect(readFileSync('src/features/routines/copy.ts', 'utf8')).toContain("SKIP_CONFIRM_TITLE = 'Are you sure you want to skip?'");
+    // HIIT rounds read the same done flags: the first two rounds stay done after ending the rest early.
+    const rounds = [0, 0, 1, 1];
+    expect(roundProgress(state, rounds).segments).toEqual(['done', 'now']);
+    expect(roundProgress(endRest(advance(state, clocks).state, clocks).state, rounds).segments).toEqual(['done', 'done']);
+  });
+
+  it('ignores a Done tap straight after the screen changes between move and rest', () => {
+    expect(doneTapAllowed(1_000, 1_000 + DONE_TAP_GUARD_MS - 1)).toBe(false);
+    expect(doneTapAllowed(1_000, 1_000 + DONE_TAP_GUARD_MS)).toBe(true);
+    expect(doneTapAllowed(0, Date.now())).toBe(true);
   });
 
   it('goes back from rest onto the same move, and from a later move to the previous one', () => {
@@ -168,7 +190,11 @@ describe('routine player', () => {
     expect(screen).toContain('MoveProgress');
     expect(screen).toContain('StepList');
     expect(screen).toContain('Nothing is recorded.');
-    expect(screen).toContain('Skip rest');
+    expect(screen).not.toContain('Skip rest');
+    expect(screen).toContain('<DoneTick hint="Ends the rest and starts the next move." onPress={doneOnRest} />');
+    expect(screen).toContain('<DoneTick onPress={doneOnMove} />');
+    // On rest, Back stays in the left half so a tap where Skip sits on a move cannot land on it.
+    expect(screen).toMatch(/onPress=\{doneOnRest\} \/>[\s\S]*?<View style=\{\{ flex: 1 \}\}>\s*<Button label="Back"[\s\S]*?<View style=\{\{ flex: 1 \}\} \/>/);
     expect(screen).toContain('More info');
     expect(screen).not.toContain('Form loop not on this build.');
     expect(screen).not.toContain('DrawnMove');

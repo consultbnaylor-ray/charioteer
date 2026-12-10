@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, AppState, Modal, Platform, Pressable, Switch, Text, View } from 'react-native';
+import { AppState, Modal, Platform, Pressable, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
@@ -28,9 +28,6 @@ import {
   WARM_UP_MINUTES,
   WARM_UP_MOVES,
   WARM_UP_TITLE,
-  SKIP_CONFIRM_CANCEL,
-  SKIP_CONFIRM_SKIP,
-  SKIP_CONFIRM_TITLE,
   hiitRestLine,
   routineSessionKey,
   sessionHeading,
@@ -56,11 +53,11 @@ import {
   back,
   completedCount,
   createPlayer,
+  doneTapAllowed,
   endEarly,
+  endRest,
   formatElapsed,
-  skipAfterConfirm,
-  skipNeedsConfirm,
-  skipRest,
+  skip,
   tickMove,
   tickRest,
   type MoveClock,
@@ -115,13 +112,13 @@ function stopTalk() {
   stopSpeech();
 }
 
-function DoneTick({ onPress }: { onPress: () => void }) {
+function DoneTick({ onPress, hint = 'Marks this move done and moves on.' }: { onPress: () => void; hint?: string }) {
   const theme = useAppTheme();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Done"
-      accessibilityHint="Marks this move done and moves on."
+      accessibilityHint={hint}
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: 88,
@@ -351,8 +348,8 @@ function PlayerSession({ session }: { session: RoutineSession }) {
   playerRef.current = player;
   /** Set by Skip and Back, so the next cue replaces the one being said instead of waiting for it. */
   const cutNext = useRef(false);
-  /** True while the skip question is showing, so a second tap on Skip does not open another. */
-  const askingSkip = useRef(false);
+  /** When the screen last changed between moves and rests, so a double tap on Done cannot also press the next Done. */
+  const changedAt = useRef(0);
   const startedAt = useRef(new Date().toISOString());
   const logId = useRef(randomId());
   const [speechOn, setSpeechOn] = useState(false);
@@ -401,6 +398,7 @@ function PlayerSession({ session }: { session: RoutineSession }) {
       const current = playerRef.current;
       const step = current.phase === 'rest' ? tickRest(current, clocks) : tickMove(current, clocks);
       if (step.state === current) return;
+      if (step.state.phase !== current.phase || step.state.index !== current.index) changedAt.current = Date.now();
       playerRef.current = step.state;
       setPlayer(step.state);
       if (step.event === 'advanced' || step.event === 'finished') buzz();
@@ -496,30 +494,23 @@ function PlayerSession({ session }: { session: RoutineSession }) {
       cutNext.current = false;
       return;
     }
+    const before = playerRef.current;
+    if (step.state.phase !== before.phase || step.state.index !== before.index) changedAt.current = Date.now();
     playerRef.current = step.state;
     setPlayer(step.state);
     if (step.event === 'advanced' || step.event === 'finished') buzz();
   }
 
-  /** Skip a move only after the user confirms. Rest has its own Skip rest button, which never asks. */
-  function onSkip() {
-    const current = playerRef.current;
-    if (!skipNeedsConfirm(current) || askingSkip.current) return;
-    askingSkip.current = true;
-    const askedAt = current.index;
-    const release = () => { askingSkip.current = false; };
-    Alert.alert(SKIP_CONFIRM_TITLE, undefined, [
-      { text: SKIP_CONFIRM_CANCEL, style: 'cancel', onPress: release },
-      {
-        text: SKIP_CONFIRM_SKIP,
-        style: 'destructive',
-        onPress: () => {
-          release();
-          cutNext.current = true;
-          apply(skipAfterConfirm(askedAt, playerRef.current, clocks));
-        },
-      },
-    ], { cancelable: true, onDismiss: release });
+  /** Both Done buttons act at once on the first tap; a second tap straight after the screen changes is ignored. */
+  function doneOnMove() {
+    if (!doneTapAllowed(changedAt.current, Date.now())) return;
+    apply(advance(playerRef.current, clocks));
+  }
+
+  function doneOnRest() {
+    if (!doneTapAllowed(changedAt.current, Date.now())) return;
+    cutNext.current = true;
+    apply(endRest(playerRef.current, clocks));
   }
 
   if (player.phase === 'done' && !cooled) {
@@ -584,12 +575,19 @@ function PlayerSession({ session }: { session: RoutineSession }) {
 
   const footer = resting ? (
     <View style={{ gap: 10 }}>
-      <Button label="Skip rest" onPress={() => { cutNext.current = true; apply(skipRest(player, clocks)); }} />
-      <Button label="Back" tone="quiet" onPress={() => { cutNext.current = true; apply(back(player, clocks)); }} />
+      <DoneTick hint="Ends the rest and starts the next move." onPress={doneOnRest} />
+      {/* Back stays in the left half, where it sits on a move. Full width, it filled the spot where Skip sits on a
+          move, so a tap meant for Skip landed on Back, which un-ticks the set just done. */}
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Button label="Back" tone="quiet" onPress={() => { cutNext.current = true; apply(back(player, clocks)); }} />
+        </View>
+        <View style={{ flex: 1 }} />
+      </View>
     </View>
   ) : (
     <View style={{ gap: 10 }}>
-      <DoneTick onPress={() => apply(advance(player, clocks))} />
+      <DoneTick onPress={doneOnMove} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}>
           <Button
@@ -601,7 +599,7 @@ function PlayerSession({ session }: { session: RoutineSession }) {
           />
         </View>
         <View style={{ flex: 1 }}>
-          <Button label="Skip" tone="quiet" onPress={onSkip} />
+          <Button label="Skip" tone="quiet" onPress={() => { cutNext.current = true; apply(skip(player, clocks)); }} />
         </View>
       </View>
     </View>

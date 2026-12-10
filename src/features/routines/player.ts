@@ -84,20 +84,6 @@ export function skip(state: PlayerState, moves: readonly MoveClock[]): PlayerSte
   return { state: atMove(state, next, moves, state.done), event: 'none' };
 }
 
-/** Skipping a move asks first, because a skipped set stays grey and is not counted. Skipping rest never asks. */
-export function skipNeedsConfirm(state: PlayerState): boolean {
-  return state.phase === 'move';
-}
-
-/**
- * Skip after the user confirms. If the timer has already moved on while the question was showing
- * (a timed set finished, or rest began), nothing happens, so the wrong move is never skipped.
- */
-export function skipAfterConfirm(askedAt: number, state: PlayerState, moves: readonly MoveClock[]): PlayerStep {
-  if (state.phase !== 'move' || state.index !== askedAt) return { state, event: 'none' };
-  return skip(state, moves);
-}
-
 /** From rest, return to the move just ticked and clear that tick. From a move, go to the previous one. */
 export function back(state: PlayerState, moves: readonly MoveClock[]): PlayerStep {
   if (state.phase === 'done') return { state, event: 'none' };
@@ -115,6 +101,21 @@ export function skipRest(state: PlayerState, moves: readonly MoveClock[]): Playe
   const next = state.index + 1;
   if (next >= state.done.length) return { state: { ...state, phase: 'done', secondsLeft: null }, event: 'finished' };
   return { state: atMove(state, next, moves, state.done), event: 'none' };
+}
+
+/** Done on the rest screen: end the rest now and start the next move. Every set already done stays done. */
+export function endRest(state: PlayerState, moves: readonly MoveClock[]): PlayerStep {
+  return skipRest(state, moves);
+}
+
+/**
+ * The move's Done and the rest's Done sit in the same place, so a quick double tap on one would also press the
+ * other. A Done tap within this long of the screen changing between move and rest is ignored.
+ */
+export const DONE_TAP_GUARD_MS = 600;
+
+export function doneTapAllowed(changedAt: number, now: number): boolean {
+  return now - changedAt >= DONE_TAP_GUARD_MS;
 }
 
 /** One second of rest. At zero, the next move starts. */
