@@ -160,10 +160,19 @@ describe('Breath Work and Meditation screen', () => {
   it('plays a short bundled file on a runtime loop, with no scrolling pickers', () => {
     expect(player).toContain('player.loop = true');
     expect(player).toContain("import('expo-audio')");
-    expect(player).toContain("interruptionMode: 'mixWithOthers'");
-    expect(player).toContain('shouldPlayInBackground: MUSIC_PLAYS_WHEN_LOCKED');
+    expect(player).toContain('applyMeditationAudioMode');
+    expect(player).toContain('keepAudioSessionActive: true');
+    expect(player).toContain('setActiveForLockScreen');
+    expect(player).toContain('clearLockScreenControls');
+    expect(player).toContain('lockScreenMetadata(title)');
+    expect(player).not.toContain('MUSIC_PLAYS_WHEN_LOCKED');
     expect(player).not.toMatch(/https?:\/\//);
     for (const source of [breathe, wimHof, music]) expect(source).not.toMatch(/Picker|ScrollView/);
+    const cues = readFileSync('src/audio/wimHofCuePlayer.ts', 'utf8');
+    expect(cues).toContain('ensureCueAudioMode(audio, TESTFLIGHT_SPEECH_ON)');
+    const routine = readFileSync('src/features/routines/routineCuePlayer.ts', 'utf8');
+    expect(routine).not.toContain('setAudioModeAsync');
+    expect(routine).not.toContain('setActiveForLockScreen');
   });
 
   it('does not list the expo-audio config plugin, so the plist and background modes stay as they are', () => {

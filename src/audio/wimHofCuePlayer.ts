@@ -84,6 +84,11 @@ let pending: string | null = null;
 const tails = new Map<CuePlayer, ReturnType<typeof setTimeout>>();
 let unduckTimer: ReturnType<typeof setTimeout> | null = null;
 
+/** True while a clip is loading, speaking, or still draining. Meditation music uses this so it does not deactivate the session under a cue. */
+export function cueIsAudible(): boolean {
+  return current != null || tails.size > 0;
+}
+
 function releasePlayer(player: CuePlayer): void {
   try {
     player.pause();
