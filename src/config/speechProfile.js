@@ -5,7 +5,7 @@ function normalizeBuildProfile(profile) {
   return String(profile ?? '').trim().toLowerCase();
 }
 
-/** The only profile that keeps speech and the audio background mode while the ducking gate is false. */
+/** The only profile that keeps speech while the ducking gate is false. Background audio is separate. */
 function isTestFlightProfile(profile) {
   return normalizeBuildProfile(profile) === 'testflight';
 }
@@ -16,18 +16,24 @@ function isStoreProfile(profile) {
 }
 
 /**
- * Speech and the audio background mode follow the build profile.
+ * Speech follows the build profile.
  * `testflight` stays on. Unset, unknown, and a store profile stay off until the ducking gate is true.
+ * Background audio does not follow this flag.
  */
 function speechOnForProfile(profile, gatePassed) {
   if (isTestFlightProfile(profile)) return true;
   return Boolean(gatePassed);
 }
 
-/** Drops `audio` unless this profile is allowed to speak. `location` stays. */
+/**
+ * Keeps `audio` for meditation music on every profile, including store.
+ * `location` and any other mode stay. Speech does not decide this list.
+ */
 function backgroundModesForBuild(profile, modes, gatePassed) {
+  void profile;
+  void gatePassed;
   const kept = modes.filter((mode) => mode !== 'audio');
-  if (speechOnForProfile(profile, gatePassed)) kept.push('audio');
+  kept.push('audio');
   return kept;
 }
 

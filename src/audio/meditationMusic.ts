@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { TESTFLIGHT_SPEECH_ON } from '@/activity/speakLine';
+import {
+  applyMeditationAudioMode,
+  claimMeditationAudioSession,
+  releaseMeditationAudioSession,
+} from '@/audio/cueAudioMode';
 import { cueDuckGain, onCueDuckChange } from '@/audio/cueDuck';
+import { LOCK_SCREEN_OPTIONS, lockScreenMetadata } from '@/audio/lockScreen';
 import { MEDITATION_SOURCES } from '@/audio/meditationSources';
 import {
   MUSIC_STOP_FADE_MS,
@@ -18,14 +24,17 @@ import {
  *
  * Offline only: the file ships inside the app and nothing is fetched or sent.
  *
- * Lock screen: the iOS `audio` background mode follows the speech gate in app.config.ts.
- * TestFlight has it, so music keeps playing when the phone locks. The App Store build
- * drops it while the gate is false, so music pauses on lock and picks up again when the
- * app comes back. The breathing screens keep the screen awake while they run.
+ * The track keeps playing on the Home Screen and the Lock Screen in every build,
+ * including the App Store build. That does not follow the TestFlight speech flag.
+ * Spoken cues keep their own session mode and are restored when the music stops.
  */
-export const MUSIC_PLAYS_WHEN_LOCKED = TESTFLIGHT_SPEECH_ON;
+
+/** How long to ignore a native pause just after we asked the player to start. */
+const NATIVE_PLAY_GRACE_MS = 800;
 
 const TICK_MS = 200;
+
+type PlaybackStatus = { playing?: boolean };
 
 type Player = {
   play(): void;
@@ -33,6 +42,14 @@ type Player = {
   remove(): void;
   loop: boolean;
   volume: number;
+  playing?: boolean;
+  setActiveForLockScreen?(
+    active: boolean,
+    metadata?: { title?: string; artist?: string },
+    options?: { showSeekForward?: boolean; showSeekBackward?: boolean },
+  ): void;
+  clearLockScreenControls?(): void;
+  addListener?(event: 'playbackStatusUpdate', listener: (status: PlaybackStatus) => void): { remove(): void };
 };
 
 type Clock = { carriedMs: number; startedAt: number | null };
@@ -56,6 +73,32 @@ export type MeditationMusic = {
   stop(fadeMs?: number): void;
 };
 
+function showOnLockScreen(player: Player, title: string) {
+  if (typeof player.setActiveForLockScreen !== 'function') return;
+  try {
+    player.setActiveForLockScreen(true, lockScreenMetadata(title), LOCK_SCREEN_OPTIONS);
+  } catch {
+    // Web, or a player that cannot take the Lock Screen.
+  }
+}
+
+function hideFromLockScreen(player: Player) {
+  if (typeof player.clearLockScreenControls === 'function') {
+    try {
+      player.clearLockScreenControls();
+      return;
+    } catch {
+      // Fall through to the boolean form.
+    }
+  }
+  if (typeof player.setActiveForLockScreen !== 'function') return;
+  try {
+    player.setActiveForLockScreen(false);
+  } catch {
+    // Already released by the native side.
+  }
+}
+
 export function useMeditationMusic(): MeditationMusic {
   const [status, setStatus] = useState<MusicStatus>('stopped');
   const [trackId, setTrackId] = useState<string | null>(null);
@@ -67,6 +110,10 @@ export function useMeditationMusic(): MeditationMusic {
   const fadeRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const generationRef = useRef(0);
   const statusRef = useRef<MusicStatus>('stopped');
+  const sessionTokenRef = useRef(0);
+  const lockTitleRef = useRef<string | null>(null);
+  const heardNativePlayRef = useRef(false);
+  const ignoreNativePauseUntilRef = useRef(0);
 
   function set(next: MusicStatus) {
     statusRef.current = next;
@@ -80,45 +127,101 @@ export function useMeditationMusic(): MeditationMusic {
     fadeRef.current = null;
   }
 
-  function release() {
+  function dropPlayer() {
     clearTimers();
     const player = playerRef.current;
     playerRef.current = null;
-    if (player) {
-      try {
-        player.pause();
-        player.remove();
-      } catch {
-        // Already released by the native side.
-      }
+    if (!player) return;
+    hideFromLockScreen(player);
+    try {
+      player.pause();
+      player.remove();
+    } catch {
+      // Already released by the native side.
     }
+  }
+
+  function finishSession() {
+    const token = sessionTokenRef.current;
+    void import('expo-audio')
+      .then(async (audio) => {
+        const { cueIsAudible } = await import('@/audio/wimHofCuePlayer');
+        await releaseMeditationAudioSession(audio, TESTFLIGHT_SPEECH_ON, token, () => !cueIsAudible());
+      })
+      .catch(() => undefined);
+  }
+
+  function endPlayback() {
+    dropPlayer();
+    finishSession();
+  }
+
+  function refreshLockScreen() {
+    const player = playerRef.current;
+    const title = lockTitleRef.current;
+    if (!player || !title || statusRef.current === 'stopped') return;
+    showOnLockScreen(player, title);
   }
 
   function applyVolume() {
     const player = playerRef.current;
-    if (!player) return;
+    if (!player || statusRef.current !== 'playing') return;
     const now = Date.now();
     const elapsed = clockElapsed(clockRef.current, now);
     if (isListenOver(elapsed, endRef.current)) {
       const done = onEndRef.current;
       hardStop();
+      endPlayback();
       done?.();
       return;
     }
     player.volume = musicVolumeAt(elapsed, endRef.current) * cueDuckGain();
   }
 
+  function syncNativeTransport() {
+    const player = playerRef.current;
+    if (!player || statusRef.current === 'stopped') return;
+    let nativePlaying = false;
+    try {
+      nativePlaying = player.playing === true;
+    } catch {
+      return;
+    }
+    if (nativePlaying) heardNativePlayRef.current = true;
+    if (
+      !nativePlaying
+      && statusRef.current === 'playing'
+      && heardNativePlayRef.current
+      && Date.now() >= ignoreNativePauseUntilRef.current
+    ) {
+      pause();
+      return;
+    }
+    if (nativePlaying && statusRef.current === 'paused') resume();
+  }
+
+  function onTick() {
+    syncNativeTransport();
+    if (statusRef.current === 'playing') applyVolume();
+  }
+
   function startTicking() {
     if (tickRef.current) clearInterval(tickRef.current);
-    tickRef.current = setInterval(applyVolume, TICK_MS);
+    tickRef.current = setInterval(onTick, TICK_MS);
+  }
+
+  function markPlayAsked() {
+    ignoreNativePauseUntilRef.current = Date.now() + NATIVE_PLAY_GRACE_MS;
   }
 
   function hardStop() {
     generationRef.current += 1;
-    release();
+    dropPlayer();
     clockRef.current = { carriedMs: 0, startedAt: null };
     endRef.current = null;
     onEndRef.current = undefined;
+    heardNativePlayRef.current = false;
+    lockTitleRef.current = null;
     setTrackId(null);
     set('stopped');
   }
@@ -127,60 +230,74 @@ export function useMeditationMusic(): MeditationMusic {
     const track = findTrack(id);
     const source = track ? MEDITATION_SOURCES[track.id] : undefined;
     hardStop();
-    if (!track || source == null) return;
+    if (!track || source == null) {
+      finishSession();
+      return;
+    }
+    const token = claimMeditationAudioSession();
+    sessionTokenRef.current = token;
     const generation = generationRef.current;
     endRef.current = endMs;
     onEndRef.current = onEnd;
     clockRef.current = { carriedMs: 0, startedAt: Date.now() };
+    lockTitleRef.current = track.title;
+    heardNativePlayRef.current = false;
     setTrackId(track.id);
     set('playing');
+    markPlayAsked();
     void import('expo-audio')
       .then(async (audio) => {
-        if (generation !== generationRef.current) return;
+        if (generation !== generationRef.current || token !== sessionTokenRef.current) return;
         try {
-          await audio.setAudioModeAsync({
-            playsInSilentMode: true,
-            // Leaves other apps' audio alone. Spoken cues use their own iOS session.
-            interruptionMode: 'mixWithOthers',
-            allowsRecording: false,
-            shouldPlayInBackground: MUSIC_PLAYS_WHEN_LOCKED,
-          });
+          await applyMeditationAudioMode(audio, token);
         } catch {
           // Playback still works with the default session.
         }
-        if (generation !== generationRef.current) return;
-        const player = audio.createAudioPlayer(source) as unknown as Player;
+        if (generation !== generationRef.current || token !== sessionTokenRef.current) return;
+        const player = audio.createAudioPlayer(source, { keepAudioSessionActive: true }) as unknown as Player;
+        if (generation !== generationRef.current || token !== sessionTokenRef.current) {
+          try {
+            player.remove();
+          } catch {
+            // Already released by the native side.
+          }
+          return;
+        }
         player.loop = true;
         player.volume = 0;
         playerRef.current = player;
         if (statusRef.current === 'playing') {
           player.play();
+          showOnLockScreen(player, track.title);
           startTicking();
           applyVolume();
         }
       })
       .catch(() => {
-        if (generation === generationRef.current) hardStop();
+        if (generation !== generationRef.current) return;
+        hardStop();
+        finishSession();
       });
   }
 
   function pause() {
     if (statusRef.current !== 'playing') return;
     clockRef.current = { carriedMs: clockElapsed(clockRef.current, Date.now()), startedAt: null };
-    if (tickRef.current) clearInterval(tickRef.current);
-    tickRef.current = null;
     playerRef.current?.pause();
     set('paused');
+    refreshLockScreen();
   }
 
   function resume() {
     if (statusRef.current !== 'paused') return;
     clockRef.current = { ...clockRef.current, startedAt: Date.now() };
     set('playing');
+    markPlayAsked();
     const player = playerRef.current;
     if (player) {
       player.play();
-      startTicking();
+      refreshLockScreen();
+      if (!tickRef.current) startTicking();
       applyVolume();
     }
   }
@@ -190,6 +307,7 @@ export function useMeditationMusic(): MeditationMusic {
     if (statusRef.current === 'stopped') return;
     if (!player || fadeMs <= 0 || statusRef.current === 'paused') {
       hardStop();
+      finishSession();
       return;
     }
     // Freeze the clock, then ramp from wherever the volume sits now.
@@ -207,7 +325,10 @@ export function useMeditationMusic(): MeditationMusic {
       const since = Date.now() - began;
       const next = fadeOutVolume(from, since, fadeMs);
       if (next <= 0) {
-        release();
+        if (fadeRef.current) clearInterval(fadeRef.current);
+        fadeRef.current = null;
+        lockTitleRef.current = null;
+        endPlayback();
         clockRef.current = { carriedMs: 0, startedAt: null };
         return;
       }
@@ -217,12 +338,13 @@ export function useMeditationMusic(): MeditationMusic {
 
   useEffect(() => {
     const off = onCueDuckChange(() => {
-      if (tickRef.current) applyVolume();
+      if (statusRef.current === 'playing') applyVolume();
     });
     return () => {
       off();
       generationRef.current += 1;
-      release();
+      dropPlayer();
+      finishSession();
     };
   }, []);
 

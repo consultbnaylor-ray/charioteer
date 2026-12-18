@@ -5,10 +5,12 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 import { backgroundModesForBuild, locationPurposeForBuild } from './src/config/speechProfile.js';
 
 /**
- * `EXPO_PUBLIC_BUILD_PROFILE=testflight` keeps the audio background mode.
- * Unset, unknown, and a store profile drop `audio` while the ducking gate is false.
- * `app.json` still lists `audio`. This file is what prebuild applies.
- * The gate is the assignment in src/activity/speakLine.ts. This file reads it
+ * `EXPO_PUBLIC_BUILD_PROFILE=testflight` keeps spoken updates.
+ * Unset, unknown, and a store profile leave speech off while the ducking gate is false,
+ * and the location purpose stays the sentence without spoken updates.
+ * `audio` stays in UIBackgroundModes on every profile so meditation music can play
+ * with the screen locked. `app.json` lists it. This file is what prebuild applies.
+ * The speech gate is the assignment in src/activity/speakLine.ts. This file reads it
  * so the config loader does not have to resolve the app path alias.
  */
 export default ({ config }: ConfigContext): ExpoConfig => {

@@ -176,9 +176,10 @@ describe('activity session', () => {
     expect(speechOnForProfile('store', true)).toBe(true);
     expect(speechOnForProfile(undefined, true)).toBe(true);
     expect(backgroundModesForBuild('testflight', ['location', 'audio'], false)).toEqual(['location', 'audio']);
-    expect(backgroundModesForBuild(undefined, ['location', 'audio'], false)).toEqual(['location']);
-    expect(backgroundModesForBuild('preview', ['location', 'audio'], false)).toEqual(['location']);
-    expect(backgroundModesForBuild('store', ['location', 'audio'], false)).toEqual(['location']);
+    expect(backgroundModesForBuild(undefined, ['location', 'audio'], false)).toEqual(['location', 'audio']);
+    expect(backgroundModesForBuild('preview', ['location', 'audio'], false)).toEqual(['location', 'audio']);
+    expect(backgroundModesForBuild('store', ['location', 'audio'], false)).toEqual(['location', 'audio']);
+    expect(backgroundModesForBuild('store', ['location'], false)).toEqual(['location', 'audio']);
     expect(backgroundModesForBuild('store', ['location', 'audio'], true)).toEqual(['location', 'audio']);
     expect(readFileSync('app.config.ts', 'utf8')).toContain('EXPO_PUBLIC_BUILD_PROFILE');
     expect(readFileSync('app.config.ts', 'utf8')).toContain('backgroundModesForBuild');

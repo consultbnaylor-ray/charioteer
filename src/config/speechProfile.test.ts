@@ -1,6 +1,10 @@
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+
+import { backgroundModesForBuild, locationPurposeForBuild, speechOnForProfile } from '@/config/speechProfile';
+import { LOCATION_WHEN_IN_USE } from '@/domain/outdoorRoute';
 
 function runShipCheck(profile: string | undefined) {
   const script = join(process.cwd(), 'scripts/assert-patches.mjs');
@@ -13,6 +17,23 @@ function runShipCheck(profile: string | undefined) {
     env,
   });
 }
+
+describe('background audio and speech stay separate', () => {
+  it('keeps audio on a store profile while speech and the location sentence stay off', () => {
+    expect(speechOnForProfile('store', false)).toBe(false);
+    expect(speechOnForProfile('testflight', false)).toBe(true);
+    expect(backgroundModesForBuild('store', ['location', 'audio'], false)).toEqual(['location', 'audio']);
+    expect(backgroundModesForBuild('testflight', ['location', 'audio'], false)).toEqual(['location', 'audio']);
+    expect(backgroundModesForBuild('app-store', ['location', 'audio'], false)).toEqual(['location', 'audio']);
+    expect(backgroundModesForBuild('production', ['location', 'audio'], false)).toEqual(['location', 'audio']);
+    const storePurpose = locationPurposeForBuild('store', LOCATION_WHEN_IN_USE, false);
+    expect(storePurpose).not.toContain('spoken');
+    expect(storePurpose).toContain('to track your distance and time,');
+    expect(locationPurposeForBuild('testflight', LOCATION_WHEN_IN_USE, false)).toBe(LOCATION_WHEN_IN_USE);
+    expect(readFileSync('app.config.ts', 'utf8')).toContain('backgroundModesForBuild');
+    expect(readFileSync('app.config.ts', 'utf8')).toContain('locationPurposeForBuild');
+  });
+});
 
 describe('store speech gate', () => {
   it('passes a store profile without speech while the ducking gate is false', () => {

@@ -101,20 +101,20 @@ if (existsSync(speechPath) && existsSync(sheetPath) && existsSync(reviewPath)) {
   const profile = (process.env.EXPO_PUBLIC_BUILD_PROFILE ?? '').trim().toLowerCase();
   const storeTarget = profile === 'store' || profile === 'app-store' || profile === 'production';
   if (!profile) {
-    console.error('EXPO_PUBLIC_BUILD_PROFILE is missing. Unset behaves as the store profile: speech stays off and the audio background mode is omitted. Set EXPO_PUBLIC_BUILD_PROFILE=testflight for an internal TestFlight archive.');
+    console.error('EXPO_PUBLIC_BUILD_PROFILE is missing. Unset behaves as the store profile: speech stays off, and the audio background mode stays for meditation music. Set EXPO_PUBLIC_BUILD_PROFILE=testflight for an internal TestFlight archive.');
     process.exit(1);
   }
   if (profile !== 'testflight' && !storeTarget) {
-    console.error('EXPO_PUBLIC_BUILD_PROFILE is unknown (' + profile + '). An unknown profile behaves as the store profile: speech stays off and the audio background mode is omitted.');
+    console.error('EXPO_PUBLIC_BUILD_PROFILE is unknown (' + profile + '). An unknown profile behaves as the store profile: speech stays off, and the audio background mode stays for meditation music.');
     process.exit(1);
   }
   if (storeTarget && !gatePassed) {
-    // The store archive ships without speech: no spoken choice, no audio background mode,
-    // and a location purpose that does not mention spoken updates (see app.config.ts).
-    console.log('Store profile target: speech is off, the spoken choice is hidden, the audio background mode is omitted and the location purpose does not mention spoken updates. EXPO_PUBLIC_BUILD_PROFILE is ' + profile + '.');
+    // The store archive ships without speech. Audio stays so meditation music can play
+    // with the screen locked. The location purpose does not mention spoken updates.
+    console.log('Store profile target: speech is off, the spoken choice is hidden, the audio background mode stays for meditation music, and the location purpose does not mention spoken updates. EXPO_PUBLIC_BUILD_PROFILE is ' + profile + '.');
   }
   if (!gatePassed) {
-    console.log('NOTE: Speech in an App Store build is blocked until a real phone passes the speech ducking test. EXPO_PUBLIC_BUILD_PROFILE=testflight keeps speech and the audio background mode. A missing or unknown profile exits 1. A store profile builds without speech while the gate is false.');
+    console.log('NOTE: Speech in an App Store build is blocked until a real phone passes the speech ducking test. EXPO_PUBLIC_BUILD_PROFILE=testflight keeps speech. A missing or unknown profile exits 1. A store profile builds without speech while the gate is false. The audio background mode stays for meditation music on every profile.');
   }
 }
 
