@@ -81,7 +81,6 @@ const SPUR_MIN_M = 8;
 export const SKETCH_EPSILON_M = 30;
 const SKETCH_RAW_CAP = 500;
 const MERCATOR_TILE = 512;
-const MAX_POINTS = ROUTE_POINT_CAP;
 
 export type OutdoorKind = 'drawn' | 'craving_walk' | 'loop' | 'point_to_point';
 
@@ -170,8 +169,15 @@ function finitePoint(value: unknown): OutdoorPoint | null {
   return { latitude, longitude };
 }
 
+/**
+ * Finite coordinates only.
+ * A long drawn or snapped line must keep its far end. Slicing at 2,000 points
+ * dropped the return of a 20–30 km loop; closing that shortened line then drew
+ * a straight chord back to the start. Caps that still need a shorter line use
+ * `simplifyLine`, which keeps the first and last points.
+ */
 export function cleanPoints(points: readonly OutdoorPoint[]): OutdoorPoint[] {
-  return points.map((point) => finitePoint(point)).filter((point): point is OutdoorPoint => point != null).slice(0, MAX_POINTS);
+  return points.map((point) => finitePoint(point)).filter((point): point is OutdoorPoint => point != null);
 }
 
 export function metresBetween(a: OutdoorPoint, b: OutdoorPoint): number {
@@ -755,26 +761,39 @@ export function removeRouteSpurs(
   return line;
 }
 
-/** Fills long gaps so a corner-only pencil can be compared with a detailed route. */
+/** Fills long gaps and thins a dense path so a 100-mile line can be compared without a 20,000-point scan. */
 export function densifyLine(points: readonly OutdoorPoint[], stepM = 30): OutdoorPoint[] {
   const line = cleanPoints(points);
   if (line.length < 2) return line.map(copyPoint);
   const step = Math.max(stepM, pathMetres(line) / 300);
-  const out: OutdoorPoint[] = [];
+  const out: OutdoorPoint[] = [copyPoint(line[0]!)];
+  let since = 0;
   for (let index = 1; index < line.length; index += 1) {
-    const from = line[index - 1];
-    const to = line[index];
-    const pieces = Math.max(1, Math.ceil(metresBetween(from, to) / step));
-    for (let part = 0; part < pieces; part += 1) {
-      const t = part / pieces;
-      out.push({
-        latitude: from.latitude + (to.latitude - from.latitude) * t,
-        longitude: from.longitude + (to.longitude - from.longitude) * t,
-      });
+    const from = line[index - 1]!;
+    const to = line[index]!;
+    const leg = metresBetween(from, to);
+    if (leg > step) {
+      const pieces = Math.max(1, Math.ceil(leg / step));
+      for (let part = 1; part < pieces; part += 1) {
+        const t = part / pieces;
+        out.push({
+          latitude: from.latitude + (to.latitude - from.latitude) * t,
+          longitude: from.longitude + (to.longitude - from.longitude) * t,
+        });
+      }
+      out.push(copyPoint(to));
+      since = 0;
+      continue;
+    }
+    since += leg;
+    if (since >= step || index === line.length - 1) {
+      out.push(copyPoint(to));
+      since = 0;
     }
   }
-  const end = line[line.length - 1];
-  if (end) out.push(copyPoint(end));
+  const end = line[line.length - 1]!;
+  const last = out[out.length - 1]!;
+  if (last.latitude !== end.latitude || last.longitude !== end.longitude) out.push(copyPoint(end));
   return out;
 }
 

@@ -57,13 +57,13 @@ describe('footpath emphasis', () => {
 
     const stroke = layer(style, FOOTPATH_STROKE_ID);
     const casing = layer(style, FOOTPATH_CASING_ID);
-    expect(stroke.paint?.['line-color']).toBe('#4A3728');
-    expect(stroke.paint?.['line-dasharray']).toEqual([1.6, 1.15]);
+    expect(stroke.paint?.['line-color']).toBe('#3B2A1C');
+    expect(stroke.paint?.['line-dasharray']).toEqual([2.1, 0.85]);
     expect(stroke.paint?.['line-width']).toEqual([...FOOTPATH_STROKE_WIDTH]);
     expect(stroke.minzoom).toBe(FOOTPATH_MIN_ZOOM);
     expect(stroke.maxzoom).toBe(FOOTPATH_MAX_ZOOM);
     expect(stroke.maxzoom ?? 0).toBeGreaterThan(22);
-    expect(casing.paint?.['line-color']).toBe('#F7F3EA');
+    expect(casing.paint?.['line-color']).toBe('#FFF8EC');
     expect(JSON.stringify(stroke.filter)).toContain('footway');
     expect(JSON.stringify(stroke.filter)).toContain('bridleway');
     expect(JSON.stringify(stroke.filter)).toContain('cycleway');
@@ -82,13 +82,13 @@ describe('footpath emphasis', () => {
 
   it('uses a light dash and a dark casing on the dark map, without removing water', () => {
     const paint = footpathPaint('dark');
-    expect(paint.stroke['line-color']).toBe('#F0D7A8');
-    expect(paint.casing['line-color']).toBe('#5C4A32');
+    expect(paint.stroke['line-color']).toBe('#F6E2B8');
+    expect(paint.casing['line-color']).toBe('#3F3224');
     const style = emphasizeFootpaths(dark, 'dark') as { layers: { id: string }[] };
     expect(style.layers.some((item) => item.id === 'waterway')).toBe(true);
     expect(layer(style, 'waterway').paint?.['line-color']).toBe('#8FB4D4');
     expect(layer(style, 'waterway').paint?.['line-opacity']).toBe(0.8);
-    expect(layer(style, FOOTPATH_STROKE_ID).paint?.['line-color']).toBe('#F0D7A8');
+    expect(layer(style, FOOTPATH_STROKE_ID).paint?.['line-color']).toBe('#F6E2B8');
     expect(emphasizeFootpaths(null, 'light')).toBeNull();
     expect(emphasizeFootpaths('liberty', 'dark')).toBe('liberty');
   });
@@ -107,8 +107,8 @@ describe('footpath emphasis', () => {
         const strokeOpacity = zoomExpressionAt(paint.stroke['line-opacity'], zoom);
         const casingOpacity = zoomExpressionAt(paint.casing['line-opacity'], zoom);
         expect(stroke).toBeGreaterThan(0);
-        expect(stroke).toBeGreaterThanOrEqual(0.8);
-        expect(casing).toBeGreaterThanOrEqual(0.8);
+        expect(stroke).toBeGreaterThanOrEqual(2.4);
+        expect(casing).toBeGreaterThanOrEqual(4.4);
         expect(casing).toBeGreaterThan(stroke);
         expect(strokeOpacity).toBeGreaterThan(0);
         expect(casingOpacity).toBeGreaterThan(0);
@@ -125,5 +125,7 @@ describe('footpath emphasis', () => {
     expect(zoomExpressionAt(FOOTPATH_LINE_OPACITY, 12)).toBeGreaterThan(0);
     expect(zoomExpressionAt(FOOTPATH_LINE_OPACITY, 22)).toBeGreaterThan(0);
     expect(zoomExpressionAt([...FOOTPATH_CASING_WIDTH], 17.5)).toBeGreaterThan(0.8);
+    expect(zoomExpressionAt(FOOTPATH_STROKE_WIDTH, 12)).toBeGreaterThanOrEqual(2.4);
+    expect(zoomExpressionAt(FOOTPATH_STROKE_WIDTH, 13)).toBeGreaterThanOrEqual(2.8);
   });
 });

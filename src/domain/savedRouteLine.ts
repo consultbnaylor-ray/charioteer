@@ -1,11 +1,13 @@
 /**
  * The line kept on a saved route (outdoor_routes.geometry, own row only).
- * It is the snapped line, cut down and rounded. It is never logged.
+ * It is the snapped line, simplified with Douglas-Peucker and rounded. It is never logged.
  */
-import { cleanPoints, simplifyLine, type OutdoorPoint } from './outdoorRoute';
+import { cleanPoints, simplifySketch, type OutdoorPoint } from './outdoorRoute';
 
-/** Enough for a smooth 20 km line on a phone map. The check constraint allows up to 1000. */
+/** Enough for a smooth long line on a phone map. The check constraint allows up to 1000. */
 export const SAVED_LINE_POINT_CAP = 500;
+/** Gentle Douglas-Peucker: keep bends, drop only a few metres of wobble. */
+export const SAVED_LINE_EPSILON_M = 8;
 /** Five decimal places is about 1 m. */
 const SAVED_LINE_DECIMALS = 5;
 
@@ -17,7 +19,7 @@ function rounded(value: number): number {
 
 /** The geometry value to store, or null when there is no line worth keeping. */
 export function savedLineGeometry(points: readonly OutdoorPoint[]): OutdoorPoint[] | null {
-  const line = simplifyLine(cleanPoints(points), SAVED_LINE_POINT_CAP)
+  const line = simplifySketch(cleanPoints(points), SAVED_LINE_EPSILON_M, SAVED_LINE_POINT_CAP)
     .map((point) => ({ latitude: rounded(point.latitude), longitude: rounded(point.longitude) }));
   const kept: OutdoorPoint[] = [];
   for (const point of line) {

@@ -196,7 +196,9 @@ describe('draw strokes', () => {
     const native = readFileSync('src/ui/FootpathMap.tsx', 'utf8');
     const web = readFileSync('src/ui/FootpathMap.web.tsx', 'utf8');
     expect(native).toContain('id="guide" tolerance={0}');
+    expect(native).toContain('id="sketch" tolerance={0}');
     expect(web).toContain('tolerance: 0');
+    expect(web).toContain("row.id === 'sketch'");
     expect(native.indexOf('<DrawCapture')).toBeLessThan(native.indexOf('<DrawViewControls'));
     expect(web.indexOf('<DrawCapture')).toBeLessThan(web.indexOf('<DrawViewControls'));
   });

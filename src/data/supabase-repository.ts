@@ -26,7 +26,7 @@ import { stripJpegBase64, stripJpegLocation } from '@/domain/photoLocation';
 import { HealthUploadError, saveHealthByKind } from '@/domain/healthUpload';
 import { rejectRouteCoordinates } from '@/domain/workoutRoute';
 import { assertRouteFindingAllowed } from '@/data/routeConsentStore';
-import { explainRouteFailure, parseRoutePlaces, parseRoutePlan, retryRouteInvoke, ROUTE_CLIENT_TIMEOUT_MS, ROUTE_SLOW, routeCoordinate, routeInvokeHeaders, SEARCH_SLOW, withDeadline, type RoutePlace, type RoutePlan, type RoutePlanInput } from '@/domain/findRoute';
+import { explainRouteFailure, parseRoutePlaces, parseRoutePlan, retryRouteInvoke, ROUTE_CLIENT_TIMEOUT_MS, routeClientTimeoutMs, ROUTE_SLOW, routeCoordinate, routeInvokeHeaders, SEARCH_SLOW, withDeadline, type RoutePlace, type RoutePlan, type RoutePlanInput } from '@/domain/findRoute';
 import { routePlanBody } from '@/domain/routeAdjust';
 import { buddyPhotoCaption, gratitudeLineFromSharedCaption, type SharedPhotoCard } from '@/domain/sharedPhotos';
 import {
@@ -3578,7 +3578,7 @@ export class SupabaseRepository implements Repository {
           Authorization: `Bearer ${token}`,
           ...(routeInvokeHeaders(attempt) ?? {}),
         },
-      })), ROUTE_CLIENT_TIMEOUT_MS, ROUTE_SLOW);
+      })), routeClientTimeoutMs(input.sketch), ROUTE_SLOW);
       const plan = parseRoutePlan(invoked.data);
       if (plan) return plan;
       throw new UserFacingError(await explainRouteFailure(invoked.error), 'generic');

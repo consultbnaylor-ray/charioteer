@@ -71,8 +71,23 @@ export const ROUTE_SLOW = 'The route took too long. Nothing was saved.';
 
 export const DRAW_TOO_SHORT = 'Draw a longer line.';
 
-/** One client wait for a route or a place search. The edge function stops at 12 seconds. */
+/** One client wait for a short route or a place search. Each provider call stops at 12 seconds. */
 export const ROUTE_CLIENT_TIMEOUT_MS = 15_000;
+/** A 100-mile sketch is split into many provider calls, so the phone waits longer than a short snap. */
+export const ROUTE_CLIENT_TIMEOUT_MAX_MS = 120_000;
+
+/**
+ * How long the phone waits for a route. A short snap stays at 15 seconds.
+ * A long drawn line is chunked on the server, so the wait grows with its length
+ * and stops at two minutes.
+ */
+export function routeClientTimeoutMs(sketch?: readonly OutdoorPoint[] | null): number {
+  if (!sketch || sketch.length < 2) return ROUTE_CLIENT_TIMEOUT_MS;
+  const lengthM = pathMetres(sketch);
+  if (!Number.isFinite(lengthM) || lengthM <= 20_000) return ROUTE_CLIENT_TIMEOUT_MS;
+  const extraMs = Math.ceil((lengthM - 20_000) / 1_000) * 500;
+  return Math.min(ROUTE_CLIENT_TIMEOUT_MAX_MS, ROUTE_CLIENT_TIMEOUT_MS + extraMs);
+}
 
 export const ROUTE_FINDING_OFF = 'Route finding is off.';
 
@@ -525,7 +540,7 @@ export function mockRoute(input: RoutePlanInput): RoutePlan | null {
       distanceM,
       durationMinutes: Math.max(1, Math.round(distanceM / PACE_M_PER_MIN[input.mode])),
       ascentM: null,
-      points: sketch.slice(0, 2000),
+      points: sketch,
       snappedStart: null,
       snapDistanceM: null,
     };

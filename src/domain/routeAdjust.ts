@@ -1,7 +1,7 @@
 import { isoDay } from '@/domain/dates';
 import type { RoutePlace } from '@/domain/findRoute';
 import { ROUTE_OFFLINE, ROUTE_SNAP_LIMIT, type RoutePlan, type RoutePlanInput } from '@/domain/findRoute';
-import { simplifyLine, sketchWaypoints, type OutdoorPoint } from '@/domain/outdoorRoute';
+import { simplifyLine, simplifySketch, sketchWaypoints, type OutdoorPoint } from '@/domain/outdoorRoute';
 import { ORS_SKETCH_POINT_CAP } from '@/domain/routeLengthLimit';
 
 export const VIA_POINT_CAP = 5;
@@ -324,6 +324,13 @@ function capVia(points: readonly OutdoorPoint[]): OutdoorPoint[] {
   return simplifyLine(clean, VIA_POINT_CAP);
 }
 
+/** Intent points for a long drawing. Over the server cap, Douglas-Peucker keeps the ends and the bends. */
+function intentSketchForSend(points: readonly OutdoorPoint[]): OutdoorPoint[] {
+  const clean = points.map((point) => ({ latitude: point.latitude, longitude: point.longitude }));
+  if (clean.length <= ORS_SKETCH_POINT_CAP) return clean;
+  return simplifySketch(clean, 8, ORS_SKETCH_POINT_CAP);
+}
+
 export function routePlanBody(input: RoutePlanInput): {
   action: 'route';
   mode: RoutePlanInput['mode'];
@@ -349,7 +356,7 @@ export function routePlanBody(input: RoutePlanInput): {
     via: capVia(input.via ?? []),
     preferPaths: input.preferPaths === true,
     sketch: input.intent === true
-      ? (input.sketch ?? []).slice(0, ORS_SKETCH_POINT_CAP).map((point) => ({ latitude: point.latitude, longitude: point.longitude }))
+      ? intentSketchForSend(input.sketch ?? [])
       : sketchWaypoints(input.sketch ?? []),
     ...(input.requestId ? { requestId: input.requestId } : {}),
     ...(input.intent === true ? { intent: true as const } : {}),

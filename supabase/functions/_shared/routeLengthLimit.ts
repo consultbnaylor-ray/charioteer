@@ -231,6 +231,23 @@ export function distanceToLineM(point: PlaceLike, line: readonly PlaceLike[]): n
  * treated as leftover, because the snapped line stopped there.
  * The first point is the last covered join, so the pieces share an end.
  */
+/** Keep the shape of a long line for coverage checks, without scanning every vertex twice. */
+function sampleIndexed(points: readonly PlaceLike[], stepM: number, cap: number): { point: PlaceLike; index: number }[] {
+  if (points.length === 0) return [];
+  const out: { point: PlaceLike; index: number }[] = [{ point: points[0]!, index: 0 }];
+  let since = 0;
+  for (let index = 1; index < points.length - 1; index += 1) {
+    since += haversineM(points[index - 1]!, points[index]!);
+    if (since < stepM) continue;
+    out.push({ point: points[index]!, index });
+    since = 0;
+    if (out.length >= cap - 1) break;
+  }
+  const last = points.length - 1;
+  if (out[out.length - 1]?.index !== last) out.push({ point: points[last]!, index: last });
+  return out;
+}
+
 export function uncoveredSketchTail(
   sketch: readonly PlaceLike[],
   routed: readonly PlaceLike[],
@@ -240,25 +257,31 @@ export function uncoveredSketchTail(
   const line = routed.filter((point) => Number.isFinite(point.latitude) && Number.isFinite(point.longitude));
   if (drawn.length < 2 || line.length < 2) return [];
   const threshold = Math.max(1, farM);
+  // A 100-mile dense path can have 20,000 vertices. Coverage is checked on a
+  // stepped sample; the returned tail is still the original drawing.
+  const drawnSample = sampleIndexed(drawn, 40, 2_000);
+  const routeSample = sampleIndexed(line, 40, 4_000).map((item) => item.point);
   const covered: boolean[] = [];
   const along: number[] = [];
-  for (const point of drawn) {
-    const near = distanceToLineM(point, line) <= threshold;
+  for (const item of drawnSample) {
+    const near = distanceToLineM(item.point, routeSample) <= threshold;
     covered.push(near);
-    along.push(near ? alongLineM(point, line) : 0);
+    along.push(near ? alongLineM(item.point, routeSample) : 0);
   }
-  const routeEnd = pathLengthM(line);
+  const routeEnd = pathLengthM(routeSample);
   let start = -1;
-  for (let index = 0; index < drawn.length; index += 1) {
+  for (let index = 0; index < drawnSample.length; index += 1) {
     if (covered[index]) {
       start = index;
       continue;
     }
     if (start < 0) continue;
     let end = index;
-    while (end < drawn.length && !covered[end]) end += 1;
-    const after = end < drawn.length ? end : -1;
-    const run = drawn.slice(start, after >= 0 ? after + 1 : drawn.length);
+    while (end < drawnSample.length && !covered[end]) end += 1;
+    const after = end < drawnSample.length ? end : -1;
+    const from = drawnSample[start]!.index;
+    const to = after >= 0 ? drawnSample[after]!.index : drawn.length - 1;
+    const run = drawn.slice(from, to + 1);
     if (pathLengthM(run) >= threshold) {
       const afterAlong = after >= 0 ? along[after]! : -1;
       if (after < 0 || afterAlong >= routeEnd - threshold) return run;

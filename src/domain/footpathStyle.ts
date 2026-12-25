@@ -6,12 +6,13 @@ import type { MapScheme } from '@/domain/outdoorRoute';
  * with a light casing on the light map so the dash reads on green.
  * Streams stay on the map, quieter than the paths.
  *
- * OpenMapTiles 3.16 (the OpenFreeMap planet tiles) does not put ordinary footways in the
- * transportation layer below zoom 14. Zoom 12 and 13 include highway=path and highway=track
- * only when the way is named or part of a hiking route. Zoom 11 and below include neither.
- * The overlay therefore starts at 12, where the first of those ways exist, and stays on
- * through zoom 22 while the map overzooms the zoom-14 tiles. The width stops run across
- * that whole range so the dash never falls through a gap or shrinks to nothing.
+ * OpenMapTiles (the OpenFreeMap planet tiles) does not put ordinary footways in the
+ * transportation layer below zoom 14. Zoom 12 includes highway=path and highway=track
+ * only when the way is on a national or international hiking route. Zoom 13 adds named
+ * paths, sac_scale, and regional routes. Zoom 11 and below include neither, so the
+ * overlay cannot invent those missing ways. It starts at 12, where the first of those
+ * ways exist, and stays on through zoom 22 while the map overzooms the zoom-14 tiles.
+ * Widths at 12–14 are thick enough to read on a zoomed-out 10–30 km hill sketch.
  */
 
 export const FOOTPATH_CASING_ID = 'charioteer-path-casing';
@@ -34,35 +35,35 @@ export const FOOTPATH_FILTER = [
   ],
 ] as const;
 
-/** At least 1 px from zoom 12, then a stop at every zoom through 22. No stop is 0. */
+/** Thick enough to read from zoom 12, then a stop at every zoom through 22. No stop is 0. */
 export const FOOTPATH_STROKE_WIDTH = [
   'interpolate', ['linear'], ['zoom'],
-  12, 1,
-  13, 1.35,
-  14, 1.75,
-  15, 2.2,
-  16, 2.7,
-  17, 3.25,
-  18, 3.85,
-  19, 4.5,
-  20, 5.2,
-  21, 5.9,
-  22, 6.6,
+  12, 2.4,
+  13, 2.8,
+  14, 3.2,
+  15, 3.6,
+  16, 4.1,
+  17, 4.6,
+  18, 5.1,
+  19, 5.6,
+  20, 6.1,
+  21, 6.6,
+  22, 7.1,
 ] as const;
 
 export const FOOTPATH_CASING_WIDTH = [
   'interpolate', ['linear'], ['zoom'],
-  12, 2.8,
-  13, 3.2,
-  14, 3.6,
-  15, 4,
-  16, 4.5,
-  17, 5.1,
-  18, 5.7,
-  19, 6.3,
-  20, 7,
-  21, 7.7,
-  22, 8.4,
+  12, 4.4,
+  13, 4.9,
+  14, 5.4,
+  15, 5.9,
+  16, 6.4,
+  17, 6.9,
+  18, 7.4,
+  19, 7.9,
+  20, 8.4,
+  21, 8.9,
+  22, 9.4,
 ] as const;
 
 /** Solid across the same zooms. A stop of 0 would hide the dash. */
@@ -105,14 +106,14 @@ export function footpathPaint(scheme: MapScheme): { casing: Record<string, unkno
   const light = scheme !== 'dark';
   return {
     casing: {
-      'line-color': light ? '#F7F3EA' : '#5C4A32',
+      'line-color': light ? '#FFF8EC' : '#3F3224',
       'line-width': [...FOOTPATH_CASING_WIDTH],
       'line-opacity': [...FOOTPATH_LINE_OPACITY],
     },
     stroke: {
-      'line-color': light ? '#4A3728' : '#F0D7A8',
+      'line-color': light ? '#3B2A1C' : '#F6E2B8',
       'line-width': [...FOOTPATH_STROKE_WIDTH],
-      'line-dasharray': [1.6, 1.15],
+      'line-dasharray': [2.1, 0.85],
       'line-opacity': [...FOOTPATH_LINE_OPACITY],
     },
   };
