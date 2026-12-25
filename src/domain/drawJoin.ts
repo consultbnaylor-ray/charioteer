@@ -189,6 +189,39 @@ function joinLine(line: OutdoorPoint[], next: readonly OutdoorPoint[]): OutdoorP
   return [...line, ...next.slice(skip).map((point) => ({ ...point }))];
 }
 
+/** A snap that ends this close to the kept end is joined; a longer miss is not a straight chord. */
+const FILL_JOIN_M = 40;
+
+function fillFollowsDrawing(routed: readonly OutdoorPoint[], fill: readonly OutdoorPoint[]): boolean {
+  if (routed.length < 2 || fill.length < 2) return false;
+  return metresBetween(last(routed), last(fill)) > FILL_JOIN_M;
+}
+
+/**
+ * Join a routed gap onto the line. A short miss to the kept end is closed.
+ * A long miss follows the drawing for the remainder instead of a straight chord
+ * across unrouted ground.
+ */
+function joinFill(line: OutdoorPoint[], routed: readonly OutdoorPoint[], fill: readonly OutdoorPoint[]): OutdoorPoint[] {
+  let next = joinLine(line, routed);
+  if (fill.length < 2 || next.length === 0) return next;
+  const end = last(fill);
+  const here = last(next);
+  const gap = metresBetween(here, end);
+  if (gap < 1) return next;
+  if (gap <= FILL_JOIN_M) return joinLine(next, [end]);
+  let best = 0;
+  let bestM = Number.POSITIVE_INFINITY;
+  fill.forEach((point, index) => {
+    const metres = metresBetween(here, point);
+    if (metres < bestM) {
+      bestM = metres;
+      best = index;
+    }
+  });
+  return joinLine(next, fill.slice(best));
+}
+
 /**
  * What Recalculate routes after a wipe. Kept pieces pass through untouched. Each gap
  * between kept pieces becomes one fill: the kept end, any strokes drawn in that gap in
@@ -315,8 +348,8 @@ export async function recalculateWiped(input: {
     if (result.keptDrawn) keptDrawn = true;
     if (!base) base = result.plan;
     // The routed fill runs from one loose end to the other, so the kept pieces join on either side.
-    line = joinLine(line, result.points);
-    line = joinLine(line, [last(part.points)]);
+    if (fillFollowsDrawing(result.points, part.points)) keptDrawn = true;
+    line = joinFill(line, result.points, part.points);
   }
   const points = copy(line);
   if (points.length < 2 || !base) return { ok: false, limit: false, error: new Error('short') };

@@ -18,8 +18,11 @@ export const RUBBER_RADIUS_PX = 24;
 /** The rubber never shrinks below this on the ground, so a zoomed-in wipe still catches a line. */
 export const RUBBER_MIN_M = 3;
 
-/** And never grows past this, so a zoomed-out wipe cannot take a whole route by accident. */
-export const RUBBER_MAX_M = 1500;
+/**
+ * And never grows past this, so a zoomed-out wipe cannot take a whole route by
+ * accident. 1,500 m on a 20–30 km hill loop swallowed both sides of the valley.
+ */
+export const RUBBER_MAX_M = 400;
 
 /** The tile size MapLibre uses for its zoom levels (see viewToPoint). */
 const MERCATOR_TILE = 512;

@@ -464,7 +464,7 @@ function paintMapLayers(map: LibreMap, input: PaintInput) {
     if (source) source.setData(data);
     else {
       // Default tolerance runs Douglas-Peucker and turns a finger curve into long chords.
-      map.addSource(row.id, row.id === 'guide' || row.id === 'gap' ? { type: 'geojson', data, tolerance: 0 } : { type: 'geojson', data });
+      map.addSource(row.id, row.id === 'guide' || row.id === 'gap' || row.id === 'sketch' || row.id === 'saved' || row.id === 'track' ? { type: 'geojson', data, tolerance: 0 } : { type: 'geojson', data });
     }
     if (map.getLayer(String(row.layer.id))) {
       const paint = row.layer.paint as Record<string, unknown>;

@@ -532,16 +532,17 @@ function NativeCanvas({
       }}
     >
       <maps.Camera ref={camera} initialViewState={{ center: [place.longitude, place.latitude], zoom: place.zoom }} />
-      <maps.GeoJSONSource id="saved" data={savedLineCollection(routes)} />
+      <maps.GeoJSONSource id="saved" tolerance={0} data={savedLineCollection(routes)} />
       <maps.Layer id="saved-line" type="line" source="saved" paint={{ 'line-color': green, 'line-width': 4 }} />
-      <maps.GeoJSONSource id="sketch" data={sketchPieces ? sketchLinesCollection(sketchPieces) : sketchLineCollection(sketch)} />
+      {/* tolerance 0: default Douglas-Peucker turns a long snapped loop into a chord across the hill. */}
+      <maps.GeoJSONSource id="sketch" tolerance={0} data={sketchPieces ? sketchLinesCollection(sketchPieces) : sketchLineCollection(sketch)} />
       <maps.Layer
         id="sketch-line"
         type="line"
         source="sketch"
         paint={{ 'line-color': green, 'line-width': 6 }}
       />
-      <maps.GeoJSONSource id="track" data={trackLineCollection(track)} />
+      <maps.GeoJSONSource id="track" tolerance={0} data={trackLineCollection(track)} />
       <maps.Layer id="track-line" type="line" source="track" paint={{ 'line-color': walked, 'line-width': 5 }} />
       <maps.GeoJSONSource id="start" data={startCollection(routes, sketch, startPoint)} />
       <maps.Layer

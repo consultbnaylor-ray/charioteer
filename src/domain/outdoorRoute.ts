@@ -81,7 +81,6 @@ const SPUR_MIN_M = 8;
 export const SKETCH_EPSILON_M = 30;
 const SKETCH_RAW_CAP = 500;
 const MERCATOR_TILE = 512;
-const MAX_POINTS = ROUTE_POINT_CAP;
 
 export type OutdoorKind = 'drawn' | 'craving_walk' | 'loop' | 'point_to_point';
 
@@ -170,8 +169,15 @@ function finitePoint(value: unknown): OutdoorPoint | null {
   return { latitude, longitude };
 }
 
+/**
+ * Finite coordinates only.
+ * A long drawn or snapped line must keep its far end. Slicing at 2,000 points
+ * dropped the return of a 20–30 km loop; closing that shortened line then drew
+ * a straight chord back to the start. Caps that still need a shorter line use
+ * `simplifyLine`, which keeps the first and last points.
+ */
 export function cleanPoints(points: readonly OutdoorPoint[]): OutdoorPoint[] {
-  return points.map((point) => finitePoint(point)).filter((point): point is OutdoorPoint => point != null).slice(0, MAX_POINTS);
+  return points.map((point) => finitePoint(point)).filter((point): point is OutdoorPoint => point != null);
 }
 
 export function metresBetween(a: OutdoorPoint, b: OutdoorPoint): number {
