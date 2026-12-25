@@ -189,7 +189,7 @@ function segmentMetres(point: OutdoorPoint, start: OutdoorPoint, end: OutdoorPoi
  */
 export function intentMissM(line: readonly OutdoorPoint[], routed: readonly OutdoorPoint[]): number {
   const drawn = densifyLine(line, 40);
-  const route = cleanPoints(routed);
+  const route = densifyLine(routed, 40);
   if (route.length < 2) return Number.POSITIVE_INFINITY;
   let worst = 0;
   for (const point of drawn) {
