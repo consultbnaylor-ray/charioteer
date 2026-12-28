@@ -141,14 +141,26 @@ export function splitChunkInHalf(points: readonly PlaceLike[]): [PlaceLike[], Pl
 export function stitchRoutedPoints(pieces: readonly (readonly PlaceLike[])[]): PlaceLike[] {
   const line: PlaceLike[] = [];
   for (const piece of pieces) {
+    let first = true;
     for (const point of piece) {
       const last = line[line.length - 1];
       if (last && haversineM(last, point) < 8) {
-        line[line.length - 1] = point;
+        // A shared join takes the newer end. A dense run inside one piece keeps
+        // the earlier point, so a restored drawing does not walk off a corner.
+        if (first) line[line.length - 1] = point;
+        first = false;
         continue;
       }
       line.push(point);
+      first = false;
     }
+  }
+  const lastPiece = pieces[pieces.length - 1];
+  const finish = lastPiece?.[lastPiece.length - 1];
+  const end = line[line.length - 1];
+  if (finish && end && (finish.latitude !== end.latitude || finish.longitude !== end.longitude)) {
+    if (haversineM(end, finish) < 8) line[line.length - 1] = finish;
+    else line.push(finish);
   }
   return line;
 }
@@ -269,6 +281,7 @@ export function uncoveredSketchTail(
     along.push(near ? alongLineM(item.point, routeSample) : 0);
   }
   const routeEnd = pathLengthM(routeSample);
+  const routeClosed = haversineM(routeSample[0]!, routeSample[routeSample.length - 1]!) <= threshold;
   let start = -1;
   for (let index = 0; index < drawnSample.length; index += 1) {
     if (covered[index]) {
@@ -285,6 +298,10 @@ export function uncoveredSketchTail(
     if (pathLengthM(run) >= threshold) {
       const afterAlong = after >= 0 ? along[after]! : -1;
       if (after < 0 || afterAlong >= routeEnd - threshold) return run;
+      // A closed drawing that the snap only followed halfway comes back to the
+      // start. That rejoin sits at along ≈ 0, not at the route end, so an
+      // end-only check treated the whole return as a mid-route gap and dropped it.
+      if (!routeClosed && afterAlong <= threshold) return run;
     }
     index = Math.max(index, end - 1);
   }

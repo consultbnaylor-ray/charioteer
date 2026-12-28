@@ -30,6 +30,8 @@ import {
 } from '@/domain/outdoorRoute';
 import { flyWhenReady, jumpWhenReady, pageScrollForMapTouch, useHeldCamera, type HeldCamera } from '@/ui/mapCamera';
 import { MapFrame } from '@/ui/MapChrome';
+import { useFarFootpaths } from '@/ui/farFootpaths';
+import { footpathPaint } from '@/domain/footpathStyle';
 import { useFootpathStyle, useMapScheme } from '@/ui/mapStyle';
 import { T, useScreenScroller } from '@/ui/ui';
 
@@ -380,9 +382,21 @@ function NativeCanvas({
   const walked = trackLineColour(scheme);
   const place = held.current;
   const [zoom, setZoom] = useState(held.current.zoom);
+  const [mapSize, setMapSize] = useState({ width: 0, height: 0 });
+  const [cameraEpoch, setCameraEpoch] = useState(0);
   useEffect(() => {
     setZoom(held.current.zoom);
   }, [held, frameTick, restoreTick]);
+  const farPaths = useFarFootpaths({
+    styleUrl: openFreeMapStyle(scheme),
+    longitude: held.current.longitude,
+    latitude: held.current.latitude,
+    zoom,
+    width: mapSize.width,
+    height: mapSize.height || height,
+  });
+  void cameraEpoch;
+  const farPaint = footpathPaint(scheme);
 
   const holdPage = (fingerDown: boolean) => {
     if (drawRef.current?.enabled) {
@@ -432,6 +446,7 @@ function NativeCanvas({
     remember(place);
     jumpWhenReady(camera.current, place);
     setZoom(place.zoom);
+    setCameraEpoch((value) => value + 1);
   }
 
   function zoomTo(nextZoom: number) {
@@ -495,6 +510,7 @@ function NativeCanvas({
         };
         const previous = laidOut.current;
         laidOut.current = next;
+        setMapSize(next);
         if (Math.abs(next.width - previous.width) > 2 || Math.abs(next.height - previous.height) > 2) {
           measureState.current = freshOverlayMeasure();
           publishBox(null);
@@ -521,6 +537,8 @@ function NativeCanvas({
         const zoom = event.nativeEvent?.zoom;
         if (!center || center.length < 2 || typeof zoom !== 'number') return;
         remember({ longitude: center[0], latitude: center[1], zoom });
+        setZoom(zoom);
+        setCameraEpoch((value) => value + 1);
         moved.current?.();
       }}
       onPress={(event: unknown) => {
@@ -532,6 +550,28 @@ function NativeCanvas({
       }}
     >
       <maps.Camera ref={camera} initialViewState={{ center: [place.longitude, place.latitude], zoom: place.zoom }} />
+      <maps.GeoJSONSource id="far-paths" tolerance={0} data={farPaths} />
+      <maps.Layer
+        id="far-path-casing"
+        type="line"
+        source="far-paths"
+        paint={{
+          'line-color': farPaint.casing['line-color'] as string,
+          'line-width': farPaint.casing['line-width'] as number[],
+          'line-opacity': farPaint.casing['line-opacity'] as number[],
+        }}
+      />
+      <maps.Layer
+        id="far-path-stroke"
+        type="line"
+        source="far-paths"
+        paint={{
+          'line-color': farPaint.stroke['line-color'] as string,
+          'line-width': farPaint.stroke['line-width'] as number[],
+          'line-opacity': farPaint.stroke['line-opacity'] as number[],
+          'line-dasharray': farPaint.stroke['line-dasharray'] as number[],
+        }}
+      />
       <maps.GeoJSONSource id="saved" tolerance={0} data={savedLineCollection(routes)} />
       <maps.Layer id="saved-line" type="line" source="saved" paint={{ 'line-color': green, 'line-width': 4 }} />
       {/* tolerance 0: default Douglas-Peucker turns a long snapped loop into a chord across the hill. */}

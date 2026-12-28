@@ -58,6 +58,20 @@ describe('a dropped end of a drawing is put back', () => {
     expect(pathLengthM(filled.points)).toBeGreaterThan(pathLengthM(routed) + 800);
   });
 
+  it('puts the return back when a closed loop snap stops halfway and the drawing comes home', () => {
+    const west = offset(-4000, 0);
+    const south = offset(-4000, -3500);
+    const east = offset(0, -3500);
+    const sketch = dense([origin, west, south, east, origin]);
+    const routed = dense([origin, west]);
+    expect(pathLengthM(uncoveredSketchTail(sketch, routed))).toBeGreaterThan(3_000);
+    const filled = appendUncoveredSketchTail(routed, sketch);
+    expect(filled.keptDrawn).toBe(true);
+    expect(nearest(filled.points, south)).toBeLessThan(30);
+    expect(nearest(filled.points, east)).toBeLessThan(30);
+    expect(pathLengthM(filled.points)).toBeGreaterThan(pathLengthM(routed) + 3_000);
+  });
+
   it('does not replace a mid-route detour when the later drawing is still on the route', () => {
     const mid = offset(0, -2000);
     const end = offset(0, -4000);
