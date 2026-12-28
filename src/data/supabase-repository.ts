@@ -36,7 +36,7 @@ import {
   isAlreadyUploadedError,
 } from '@/domain/buddyPhotoSend';
 import { savedLineRejected, withSavedLine, withoutSavedLine } from '@/domain/savedRouteLine';
-import { liveOutdoorRouteInsert, outdoorRouteFromDraft, outdoorRouteFromRow, outdoorRouteInsert, outdoorRouteRename, outdoorRouteReplace, routeGeometryStillRequired, routeShapeRejected, routeTableMissing, routeTitleOf, type OutdoorRouteDraft } from '@/domain/outdoorRoute';
+import { clampOutdoorRouteRowForLegacyChecks, liveOutdoorRouteInsert, outdoorRouteFromDraft, outdoorRouteFromRow, outdoorRouteInsert, outdoorRouteRename, outdoorRouteReplace, outdoorRouteRowNeedsLegacyClamp, outdoorRouteSaveProblem, routeGeometryStillRequired, routeShapeRejected, routeTableMissing, routeTitleOf, savedRouteLegacyLimitRejected, type OutdoorRouteDraft } from '@/domain/outdoorRoute';
 import { ROUTE_NEEDS_NAME, ROUTE_UPDATE_GRANT_LINE } from '@/domain/savedRoute';
 import { GARMIN_PERMISSION, readGarminRefreshBody } from '@/domain/healthRefresh';
 const GARMIN_HISTORY_KEY = 'charioteer.garmin.historyRefusedAt';
@@ -3516,8 +3516,10 @@ export class SupabaseRepository implements Repository {
   async saveOutdoorRoute(input: OutdoorRouteDraft): Promise<void> {
     const userId = this.snapshot.session?.userId ?? await this.userId();
     const id = input.id?.trim() || randomId();
+    const problem = outdoorRouteSaveProblem(input);
+    if (problem) throw new UserFacingError(problem, 'generic');
     const bare = outdoorRouteInsert(userId, id, input);
-    if (!bare) throw new UserFacingError('A route needs a name and at least two points.', 'generic');
+    if (!bare) throw new UserFacingError('Could not save that route.', 'generic');
     const lined = withSavedLine(bare, input.points);
     const before = this.snapshot.outdoorRoutes;
     const saved = outdoorRouteFromRow({ ...lined, created_at: new Date().toISOString() });
@@ -3531,6 +3533,13 @@ export class SupabaseRepository implements Repository {
       if (unlined) this.emit({ ...this.snapshot, outdoorRoutes: [unlined, ...before.filter((item) => item.id !== id)] });
       ({ error } = await this.client.from('outdoor_routes').insert(row));
     }
+    if (error && savedRouteLegacyLimitRejected(error.message ?? '') && outdoorRouteRowNeedsLegacyClamp(row)) {
+      // The long-route checks are not applied yet. Keep the line, and fit the old 200 km / 240 min caps.
+      row = clampOutdoorRouteRowForLegacyChecks(row);
+      const clamped = outdoorRouteFromRow({ ...row, created_at: new Date().toISOString() });
+      if (clamped) this.emit({ ...this.snapshot, outdoorRoutes: [clamped, ...before.filter((item) => item.id !== id)] });
+      ({ error } = await this.client.from('outdoor_routes').insert(row));
+    }
     if (!error) return;
     if (routeGeometryStillRequired(error.message ?? '')) {
       this.emit({ ...this.snapshot, outdoorRoutes: before });
@@ -3538,9 +3547,16 @@ export class SupabaseRepository implements Repository {
     }
     if (routeShapeRejected(error.message ?? '')) {
       const live = liveOutdoorRouteInsert(userId, id, input);
+      let liveRow = live;
       const stored = live ? outdoorRouteFromRow({ ...live, created_at: new Date().toISOString() }) : null;
       if (stored) this.emit({ ...this.snapshot, outdoorRoutes: [stored, ...before.filter((item) => item.id !== id)] });
-      const retry = live ? await this.client.from('outdoor_routes').insert(live) : { error: { message: 'short' } };
+      let retry = liveRow ? await this.client.from('outdoor_routes').insert(liveRow) : { error: { message: 'short' } };
+      if (retry.error && liveRow && savedRouteLegacyLimitRejected(retry.error.message ?? '') && outdoorRouteRowNeedsLegacyClamp(liveRow)) {
+        liveRow = clampOutdoorRouteRowForLegacyChecks(liveRow);
+        const clamped = outdoorRouteFromRow({ ...liveRow, created_at: new Date().toISOString() });
+        if (clamped) this.emit({ ...this.snapshot, outdoorRoutes: [clamped, ...before.filter((item) => item.id !== id)] });
+        retry = await this.client.from('outdoor_routes').insert(liveRow);
+      }
       if (!retry.error) return;
       this.emit({ ...this.snapshot, outdoorRoutes: before });
       throw new UserFacingError(
@@ -3649,7 +3665,10 @@ export class SupabaseRepository implements Repository {
     const existing = before.find((item) => item.id === id);
     if (!existing) throw new UserFacingError('Could not save that route.', 'generic');
     const drafted = outdoorRouteFromDraft(id, { ...input, title: input.title || existing.title });
-    if (!drafted) throw new UserFacingError('Could not save that route.', 'generic');
+    if (!drafted) {
+      const problem = outdoorRouteSaveProblem({ ...input, title: input.title || existing.title });
+      throw new UserFacingError(problem ?? 'Could not save that route.', 'generic');
+    }
     const saved = { ...drafted, createdAt: existing.createdAt, ascentM: input.ascentM ?? null };
     const patch = withSavedLine(outdoorRouteReplace(saved, input.ascentM ?? null, new Date().toISOString()), saved.points);
     this.emit({
@@ -3675,6 +3694,23 @@ export class SupabaseRepository implements Repository {
     if (error && /ascent_m/i.test(error.message ?? '') && Object.prototype.hasOwnProperty.call(current, 'ascent_m')) {
       const { ascent_m: _ascent, ...rest } = current;
       ({ error } = await write(rest));
+    }
+    if (error && savedRouteLegacyLimitRejected(error.message ?? '') && outdoorRouteRowNeedsLegacyClamp(current)) {
+      current = clampOutdoorRouteRowForLegacyChecks(current);
+      const clamped = outdoorRouteFromRow({
+        ...existing,
+        ...current,
+        id,
+        created_at: existing.createdAt,
+        geometry: saved.points,
+      });
+      if (clamped) {
+        this.emit({
+          ...this.snapshot,
+          outdoorRoutes: before.map((item) => (item.id === id ? { ...clamped, createdAt: existing.createdAt } : item)),
+        });
+      }
+      ({ error } = await write(current));
     }
     if (error) {
       this.emit({ ...this.snapshot, outdoorRoutes: before });

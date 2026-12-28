@@ -39,7 +39,7 @@ import { convertStoredMoods, planCheckInGratitudeSync } from '@/domain/checkIns'
 import { randomId } from '@/domain/id';
 import { assertRouteFindingAllowed } from '@/data/routeConsentStore';
 import { filterStarterPlaces, mockRoute, type RoutePlace, type RoutePlan, type RoutePlanInput } from '@/domain/findRoute';
-import { outdoorRouteFromDraft, routeTitleOf, type OutdoorRouteDraft } from '@/domain/outdoorRoute';
+import { outdoorRouteFromDraft, outdoorRouteSaveProblem, routeTitleOf, type OutdoorRouteDraft } from '@/domain/outdoorRoute';
 import { ROUTE_NEEDS_NAME } from '@/domain/savedRoute';
 import { emptyGarminReadings, withGarminExportCredit, type GarminReadings } from '../../supabase/functions/_shared/garmin';
 import { shareInflight } from '@/domain/writes';
@@ -1361,8 +1361,10 @@ export class DemoRepository implements Repository {
   }
 
   async saveOutdoorRoute(input: OutdoorRouteDraft): Promise<void> {
+    const problem = outdoorRouteSaveProblem(input);
+    if (problem) throw new UserFacingError(problem, 'generic');
     const saved = outdoorRouteFromDraft(input.id ?? randomId(), input);
-    if (!saved) throw new UserFacingError('A route needs a name and at least two points.', 'generic');
+    if (!saved) throw new UserFacingError('Could not save that route.', 'generic');
     const account = this.me();
     const db = clone(this.db);
     const next = db.accounts[account.profile.id];
@@ -1412,7 +1414,10 @@ export class DemoRepository implements Repository {
     const rows = next.outdoorRoutes ?? [];
     const existing = rows.find((item) => item.id === id);
     if (!existing) throw new UserFacingError('Could not save that route.', 'generic');
-    const saved = outdoorRouteFromDraft(id, { ...input, title: input.title || existing.title });
+    const draft = { ...input, title: input.title || existing.title };
+    const problem = outdoorRouteSaveProblem(draft);
+    if (problem) throw new UserFacingError(problem, 'generic');
+    const saved = outdoorRouteFromDraft(id, draft);
     if (!saved) throw new UserFacingError('Could not save that route.', 'generic');
     next.outdoorRoutes = rows.map((item) => (item.id === id
       ? { ...saved, createdAt: existing.createdAt, ascentM: input.ascentM ?? null }

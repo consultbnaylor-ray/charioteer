@@ -134,7 +134,7 @@ import {
 } from '@/domain/routeReset';
 import { loadDistanceUnit } from '@/health/distanceUnit';
 import { LOCATION_FIX_MESSAGE, LOCATION_FIX_PENDING, ROUGH_FIX_LINE, readWhileUsingFix } from '@/location/whileUsing';
-import { ROUTE_SAVED_WHERE, routeSaveView, savedAfterRename } from '@/domain/routeSaveButton';
+import { ROUTE_SAVED_WHERE, routeSaveView, routeTitleForSave, savedAfterRename } from '@/domain/routeSaveButton';
 import { FootpathMap } from '@/ui/FootpathMap';
 import { markRubberTipSeen, rubberTipSeen } from '@/ui/rubberTipMemory';
 import { RouteSnapSummary } from '@/ui/RouteSnapSummary';
@@ -525,12 +525,14 @@ export function RouteMaker({ purpose }: { purpose: 'find' | 'craving' }) {
   }
 
   async function save() {
-    if (!plan || saved) return;
+    if (!plan || saved || pending) return;
+    const name = routeTitleForSave(title, craving);
+    if (name !== title) setTitle(name);
     setError(null);
     setPending(true);
     try {
       await repo.saveOutdoorRoute({
-        title,
+        title: name,
         kind: routeKind(plan.shape, craving, fromDraw),
         points: plan.points,
         durationMinutes: plan.durationMinutes,
