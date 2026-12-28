@@ -93,6 +93,13 @@ export const SPUR_MAX_M = 350;
 export const SPUR_MAX_WITH_SKETCH_M = 1200;
 /** A jut shorter than this is noise in the route geometry, not a spur. */
 const SPUR_MIN_M = 8;
+/**
+ * If the drawing comes this close to a spur tip, the person went there.
+ * Kept under the side-path stubs the snap tests still drop, including a
+ * 90 m spur beside a sketch that drifted 40 m, and wide enough for a
+ * finger a few tens of metres off a hill path.
+ */
+const SPUR_SKETCH_REACH_M = 45;
 /** A finger wobble smaller than this is dropped before the route is requested. */
 export const SKETCH_EPSILON_M = 30;
 const SKETCH_RAW_CAP = 500;
@@ -707,10 +714,37 @@ type SpurCut = { from: number; to: number };
  * Every vertex is checked, so a dense route with a short gap between vertices
  * does not count a straight run as a spur.
  */
+function spurTip(line: readonly OutdoorPoint[], from: number, to: number): OutdoorPoint | null {
+  const start = line[from];
+  if (!start || to <= from) return null;
+  let tip = start;
+  let tipM = 0;
+  for (let index = from; index <= to; index += 1) {
+    const point = line[index];
+    if (!point) continue;
+    const away = metresBetween(start, point);
+    if (away > tipM) {
+      tipM = away;
+      tip = point;
+    }
+  }
+  return tip;
+}
+
+function sketchReachesTip(sketch: readonly OutdoorPoint[], tip: OutdoorPoint, withinM: number): boolean {
+  if (sketch.length === 0) return false;
+  if (sketch.length === 1) return metresBetween(sketch[0]!, tip) <= withinM;
+  for (let index = 1; index < sketch.length; index += 1) {
+    if (perpendicularMetres(tip, sketch[index - 1]!, sketch[index]!) <= withinM) return true;
+  }
+  return false;
+}
+
 function findSpur(
   line: readonly OutdoorPoint[],
   cumulative: readonly number[],
   progress: readonly number[] | null,
+  sketch: readonly OutdoorPoint[] | null,
   withinM: number,
   maxSpurM: number,
   fromIndex: number,
@@ -738,6 +772,11 @@ function findSpur(
         const drawnM = Math.abs(progress[cut.to] - progress[cut.from]);
         // The pencil went out and back here too. That is a spur the person drew.
         if (drawnM > loopM * 0.5) continue;
+        // A peninsula retraces the same path. Progress along that sketch can
+        // stick on the outbound leg, so the return looks like a stray spur.
+        // If the drawing itself reached the tip, keep the out-and-back.
+        const tip = spurTip(line, cut.from, cut.to);
+        if (tip && sketch && sketchReachesTip(sketch, tip, SPUR_SKETCH_REACH_M)) continue;
       }
       return cut;
     }
@@ -802,7 +841,7 @@ export function removeRouteSpurs(
       cumulative.push(cumulative[index - 1] + metresBetween(line[index - 1], line[index]));
     }
     const progress = useSketch ? progressAlong(line, reference) : null;
-    const cut = findSpur(line, cumulative, progress, withinM, limit, resume);
+    const cut = findSpur(line, cumulative, progress, useSketch ? reference : null, withinM, limit, resume);
     if (!cut) return line;
     const next = [...line.slice(0, cut.from + 1), ...line.slice(cut.to + 1)];
     if (next.length < 2) return line;
