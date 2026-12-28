@@ -27,11 +27,14 @@ import {
 } from '@/domain/outdoorRoute';
 import { holdMapGestures, useHeldCamera, type HeldCamera } from '@/ui/mapCamera';
 import { MapFrame } from '@/ui/MapChrome';
+import { footpathPaint } from '@/domain/footpathStyle';
+import { useFarFootpaths } from '@/ui/farFootpaths';
 import { useFootpathStyle, useMapScheme } from '@/ui/mapStyle';
 import { useScreenScroller } from '@/ui/ui';
 
 type PaintInput = {
   scheme: MapScheme;
+  farJson: string;
   savedJson: string;
   sketchJson: string;
   trackJson: string;
@@ -182,6 +185,7 @@ export function FootpathMap({
   const camera = useHeldCamera(routes, sketch, here, locationFocus, follow, track, lookAt, lookFocus, homeTick);
   const applyView = useRef<(next: HeldCamera) => void>(() => {});
   const [drawnZoom, setDrawnZoom] = useState(camera.held.current.zoom);
+  const [cameraEpoch, setCameraEpoch] = useState(0);
   useEffect(() => {
     setDrawnZoom(camera.held.current.zoom);
   }, [camera.frameTick, camera.restoreTick, camera.held]);
@@ -194,6 +198,7 @@ export function FootpathMap({
     camera.remember(place);
     applyView.current(place);
     setDrawnZoom(place.zoom);
+    setCameraEpoch((value) => value + 1);
   }
   function zoomTo(zoom: number) {
     const current = camera.held.current;
@@ -243,6 +248,15 @@ export function FootpathMap({
       confirmFrame.current = requestAnimationFrame(() => measureFrame());
     });
   }
+  const farPaths = useFarFootpaths({
+    styleUrl: styleUrl,
+    longitude: camera.held.current.longitude,
+    latitude: camera.held.current.latitude,
+    zoom: drawnZoom,
+    width: frame.current.width || laidOut.current.width,
+    height: frame.current.height || laidOut.current.height || height,
+  });
+  const farJson = JSON.stringify(farPaths);
   const savedJson = JSON.stringify(savedLineCollection(routes));
   const sketchJson = JSON.stringify(sketchLineCollection(sketch));
   const guideJson = JSON.stringify(pencilLines ? sketchLinesCollection(pencilLines) : sketchLineCollection(pencil));
@@ -307,7 +321,12 @@ export function FootpathMap({
             held={camera.held}
             frameTick={camera.frameTick}
             restoreTick={camera.restoreTick}
-            remember={camera.remember}
+            remember={(next) => {
+              camera.remember(next);
+              setDrawnZoom(next.zoom);
+              setCameraEpoch((value) => value + 1);
+            }}
+            farJson={farJson}
             savedJson={savedJson}
             sketchJson={sketchJson}
             guideJson={guideJson}
@@ -362,7 +381,37 @@ function paintMap(map: LibreMap, input: PaintInput) {
 function paintMapLayers(map: LibreMap, input: PaintInput) {
   const green = mapLineColour(input.scheme);
   const walked = trackLineColour(input.scheme);
+  const farPaint = footpathPaint(input.scheme);
   const rows: { id: string; data: string; layer: Record<string, unknown> }[] = [
+    {
+      id: 'far-paths',
+      data: input.farJson,
+      layer: {
+        id: 'far-path-casing',
+        type: 'line',
+        source: 'far-paths',
+        paint: {
+          'line-color': farPaint.casing['line-color'],
+          'line-width': farPaint.casing['line-width'],
+          'line-opacity': farPaint.casing['line-opacity'],
+        },
+      },
+    },
+    {
+      id: 'far-paths',
+      data: input.farJson,
+      layer: {
+        id: 'far-path-stroke',
+        type: 'line',
+        source: 'far-paths',
+        paint: {
+          'line-color': farPaint.stroke['line-color'],
+          'line-width': farPaint.stroke['line-width'],
+          'line-opacity': farPaint.stroke['line-opacity'],
+          'line-dasharray': farPaint.stroke['line-dasharray'],
+        },
+      },
+    },
     {
       id: 'saved',
       data: input.savedJson,
@@ -464,7 +513,7 @@ function paintMapLayers(map: LibreMap, input: PaintInput) {
     if (source) source.setData(data);
     else {
       // Default tolerance runs Douglas-Peucker and turns a finger curve into long chords.
-      map.addSource(row.id, row.id === 'guide' || row.id === 'gap' || row.id === 'sketch' || row.id === 'saved' || row.id === 'track' ? { type: 'geojson', data, tolerance: 0 } : { type: 'geojson', data });
+      map.addSource(row.id, row.id === 'guide' || row.id === 'gap' || row.id === 'sketch' || row.id === 'saved' || row.id === 'track' || row.id === 'far-paths' ? { type: 'geojson', data, tolerance: 0 } : { type: 'geojson', data });
     }
     if (map.getLayer(String(row.layer.id))) {
       const paint = row.layer.paint as Record<string, unknown>;
@@ -482,6 +531,7 @@ function WebCanvas({
   frameTick,
   restoreTick,
   remember,
+  farJson,
   savedJson,
   sketchJson,
   guideJson,
@@ -505,6 +555,7 @@ function WebCanvas({
   frameTick: number;
   restoreTick: number;
   remember: (camera: HeldCamera) => void;
+  farJson: string;
   savedJson: string;
   sketchJson: string;
   guideJson: string;
@@ -532,8 +583,8 @@ function WebCanvas({
   const [ready, setReady] = useState(0);
   const applied = useRef<string | null>(null);
   const styleListener = useRef<(() => void) | null>(null);
-  const paint = useRef<PaintInput>({ scheme, savedJson, sketchJson, trackJson, startJson, youJson, guideJson, gapJson, pinJson, viaJson, selectedJson });
-  paint.current = { scheme, savedJson, sketchJson, trackJson, startJson, youJson, guideJson, gapJson, pinJson, viaJson, selectedJson };
+  const paint = useRef<PaintInput>({ scheme, farJson, savedJson, sketchJson, trackJson, startJson, youJson, guideJson, gapJson, pinJson, viaJson, selectedJson });
+  paint.current = { scheme, farJson, savedJson, sketchJson, trackJson, startJson, youJson, guideJson, gapJson, pinJson, viaJson, selectedJson };
   const adjustRef = useRef(adjust);
   adjustRef.current = adjust;
   const drawingRef = useRef(drawing);
@@ -644,7 +695,7 @@ function WebCanvas({
       return;
     }
     paintMap(map, paint.current);
-  }, [scheme, basemap, basemapKey, savedJson, sketchJson, guideJson, gapJson, pinJson, viaJson, selectedJson, trackJson, startJson, youJson, ready, held]);
+  }, [scheme, basemap, basemapKey, farJson, savedJson, sketchJson, guideJson, gapJson, pinJson, viaJson, selectedJson, trackJson, startJson, youJson, ready, held]);
 
   useEffect(() => {
     holdMapGestures(mapRef.current, drawing);

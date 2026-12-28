@@ -9,17 +9,23 @@ import type { MapScheme } from '@/domain/outdoorRoute';
  * OpenMapTiles (the OpenFreeMap planet tiles) does not put ordinary footways in the
  * transportation layer below zoom 14. Zoom 12 includes highway=path and highway=track
  * only when the way is on a national or international hiking route. Zoom 13 adds named
- * paths, sac_scale, and regional routes. Zoom 11 and below include neither, so the
- * overlay cannot invent those missing ways. It starts at 12, where the first of those
- * ways exist, and stays on through zoom 22 while the map overzooms the zoom-14 tiles.
- * Widths at 12–14 are thick enough to read on a zoomed-out 10–30 km hill sketch.
+ * paths, sac_scale, and regional routes. Zoom 11 and below include neither.
+ * A 20–30 km loop is drawn around zoom 11, so the overlay starts at 11 and the map
+ * fills that zoom from the zoom-12 tiles. Below 11 the dash fades out, so a
+ * city-wide view stays clear. Widths at 11–14 are thick enough to read on that sketch.
  */
 
 export const FOOTPATH_CASING_ID = 'charioteer-path-casing';
 export const FOOTPATH_STROKE_ID = 'charioteer-path-stroke';
+export const FOOTPATH_FAR_CASING_ID = 'charioteer-far-path-casing';
+export const FOOTPATH_FAR_STROKE_ID = 'charioteer-far-path-stroke';
 
-/** First zoom at which the tiles contain any path or track. */
-export const FOOTPATH_MIN_ZOOM = 12;
+/** First zoom at which the zoomed-out path dash is drawn. */
+export const FOOTPATH_MIN_ZOOM = 11;
+/** Zoom-12 tiles are the first that contain path or track ways. */
+export const FOOTPATH_TILE_ZOOM = 12;
+/** Below this camera zoom the far-path dash is fully faded. */
+export const FOOTPATH_FADE_ZOOM = 10;
 /**
  * Layer maxzoom is exclusive. 24 keeps the dash visible at zoom 22, the top of the map.
  */
@@ -35,9 +41,10 @@ export const FOOTPATH_FILTER = [
   ],
 ] as const;
 
-/** Thick enough to read from zoom 12, then a stop at every zoom through 22. No stop is 0. */
+/** Thick enough to read from zoom 11, then a stop at every zoom through 22. No stop is 0. */
 export const FOOTPATH_STROKE_WIDTH = [
   'interpolate', ['linear'], ['zoom'],
+  11, 2.2,
   12, 2.4,
   13, 2.8,
   14, 3.2,
@@ -53,6 +60,7 @@ export const FOOTPATH_STROKE_WIDTH = [
 
 export const FOOTPATH_CASING_WIDTH = [
   'interpolate', ['linear'], ['zoom'],
+  11, 4.0,
   12, 4.4,
   13, 4.9,
   14, 5.4,
@@ -66,8 +74,8 @@ export const FOOTPATH_CASING_WIDTH = [
   22, 9.4,
 ] as const;
 
-/** Solid across the same zooms. A stop of 0 would hide the dash. */
-export const FOOTPATH_LINE_OPACITY = ['interpolate', ['linear'], ['zoom'], 12, 1, 22, 1] as const;
+/** Fades out below the large-loop zoom. A stop of 0 hides the dash on a city-wide view. */
+export const FOOTPATH_LINE_OPACITY = ['interpolate', ['linear'], ['zoom'], 10, 0, 11, 1, 22, 1] as const;
 
 /**
  * The number a zoom expression evaluates to.
@@ -100,6 +108,11 @@ export function zoomExpressionAt(expression: unknown, zoom: number): number {
     return left.value + (right.value - left.value) * t;
   }
   return last.value;
+}
+
+/** True while the camera is zoomed out past the zoom-12 tiles, including the fade below zoom 11. */
+export function farFootpathsNeeded(zoom: number): boolean {
+  return Number.isFinite(zoom) && zoom > FOOTPATH_FADE_ZOOM && zoom < FOOTPATH_TILE_ZOOM;
 }
 
 export function footpathPaint(scheme: MapScheme): { casing: Record<string, unknown>; stroke: Record<string, unknown> } {

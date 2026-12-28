@@ -8,7 +8,9 @@ import {
   FOOTPATH_MIN_ZOOM,
   FOOTPATH_STROKE_ID,
   FOOTPATH_STROKE_WIDTH,
+  FOOTPATH_TILE_ZOOM,
   emphasizeFootpaths,
+  farFootpathsNeeded,
   footpathPaint,
   zoomExpressionAt,
 } from '@/domain/footpathStyle';
@@ -93,22 +95,29 @@ describe('footpath emphasis', () => {
     expect(emphasizeFootpaths('liberty', 'dark')).toBe('liberty');
   });
 
-  it('keeps path width and opacity above zero from zoom 12 through 22', () => {
+  it('keeps path width and opacity readable from zoom 11 through 22, and fades below that', () => {
+    expect(FOOTPATH_MIN_ZOOM).toBe(11);
+    expect(FOOTPATH_TILE_ZOOM).toBe(12);
+    expect(farFootpathsNeeded(11)).toBe(true);
+    expect(farFootpathsNeeded(11.9)).toBe(true);
+    expect(farFootpathsNeeded(10.5)).toBe(true);
+    expect(farFootpathsNeeded(12)).toBe(false);
+    expect(farFootpathsNeeded(10)).toBe(false);
     for (const scheme of ['light', 'dark'] as const) {
       const paint = footpathPaint(scheme);
       const style = emphasizeFootpaths(scheme === 'dark' ? dark : liberty, scheme);
       for (const id of [FOOTPATH_STROKE_ID, FOOTPATH_CASING_ID]) {
-        expect(layer(style, id).minzoom).toBe(12);
+        expect(layer(style, id).minzoom).toBe(11);
         expect(layer(style, id).maxzoom).toBeGreaterThan(22);
       }
-      for (let zoom = 12; zoom <= 22; zoom += 0.5) {
+      for (let zoom = 11; zoom <= 22; zoom += 0.5) {
         const stroke = zoomExpressionAt(paint.stroke['line-width'], zoom);
         const casing = zoomExpressionAt(paint.casing['line-width'], zoom);
         const strokeOpacity = zoomExpressionAt(paint.stroke['line-opacity'], zoom);
         const casingOpacity = zoomExpressionAt(paint.casing['line-opacity'], zoom);
         expect(stroke).toBeGreaterThan(0);
-        expect(stroke).toBeGreaterThanOrEqual(2.4);
-        expect(casing).toBeGreaterThanOrEqual(4.4);
+        expect(stroke).toBeGreaterThanOrEqual(2.2);
+        expect(casing).toBeGreaterThanOrEqual(4);
         expect(casing).toBeGreaterThan(stroke);
         expect(strokeOpacity).toBeGreaterThan(0);
         expect(casingOpacity).toBeGreaterThan(0);
@@ -116,15 +125,18 @@ describe('footpath emphasis', () => {
     }
     const stops = FOOTPATH_STROKE_WIDTH.filter((_, index) => index >= 3 && index % 2 === 1);
     const widths = FOOTPATH_STROKE_WIDTH.filter((_, index) => index >= 3 && index % 2 === 0);
-    expect(stops[0]).toBe(12);
+    expect(stops[0]).toBe(11);
     expect(stops[stops.length - 1]).toBe(22);
     for (let index = 1; index < stops.length; index += 1) {
       expect(Number(stops[index]) - Number(stops[index - 1])).toBe(1);
     }
     for (const width of widths) expect(Number(width)).toBeGreaterThanOrEqual(0.8);
+    expect(zoomExpressionAt(FOOTPATH_LINE_OPACITY, 10)).toBe(0);
+    expect(zoomExpressionAt(FOOTPATH_LINE_OPACITY, 11)).toBeGreaterThan(0);
     expect(zoomExpressionAt(FOOTPATH_LINE_OPACITY, 12)).toBeGreaterThan(0);
     expect(zoomExpressionAt(FOOTPATH_LINE_OPACITY, 22)).toBeGreaterThan(0);
     expect(zoomExpressionAt([...FOOTPATH_CASING_WIDTH], 17.5)).toBeGreaterThan(0.8);
+    expect(zoomExpressionAt(FOOTPATH_STROKE_WIDTH, 11)).toBeGreaterThanOrEqual(2.2);
     expect(zoomExpressionAt(FOOTPATH_STROKE_WIDTH, 12)).toBeGreaterThanOrEqual(2.4);
     expect(zoomExpressionAt(FOOTPATH_STROKE_WIDTH, 13)).toBeGreaterThanOrEqual(2.8);
   });
