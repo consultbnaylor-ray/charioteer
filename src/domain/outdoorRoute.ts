@@ -53,6 +53,22 @@ const WALK_METRES_PER_MINUTE = 80;
 export const ROUTE_POINT_CAP = 2000;
 export const LIVE_POINT_CAP = 64;
 /**
+ * Original outdoor_routes checks. Still live until the long-route migration is applied.
+ * A longer snapped route used to fail those checks, and save then said the route
+ * needed a name and two points.
+ */
+export const LEGACY_ROUTE_MAX_DISTANCE_M = 200_000;
+export const LEGACY_ROUTE_MAX_DURATION_MINUTES = 240;
+/**
+ * A saved route can be as long as a Max outing. 2,000 km covers a long ride.
+ * 14 days covers a slow walk of that length. The old 200 km / 240 min caps
+ * refused a Kinder-length hike after the line had already drawn.
+ */
+export const SAVED_ROUTE_MAX_DISTANCE_M = 2_000_000;
+export const SAVED_ROUTE_MAX_DURATION_MINUTES = 20_160;
+export const ROUTE_NEEDS_POINTS = 'A route needs at least two points.';
+export const ROUTE_SAVE_FAILED = 'Could not save that route.';
+/**
  * OpenRouteService directions accepts at most this many coordinates.
  * A drawn line is reduced to a handful of corners before it is sent.
  * Fifty is only the service limit. Sending that many forces the route through
@@ -248,12 +264,20 @@ export function routeTitleOf(value: string): string | null {
 }
 
 function storedDistance(draft: OutdoorRouteDraft, points: readonly OutdoorPoint[]): number | null {
-  if (typeof draft.distanceM === 'number' && Number.isFinite(draft.distanceM)) {
-    const rounded = Math.round(draft.distanceM);
-    if (rounded < 0 || rounded > 200_000) return null;
-    return rounded;
-  }
-  return pathMetres(points);
+  const raw = typeof draft.distanceM === 'number' && Number.isFinite(draft.distanceM)
+    ? draft.distanceM
+    : pathMetres(points);
+  const rounded = Math.round(raw);
+  if (rounded < 0 || rounded > SAVED_ROUTE_MAX_DISTANCE_M) return null;
+  return rounded;
+}
+
+function storedDuration(draft: OutdoorRouteDraft, points: readonly OutdoorPoint[]): number | null {
+  const raw = draft.durationMinutes ?? Math.max(10, Math.round(pathMetres(points) / WALK_METRES_PER_MINUTE));
+  if (!Number.isFinite(raw)) return null;
+  const rounded = Math.round(raw);
+  if (rounded < 1 || rounded > SAVED_ROUTE_MAX_DURATION_MINUTES) return null;
+  return rounded;
 }
 
 export function outdoorRouteFromDraft(id: string, draft: OutdoorRouteDraft, createdAt = new Date().toISOString()): OutdoorRoute | null {
@@ -262,17 +286,54 @@ export function outdoorRouteFromDraft(id: string, draft: OutdoorRouteDraft, crea
   if (!title || points.length < 2) return null;
   if (!isOutdoorKind(draft.kind)) return null;
   const distance = storedDistance(draft, points);
-  const duration = draft.durationMinutes ?? Math.min(240, Math.max(10, Math.round(pathMetres(points) / WALK_METRES_PER_MINUTE)));
-  if (distance == null || !Number.isFinite(duration) || duration < 1 || duration > 240) return null;
+  const duration = storedDuration(draft, points);
+  if (distance == null || duration == null) return null;
   return {
     id,
     title,
     kind: draft.kind,
     distanceM: distance,
-    durationMinutes: Math.round(duration),
+    durationMinutes: duration,
     points,
     createdAt,
   };
+}
+
+/**
+ * Why a draft cannot be saved. Name and points are separate, so a long route
+ * with a real name is never told it lacks two points.
+ */
+export function outdoorRouteSaveProblem(draft: OutdoorRouteDraft): string | null {
+  if (!titleOf(draft.title)) return 'A route needs a name.';
+  if (cleanPoints(draft.points).length < 2) return ROUTE_NEEDS_POINTS;
+  if (!outdoorRouteFromDraft('check', draft)) return ROUTE_SAVE_FAILED;
+  return null;
+}
+
+/** True when the live table still has the original 200 km / 240 min checks. */
+export function savedRouteLegacyLimitRejected(message: string): boolean {
+  return /duration_minutes|distance_m/i.test(message) && /check constraint|violates check/i.test(message);
+}
+
+/**
+ * Fit a row to the original outdoor_routes checks.
+ * Used only when the long-route migration is not applied yet, so Save still works.
+ */
+export function clampOutdoorRouteRowForLegacyChecks(row: Record<string, unknown>): Record<string, unknown> {
+  const next = { ...row };
+  if (typeof next.duration_minutes === 'number' && next.duration_minutes > LEGACY_ROUTE_MAX_DURATION_MINUTES) {
+    next.duration_minutes = LEGACY_ROUTE_MAX_DURATION_MINUTES;
+  }
+  if (typeof next.distance_m === 'number' && next.distance_m > LEGACY_ROUTE_MAX_DISTANCE_M) {
+    next.distance_m = LEGACY_ROUTE_MAX_DISTANCE_M;
+  }
+  return next;
+}
+
+export function outdoorRouteRowNeedsLegacyClamp(row: Record<string, unknown>): boolean {
+  const duration = typeof row.duration_minutes === 'number' ? row.duration_minutes : 0;
+  const distance = typeof row.distance_m === 'number' ? row.distance_m : 0;
+  return duration > LEGACY_ROUTE_MAX_DURATION_MINUTES || distance > LEGACY_ROUTE_MAX_DISTANCE_M;
 }
 
 export function outdoorRouteFromRow(row: {
