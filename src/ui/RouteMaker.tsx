@@ -8,7 +8,6 @@ import { currentLive } from '@/activity/oneSession';
 import { useRepository } from '@/data';
 import { OTHER_SESSION_LINE, startLabel, type ActivityKind } from '@/domain/activitySession';
 import { SHOW_IN_APP_OUTING } from '@/domain/outsideSection';
-import { randomId } from '@/domain/id';
 import { UserFacingError, shownError } from '@/domain/errors';
 import {
   APPLE_MAPS_NOTE,
@@ -24,7 +23,6 @@ import {
   placeSearchEmptyShown,
   appleMapsUrl,
   nearestPathLine,
-  adoptSnappedLine,
   routeAskFromChoices,
   routeDistanceFieldHint,
   routeKind,
@@ -39,7 +37,6 @@ import {
 } from '@/domain/findRoute';
 import {
   attachStrokeToRoute,
-  buildDrawSnapRequests,
   clearDrawStrokes,
   combineDrawStrokes,
   commitDrawStroke,
@@ -49,21 +46,18 @@ import {
   nextDrawMode,
   rawStrokeLines,
   snappedDrawLine,
-  stitchRoute,
   undoDrawStroke,
 } from '@/domain/drawStroke';
 import { entitlementActive, paywallEnabled } from '@/domain/subscription';
 import { routeTierLimitMessage } from '@/domain/routeLengthLimit';
 import { tierForAllowance } from '@/domain/entitlementOverride';
 import { tierForProduct, type Tier } from '@/domain/tierLimits';
-import { intentRoundNote, snapDrawnIntent } from '@/domain/drawIntent';
+import { DRAW_LARGE_GAP, routeFromDrawing } from '@/domain/drawIntent';
 import {
   looseEnds,
   orderWipedDrawing,
   pinStrokeToEnds,
-  recalculateWiped,
   wholeSketchMetres,
-  wipedParts,
   WIPED_JOIN_DEFAULT_M,
 } from '@/domain/drawJoin';
 import {
@@ -100,21 +94,15 @@ import {
   type OutdoorPoint,
 } from '@/domain/outdoorRoute';
 import {
-  DRAW_NO_PATH,
   DRAW_PEN_HINT,
   DRAW_SNAP_FAILED,
-  DRAW_SNAP_KEPT_LINE,
-  DRAW_SNAP_STRAYED,
-  DRAW_SNAP_LIMIT,
   DRAW_SNAP_TRY_AGAIN,
   DRAW_SNAPPED,
-  logDrawSnapFailure,
   PLACE_SEARCH_MIN_CHARS,
   PREFER_PATHS_LABEL,
   PREFER_PATHS_NOTE,
   countsPhoneRouteRequest,
   createPlaceSearch,
-  snapLimitMessage,
   placeQueryKey,
   placeSearchOnce,
   noteRouteRequest,
@@ -655,188 +643,85 @@ export function RouteMaker({ purpose }: { purpose: 'find' | 'craving' }) {
     setError(null);
   }
 
-  async function snapDrawn(): Promise<boolean> {
-    if (routeFlight.current) return false;
+  function snapDrawn(): boolean {
     const nextStrokes = strokesRef.current;
     const previous = planRef.current;
     const previousCount = snappedCountRef.current;
-    const generation = drawGen.current + 1;
-    drawGen.current = generation;
     setFromDraw(true);
-    const anchor = startName === 'Where I am' ? start : null;
-    const combined = combineDrawStrokes(nextStrokes);
-    // A wipe near the start of a loop leaves its two ends apart. Recalculate keeps it a loop.
-    const keepLoop = recalculateKeepsLoop({ wiped: erasedSnapRef.current != null, previousShape: previous?.shape ?? null });
-    const drawnShape = sketchIsClosed(combined) || keepLoop ? 'loop' : 'a_to_b';
-    const preview = buildDrawSnapRequests(nextStrokes, anchor, drawnShape === 'loop');
-    if (preview.limit) {
-      const line = previous ? `${DRAW_SNAP_LIMIT} ${ROUTE_UNCHANGED}` : DRAW_SNAP_LIMIT;
-      setSnapMiss(line);
-      setDrawNote(DRAW_SNAP_FAILED);
-      setError(line);
-      return false;
-    }
-    if (preview.requests.length === 0) {
-      setDrawNote(DRAW_TOO_SHORT);
-      setError(DRAW_TOO_SHORT);
-      setSnapMiss(null);
-      return false;
-    }
-    const origin = anchor ?? combined[0];
-    const finish = combined[combined.length - 1];
-    if (!origin || !finish) {
-      setDrawNote(DRAW_TOO_SHORT);
-      setError(DRAW_TOO_SHORT);
-      setSnapMiss(null);
-      return false;
-    }
-    const drawMode = craving ? 'walk' : mode;
-    routeFlight.current = true;
-    setPending(true);
-    setError(null);
-    const requestId = randomId();
-    try {
-      // After Keep drawing, only the new strokes are sent. They are stitched onto the
-      // kept route, and any gap is routed along paths rather than drawn straight.
-      const incremental = previous != null
-        && previous.points.length >= 2
-        && previousCount > 0
-        && nextStrokes.length > previousCount
-        && erasedSnapRef.current == null;
-      const pending = incremental ? nextStrokes.slice(previousCount) : nextStrokes;
-      const pendingAnchor = incremental
-        ? (previous.points[previous.points.length - 1] ?? null)
-        : anchor;
-      const pendingShape = incremental ? 'a_to_b' as const : (craving ? 'loop' : drawnShape);
-      const sendAs = (shapeFor: RouteShape) => (waypoints: readonly OutdoorPoint[]) => repo.planOutdoorRoute({
-        mode: drawMode,
-        shape: shapeFor,
-        start: waypoints[0] ?? origin,
-        end: waypoints[waypoints.length - 1] ?? finish,
-        distanceM: null,
-        minutes: null,
-        via: [],
-        sketch: [...waypoints],
-        preferPaths: preferRef.current,
-        requestId,
-        intent: true,
-      });
-      // After a wipe, Recalculate keeps what is left of the green route exactly as it is and
-      // routes only the gaps, each with whatever was redrawn in it, from one loose end to the
-      // other. Nothing is joined out of order, so no triangle or cross-links.
-      const wipedNow = erasedSnapRef.current != null;
-      const wipedRing = wipedNow && wipedLoop();
-      const wipedRoute = wipedNow
-        ? wipedParts(
-          orderWipedDrawing({
-            kept: nextStrokes.slice(0, previousCount),
-            added: nextStrokes.slice(previousCount),
-            loop: wipedRing,
-          }),
-          wipedRing,
-        )
-        : null;
-      // The drawing becomes a few intent points, and the route service finds the real way
-      // between them in one call (two when the first strays far). A river or a field in the
-      // drawing is routed round, over the nearest bridge or path, not refused.
-      const result = wipedRoute
-        ? await recalculateWiped({ parts: wipedRoute, previous, tier: routeTier, send: sendAs('a_to_b') })
-        : await snapDrawnIntent({
-          strokes: pending,
-          anchor: pendingAnchor,
-          closeLoop: !incremental && drawnShape === 'loop',
-          tier: routeTier,
-          send: sendAs(pendingShape),
-        });
-      if (drawGen.current !== generation) return false;
-      if (!result.ok) {
-        if (result.limit) {
-          const shown = tierLimitLine();
-          const line = previous ? `${shown} ${ROUTE_UNCHANGED}` : shown;
-          setSnapMiss(line);
-          setDrawNote(DRAW_SNAP_FAILED);
-          setError(line);
-          return false;
-        }
-        throw result.error instanceof Error ? result.error : new Error(DRAW_NO_PATH);
-      }
-      const added = result.plan;
-      const next = wipedRoute
-        ? adoptSnappedLine(added, result.points)
-        : incremental && previous
-          ? adoptSnappedLine(previous, stitchRoute(previous.points, added.points))
-          : added;
-      if (next.points.length < 2) {
-        setDrawNote(DRAW_NO_PATH);
-        setError(DRAW_NO_PATH);
-        setSnapMiss(null);
+    const wipedNow = erasedSnapRef.current != null;
+    const wipedRing = wipedNow && wipedLoop();
+    const ordered = wipedNow
+      ? orderWipedDrawing({
+        kept: nextStrokes.slice(0, previousCount),
+        added: nextStrokes.slice(previousCount),
+        loop: wipedRing,
+      }).map((item) => item.points)
+      : nextStrokes;
+    const combined = combineDrawStrokes(ordered);
+    const keepLoop = recalculateKeepsLoop({ wiped: wipedNow, previousShape: previous?.shape ?? null });
+    const drawnShape = sketchIsClosed(combined) || keepLoop || wipedRing ? 'loop' : 'a_to_b';
+    const result = routeFromDrawing({
+      strokes: ordered,
+      closeLoop: drawnShape === 'loop',
+      mode: craving ? 'walk' : mode,
+      shape: craving ? 'loop' : drawnShape,
+      preferPaths: preferRef.current,
+      tier: routeTier,
+    });
+    if (!result.ok) {
+      if (result.limit) {
+        const shown = tierLimitLine();
+        const line = previous ? `${shown} ${ROUTE_UNCHANGED}` : shown;
+        setSnapMiss(line);
+        setDrawNote(DRAW_SNAP_FAILED);
+        setError(line);
         return false;
       }
+      setDrawNote(DRAW_TOO_SHORT);
+      setError(DRAW_TOO_SHORT);
       setSnapMiss(null);
-      setPlan(next);
-      planRef.current = next;
-      const wiped = erasedSnapRef.current != null;
-      setUndoStack(pushUndo(drawStackRef.current, {
-        kind: 'snap',
-        plan: previous,
-        snappedCount: previousCount,
-        keptStrokes: previousCount,
-        // After a wipe, undoing the Recalculate goes back to the wiped drawing.
-        ...(wiped ? { strokes: nextStrokes.map((line) => [...line]), erasedSnap: erasedSnapRef.current } : {}),
-        lastSnapped: lastSnappedRef.current,
-      }));
-      setSnappedCount(nextStrokes.length);
-      snappedCountRef.current = nextStrokes.length;
-      erasedSnapRef.current = null;
-      setErasedSnap(null);
-      lastSnappedRef.current = nextStrokes;
-      setLastSnapped(nextStrokes);
-      tipEvent({ kind: 'snapped' });
-      setSaved(false);
-      const snapNote = result.keptDrawn
-        ? DRAW_SNAP_KEPT_LINE
-        : result.fit === 'close'
-          ? DRAW_SNAPPED
-          : result.fit === 'near'
-            ? DRAW_SNAP_STRAYED
-            : intentRoundNote(result.drawnM, result.routeM);
-      setDrawNote(snapNote);
-      setError(null);
-      // After a wipe the stack is not in route order, so the ends come from the routed line.
-      const startAt = wipedRoute ? (next.points[0] ?? origin) : origin;
-      const endAt = wipedRoute ? (next.points[next.points.length - 1] ?? finish) : finish;
-      const endShape = wipedRoute ? (wipedRing ? 'loop' : 'a_to_b') : drawnShape;
-      setStart(startAt);
+      return false;
+    }
+    const next = result.plan;
+    setSnapMiss(null);
+    setPlan(next);
+    planRef.current = next;
+    setUndoStack(pushUndo(drawStackRef.current, {
+      kind: 'snap',
+      plan: previous,
+      snappedCount: previousCount,
+      keptStrokes: previousCount,
+      ...(wipedNow ? { strokes: nextStrokes.map((line) => [...line]), erasedSnap: erasedSnapRef.current } : {}),
+      lastSnapped: lastSnappedRef.current,
+    }));
+    setSnappedCount(nextStrokes.length);
+    snappedCountRef.current = nextStrokes.length;
+    erasedSnapRef.current = null;
+    setErasedSnap(null);
+    lastSnappedRef.current = nextStrokes;
+    setLastSnapped(nextStrokes);
+    tipEvent({ kind: 'snapped' });
+    setSaved(false);
+    setDrawNote(result.largeGap ? `${DRAW_SNAPPED} ${DRAW_LARGE_GAP}` : DRAW_SNAPPED);
+    setError(null);
+    const origin = next.points[0];
+    const finish = next.points[next.points.length - 1];
+    if (origin) {
+      setStart(origin);
       setStartName('Sketched line');
       setStartPick(null);
       setQuery('');
       queryRef.current = '';
       setResults([]);
-      if (!craving && endShape === 'a_to_b') {
-        setShape('a_to_b');
-        setShapeTouched(true);
-        setEnd(endAt);
-        setEndName('Sketched end');
-        setEndPick(null);
-      }
-      setRequestsToday(await noteRouteRequest(phoneRequests));
-      return true;
-    } catch (err) {
-      if (drawGen.current !== generation) return false;
-      logDrawSnapFailure(err);
-      const message = err instanceof UserFacingError ? err.message : shownError(err, ROUTE_UNAVAILABLE);
-      const shown = snapLimitMessage(message) ?? message;
-      const line = previous ? `${shown} ${ROUTE_UNCHANGED}` : shown;
-      setSnapMiss(line);
-      setDrawNote(DRAW_SNAP_FAILED);
-      setError(line);
-      return false;
-    } finally {
-      if (drawGen.current === generation) {
-        routeFlight.current = false;
-        setPending(false);
-      }
     }
+    if (!craving && drawnShape === 'a_to_b' && finish) {
+      setShape('a_to_b');
+      setShapeTouched(true);
+      setEnd(finish);
+      setEndName('Sketched end');
+      setEndPick(null);
+    }
+    return true;
   }
 
   function undoDraw() {
@@ -932,12 +817,6 @@ export function RouteMaker({ purpose }: { purpose: 'find' | 'craving' }) {
     setDrawing(next.drawing);
   }
 
-  /** Re-snaps what is left of the drawing, in order, with the same snap as the green tick. */
-  async function recalculateDrawn() {
-    setDrawTool('pen');
-    await confirmDraw();
-  }
-
   /** The X. In draw mode it clears the sketch and leaves drawing, so the page scrolls again. */
   function closeDraw() {
     const next = nextDrawMode(drawing, 'close');
@@ -965,7 +844,7 @@ export function RouteMaker({ purpose }: { purpose: 'find' | 'craving' }) {
       setSnapMiss(null);
       return;
     }
-    const snapped = await snapDrawn();
+    const snapped = snapDrawn();
     if (snapped) setDrawing(false);
   }
 
@@ -1291,8 +1170,6 @@ export function RouteMaker({ purpose }: { purpose: 'find' | 'craving' }) {
           } : null}
           sketchPieces={erasedSnap}
           onRubber={craving ? undefined : toggleRubber}
-          onRecalculate={craving ? undefined : () => { void recalculateDrawn(); }}
-          canRecalculate={!craving && recalculate}
           rubberTip={rubberTipVisible(rubberTip, {
             craving,
             fromDraw,
@@ -1344,7 +1221,7 @@ export function RouteMaker({ purpose }: { purpose: 'find' | 'craving' }) {
         {prompt === 'changed' ? <T>{DRAWN_ROUTE_CHANGED}</T> : null}
         {snapPanel}
         {drawNote && drawNote !== DRAW_SNAP_FAILED ? (
-          <T style={drawNote === DRAW_SNAPPED ? { color: statsToneColors(theme.scheme).good.ink, fontFamily: theme.font.bodyStrong } : undefined}>
+          <T style={drawNote?.startsWith(DRAW_SNAPPED) ? { color: statsToneColors(theme.scheme).good.ink, fontFamily: theme.font.bodyStrong } : undefined}>
             {drawNote}
           </T>
         ) : null}

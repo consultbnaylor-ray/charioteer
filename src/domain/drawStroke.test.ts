@@ -185,11 +185,12 @@ describe('draw strokes', () => {
     const maker = readFileSync('src/ui/RouteMaker.tsx', 'utf8');
     const change = maker.slice(maker.indexOf('onChange: (points)'), maker.indexOf('onEnd:'));
     expect(change).not.toMatch(/planOutdoorRoute|matchDrawnSketch|sketchWaypoints|simplifySketch|simplifyLine|noteRouteRequest/);
-    const hold = maker.slice(maker.indexOf('function holdStroke'), maker.indexOf('async function snapDrawn'));
+    const hold = maker.slice(maker.indexOf('function holdStroke'), maker.indexOf('function snapDrawn'));
     expect(hold).not.toMatch(/planOutdoorRoute|matchDrawnSketch|sketchWaypoints|noteRouteRequest/);
-    const snap = maker.slice(maker.indexOf('async function snapDrawn'), maker.indexOf('function undoDraw'));
-    expect(snap).toContain('snapDrawnIntent');
-    expect(snap).toContain('planOutdoorRoute');
+    const snap = maker.slice(maker.indexOf('function snapDrawn'), maker.indexOf('function undoDraw'));
+    expect(snap).toContain('routeFromDrawing');
+    expect(snap).not.toContain('planOutdoorRoute');
+    expect(snap).not.toContain('noteRouteRequest');
     expect(snap).not.toContain('joinStroke');
     expect(readFileSync('src/domain/drawStroke.ts', 'utf8')).toContain('matchDrawnSketch');
 
@@ -435,7 +436,8 @@ describe('draw strokes', () => {
     expect(readFileSync('src/ui/FootpathMap.web.tsx', 'utf8')).toContain('nextOverlayMeasure');
     const maker = readFileSync('src/ui/RouteMaker.tsx', 'utf8');
     expect(maker).toContain('follow={drawing ? false : undefined}');
-    expect(maker).toContain('logDrawSnapFailure(err)');
+    expect(maker).toContain('routeFromDrawing');
+    expect(maker).not.toContain('logDrawSnapFailure(err)');
   });
 
   it('builds and sends a snap request for a jog-length stroke', async () => {

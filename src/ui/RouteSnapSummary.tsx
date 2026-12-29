@@ -5,13 +5,13 @@ import { elevationProfileSamples, routeElevations, routeSnapLines, type RoutePla
 import { DRAW_TICK_GREEN } from '@/domain/routeAdjust';
 import { T } from '@/ui/ui';
 
-/** Distance, time, and climb for a snapped line. Descent, gradient, and a profile appear only when the response had them. */
+/** Distance, time, and climb for the route. Descent, gradient, and a profile appear only when elevation is known. */
 export function RouteSnapSummary({ plan }: { plan: RoutePlan }) {
   const lines = routeSnapLines(plan);
   const elevations = routeElevations(plan);
   return (
     <View
-      accessibilityLabel="Snapped route summary"
+      accessibilityLabel="Route summary"
       style={{ gap: 4, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: DRAW_TICK_GREEN }}
     >
       {lines.map((line, index) => (

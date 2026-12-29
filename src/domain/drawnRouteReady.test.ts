@@ -45,7 +45,7 @@ describe('Make the route after a drawn route has snapped', () => {
 
   it('after the rubber, says to recalculate instead of save, and still never replaces silently', () => {
     expect(savePrompt({ hasPlan: true, saved: false, stale: true, snapFailed: false })).toBe('changed');
-    expect(DRAWN_ROUTE_CHANGED).toContain('Recalculate route');
+    expect(DRAWN_ROUTE_CHANGED).toContain('green tick');
     // The #140 rule does not depend on a wipe: a drawn plan keeps the replace wording.
     expect(drawnRouteShowing({ craving: false, fromDraw: true, hasPlan: true, snapFailed: false })).toBe(true);
   });

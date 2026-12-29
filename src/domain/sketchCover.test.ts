@@ -153,7 +153,7 @@ describe('Keep drawing wording and wiring', () => {
     expect(maker).toContain('onKeepDrawing={craving ? undefined : keepDrawing}');
     expect(maker).toContain('canKeepDrawing={!craving && fromDraw && plan != null}');
     expect(maker).toContain('attachStrokeToRoute');
-    expect(maker).toContain('stitchRoute(previous.points, added.points)');
+    expect(maker).toContain('routeFromDrawing');
     expect(maker).toContain('drawReadyToSnap(strokes, pencil, snappedCount, wiped)');
     const chrome = readFileSync(join(__dirname, '../ui/MapChrome.tsx'), 'utf8');
     expect(chrome).toContain('{KEEP_DRAWING}');

@@ -50,8 +50,8 @@ export function drawnRouteShowing(input: {
   return !input.craving && input.fromDraw && input.hasPlan && !input.snapFailed;
 }
 
-/** After the rubber, until Recalculate. The Make route button still offers to replace, never silently. */
-export const DRAWN_ROUTE_CHANGED = 'You have changed your drawing. Tap Recalculate route on the map to snap it again.';
+/** After the rubber, until the green tick. The Make route button still offers to replace, never silently. */
+export const DRAWN_ROUTE_CHANGED = 'You have changed your drawing. Tap the green tick to keep the new line.';
 
 export type SavePrompt = 'save' | 'changed' | null;
 
