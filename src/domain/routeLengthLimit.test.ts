@@ -183,9 +183,10 @@ describe('plan lookup and wiring', () => {
     const body = readFileSync('src/domain/routeAdjust.ts', 'utf8');
     expect(body).toContain('ORS_SKETCH_POINT_CAP');
     expect(body).not.toContain('SKETCH_WAYPOINT_MAX).map');
-    expect(fn).toContain('stitchPlanWithSketchTail');
+    expect(fn).toContain('keepShortSketchTail');
     expect(fn).toContain('sectionOrDrawn');
     expect(fn).toContain('keepDrawnSection');
+    expect(fn).toContain('routeChunkOrNearbyPath');
   });
 });
 

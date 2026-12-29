@@ -30,6 +30,13 @@ export const ORS_CHUNK_MAX_M = 6_000;
 /** Whole sketch the edge function will accept before splitting. Enough for a long Max route. */
 export const ORS_SKETCH_POINT_CAP = 4_000;
 
+/**
+ * A straight stand-in is only for a gap shorter than this.
+ * A longer miss is re-routed onto the nearest path. Drawing the sparse
+ * sketch corners instead makes long crow-flies legs across open land.
+ */
+export const DRAWN_SECTION_MAX_M = 120;
+
 /** The plan cap in metres. Null means no cap (Max). No plan is treated as Standard. */
 export function routeLengthCapM(tier: Tier | null): number | null {
   if (tier === 'max') return null;
@@ -370,6 +377,29 @@ export function stitchPlanWithSketchTail<T extends StitchablePlan>(
     },
     keptDrawn: true,
   };
+}
+
+/** True when a missed stretch is short enough to stand in as a straight line. */
+export function drawnSectionAllowed(points: readonly PlaceLike[]): boolean {
+  const clean = points.filter((point) => Number.isFinite(point.latitude) && Number.isFinite(point.longitude));
+  return clean.length >= 2 && pathLengthM(clean) <= DRAWN_SECTION_MAX_M;
+}
+
+/**
+ * Put a missed sketch tail back only when that tail is short.
+ * A long tail of sparse sketch corners is a straight cut across open land,
+ * including an out-and-back wedge the person did not draw as straight lines.
+ */
+export function keepShortSketchTail<T extends StitchablePlan>(
+  plan: T,
+  sketch: readonly PlaceLike[],
+  farM = SKETCH_UNCOVERED_M,
+): { plan: T; keptDrawn: boolean } {
+  const filled = stitchPlanWithSketchTail(plan, sketch, farM);
+  if (!filled.keptDrawn) return filled;
+  const added = Math.max(0, pathLengthM(filled.plan.points) - pathLengthM(plan.points));
+  if (added <= DRAWN_SECTION_MAX_M) return filled;
+  return { plan, keptDrawn: false };
 }
 
 /** A short stand-in plan that follows the drawing when that section could not be snapped. */

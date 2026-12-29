@@ -46,13 +46,14 @@ import {
 import {
   ORS_CHUNK_MAX_M,
   ORS_SKETCH_POINT_CAP,
+  drawnSectionAllowed,
+  keepShortSketchTail,
   pathLengthM,
   planFromSketch,
   providerChunks,
   routeOverTierLimit,
   routeTierLimitMessage,
   splitChunkInHalf,
-  stitchPlanWithSketchTail,
   stitchRoutePlans,
 } from '../_shared/routeLengthLimit.ts';
 import { resolveRouteTier } from '../_shared/routeTier.ts';
@@ -490,14 +491,56 @@ function sectionOrDrawn(
   result: SketchRouteResult,
 ): SketchRouteResult {
   if (result.kind === 'plan') {
-    const filled = stitchPlanWithSketchTail(result.plan, chunk);
+    // A long missed tail of sparse sketch corners is a straight cut, not a path.
+    const filled = keepShortSketchTail(result.plan, chunk);
     return { kind: 'plan', plan: filled.plan };
   }
   const code = result.failure.body.code;
   if (code !== 'no_path' && code !== 'limit') return result;
+  // Long crow-flies legs are not a route. Only a short gap may stand in as a straight line.
+  if (!drawnSectionAllowed(chunk)) return result;
   const kept = keepDrawnSection(chunk, input.mode === 'cycle' ? 'cycling-regular' : input.mode === 'run' ? 'foot-hiking' : 'foot-walking');
   if (!kept) return result;
   return { kind: 'plan', plan: kept };
+}
+
+/**
+ * Route one chunk. If the service finds no path, snap the corners onto the
+ * nearest path and try again, then split the chunk. A straight line is last,
+ * and only when the missed stretch is short.
+ */
+async function routeChunkOrNearbyPath(
+  input: SketchRouteInput,
+  chunk: { latitude: number; longitude: number }[],
+): Promise<SketchRouteResult> {
+  const first = await routeOneSection({ ...input, sketch: chunk });
+  if (first.kind === 'plan') return first;
+  if (first.failure.body.code !== 'no_path' && first.failure.body.code !== 'limit') return first;
+
+  if (input.intent) {
+    const moved = await snapManyAll(input.key, input.mode, chunk);
+    if (moved.kind === 'failure') return moved;
+    if (moved.points.length >= 2) {
+      const retried = await routeOneSection({ ...input, sketch: moved.points });
+      if (retried.kind === 'plan') return retried;
+    }
+  }
+
+  const halves = splitChunkInHalf(chunk);
+  if (halves) {
+    const left = await routeOneSection({ ...input, sketch: halves[0] });
+    if (left.kind === 'plan') {
+      const end = left.plan.points[left.plan.points.length - 1];
+      const rightSketch = end ? [end, ...halves[1].slice(1)] : halves[1];
+      const right = await routeOneSection({ ...input, sketch: rightSketch });
+      if (right.kind === 'plan') {
+        const stitched = stitchRoutePlans([left.plan, right.plan]);
+        if (stitched) return { kind: 'plan', plan: stitched };
+      }
+    }
+  }
+
+  return first;
 }
 
 async function routeChunks(input: SketchRouteInput): Promise<SketchRouteResult> {
@@ -505,7 +548,7 @@ async function routeChunks(input: SketchRouteInput): Promise<SketchRouteResult> 
   if (chunks.length === 0) {
     return { kind: 'failure', failure: { status: 422, body: { ok: false, code: 'no_path', message: NO_PATH_MESSAGE } } };
   }
-  const results = await mapPool(chunks, CHUNK_CONCURRENCY, (chunk) => routeOneSection({ ...input, sketch: chunk }));
+  const results = await mapPool(chunks, CHUNK_CONCURRENCY, (chunk) => routeChunkOrNearbyPath(input, chunk));
   const plans: DirectionPlan[] = [];
   for (let index = 0; index < results.length; index += 1) {
     const result = sectionOrDrawn(input, chunks[index] ?? [], results[index]!);
@@ -530,7 +573,7 @@ async function routeChunks(input: SketchRouteInput): Promise<SketchRouteResult> 
   }
   const stitched = stitchRoutePlans(plans);
   if (!stitched) return { kind: 'failure', failure: { status: 422, body: { ok: false, code: 'no_path', message: NO_PATH_MESSAGE } } };
-  const filled = stitchPlanWithSketchTail(stitched, input.sketch);
+  const filled = keepShortSketchTail(stitched, input.sketch);
   return { kind: 'plan', plan: filled.plan };
 }
 

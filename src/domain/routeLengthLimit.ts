@@ -1,4 +1,5 @@
 export {
+  DRAWN_SECTION_MAX_M,
   METRES_PER_MILE,
   ORS_CHUNK_MAX_M,
   ORS_SKETCH_POINT_CAP,
@@ -9,6 +10,8 @@ export {
   STANDARD_ROUTE_MAX_MILES,
   appendUncoveredSketchTail,
   distanceToLineM,
+  drawnSectionAllowed,
+  keepShortSketchTail,
   pathLengthM,
   planFromSketch,
   providerChunks,
