@@ -43,20 +43,20 @@ export const REDRAW_DRAW = 'Redraw';
 
 export const UNDO_DRAW = 'Undo';
 
-export const DRAW_HINT = 'Drag on the map to sketch a line. Lift your finger to follow paths.';
+export const DRAW_HINT = 'Drag on the map to sketch a line. Lift your finger to keep that stroke.';
 
-/** Spoken name of the green tick. It snaps the pencil and leaves drawing. */
-export const CONFIRM_DRAW = 'Snap to nearest paths';
+/** Spoken name of the green tick. It keeps the drawing as the route and leaves drawing. */
+export const CONFIRM_DRAW = 'Use this drawing';
 
 /** Filled green behind the tick, the same green as a snapped route on the light map. */
 export const DRAW_TICK_GREEN = '#047857';
 
-/** Shown once the tick has put the pencil onto the nearest paths. */
-export const DRAW_SNAPPED = 'Snapped to the nearest paths.';
+/** Shown once the tick has kept the drawing as the route. */
+export const DRAW_SNAPPED = 'Route follows your drawing. Trace the dashed paths for the best line.';
 
 /** The only drawing instructions. They sit above the map, so nothing covers the map while drawing. */
 export const DRAW_PEN_HINT =
-  'Use the optional settings above to create a route, or use the pen symbol on the map to draw one. Tap the green tick to snap it to the nearest paths. Use the rubber to wipe out bits you don\'t want, then tap Recalculate route. Tap X to stop drawing.';
+  'Use the optional settings above to create a route, or use the pen symbol on the map to draw one. Tap the green tick to keep your drawing as the route. Use the rubber to wipe out bits you don\'t want, then tap the green tick again. Tap X to stop drawing.';
 
 /** Shown when a lift does not come back as a path. The pencil line stays. */
 export const DRAW_NO_PATH = 'No path matched that line.';

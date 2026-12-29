@@ -188,7 +188,9 @@ describe('a drawn route when one call to the route service fails', () => {
   it('keeps the plain pencil-part wording, and the drawing screen no longer shows a pencil line as the route', () => {
     expect(DRAW_SNAP_SERVICE_GAP).toBe('Snapped to paths. The route service missed one part, so that part follows your line.');
     const maker = readFileSync('src/ui/RouteMaker.tsx', 'utf8');
-    expect(maker).toContain('snapDrawnIntent');
-    expect(maker).not.toContain('unmatchedDrawnPlan');
+    expect(maker).toContain('routeFromDrawing');
+    expect(maker).not.toContain('snapDrawnIntent');
+    const drawn = maker.slice(maker.indexOf('function snapDrawn'), maker.indexOf('function undoDraw'));
+    expect(drawn).not.toContain('planOutdoorRoute');
   });
 });

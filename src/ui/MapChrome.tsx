@@ -471,8 +471,8 @@ export function MapShell({
                 alignSelf: 'flex-start',
                 fontSize: 14,
                 lineHeight: 18,
-                color: statusNote === DRAW_SNAPPED || statusNote === DRAW_SNAP_FAILED ? '#FFFFFF' : INK,
-                backgroundColor: statusNote === DRAW_SNAPPED
+                color: statusNote?.startsWith(DRAW_SNAPPED) || statusNote === DRAW_SNAP_FAILED ? '#FFFFFF' : INK,
+                backgroundColor: statusNote?.startsWith(DRAW_SNAPPED)
                   ? DRAW_TICK_GREEN
                   : statusNote === DRAW_SNAP_FAILED
                     ? theme.colors.danger

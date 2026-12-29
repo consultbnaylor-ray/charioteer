@@ -6,10 +6,14 @@ import {
   ROUTE_BAD_REQUEST,
   ROUTE_NO_PATH,
   ROUTE_UNAVAILABLE,
+  unmatchedDrawnPlan,
+  type RouteMode,
   type RoutePlan,
+  type RouteShape,
 } from '@/domain/findRoute';
 import {
   cleanPoints,
+  closeSketchIfLoop,
   densifyLine,
   formatWalkDistance,
   hausdorffMetres,
@@ -17,12 +21,13 @@ import {
   pathMetres,
   removeRouteSpurs,
   simplifySketch,
+  sketchIsClosed,
   snapFollowsSketch,
+  SKETCH_EPSILON_M,
   SPUR_MAX_M,
   SPUR_WITHIN_M,
   type OutdoorPoint,
 } from '@/domain/outdoorRoute';
-
 /**
  * Drawn route, intent first.
  *
@@ -329,4 +334,185 @@ export async function snapDrawnIntent(input: {
 /** The note when the route goes a different way from the drawing. Only figures the line supports. */
 export function intentRoundNote(drawnM: number, routeM: number): string {
   return `Snapped to the nearest real route. Where your line had no path, it goes round by other paths: ${formatWalkDistance(drawnM)} drawn, ${formatWalkDistance(routeM)} route.`;
+}
+
+/** Shown once the green tick has kept the drawing as the route. */
+export const DRAW_FOLLOWS_LINE =
+  'Route follows your drawing. Trace the dashed paths for the best line.';
+
+/** Long enough that a hill loop keeps its shape. Wobble under SKETCH_EPSILON_M is dropped. */
+const DRAWN_ROUTE_POINT_CAP = 20_000;
+
+export type DrawnRouteResult =
+  | { ok: true; points: OutdoorPoint[]; plan: RoutePlan; drawnM: number; routeM: number; largeGap: boolean }
+  | { ok: false; limit: true }
+  | { ok: false; limit: false; error: unknown };
+
+/**
+ * A gap this short between one stroke and the next is treated as the same line.
+ * 250 m sits between a finger lift after a pan and a genuinely separate piece.
+ * A larger gap is still joined, and the person is told.
+ */
+export const STROKE_JOIN_M = 250;
+
+/** Shown when a gap wider than STROKE_JOIN_M was still joined. Saving stays available. */
+export const DRAW_LARGE_GAP =
+  'Some strokes were far apart, so the route joins them with a straight line.';
+
+/**
+ * Finger-restart overlap at a joint only. Up to 80 m of the new stroke may
+ * retrace the previous stroke's end. A longer retrace is a real out-and-back
+ * and is kept in full.
+ */
+export const JOINT_OVERLAP_M = 80;
+/** How close the restart must sit to the previous stroke to count as that joint. */
+const JOINT_LATERAL_M = 25;
+
+function copyPoint(point: OutdoorPoint): OutdoorPoint {
+  return { latitude: point.latitude, longitude: point.longitude };
+}
+
+function cleanStroke(stroke: readonly OutdoorPoint[]): OutdoorPoint[] {
+  return cleanPoints(stroke).map(copyPoint);
+}
+
+/** Distance from `point` to the closest place on the tail of `line`, looking back at most `withinM`. */
+function metresToTail(line: readonly OutdoorPoint[], point: OutdoorPoint, withinM: number): number {
+  let best = Number.POSITIVE_INFINITY;
+  let walked = 0;
+  for (let index = line.length - 1; index > 0; index -= 1) {
+    const start = line[index - 1]!;
+    const end = line[index]!;
+    const leg = metresBetween(start, end);
+    const cos = Math.cos((start.latitude * Math.PI) / 180);
+    const px = (point.longitude - start.longitude) * 111_320 * cos;
+    const py = (point.latitude - start.latitude) * 111_320;
+    const ex = (end.longitude - start.longitude) * 111_320 * cos;
+    const ey = (end.latitude - start.latitude) * 111_320;
+    const length = ex * ex + ey * ey;
+    const t = length < 1 ? 0 : Math.max(0, Math.min(1, (px * ex + py * ey) / length));
+    const hit = {
+      latitude: start.latitude + (end.latitude - start.latitude) * t,
+      longitude: start.longitude + (end.longitude - start.longitude) * t,
+    };
+    best = Math.min(best, metresBetween(point, hit));
+    walked += leg;
+    if (walked > withinM) break;
+  }
+  return best;
+}
+
+/**
+ * If the new stroke only restarts over the previous end, drop that short
+ * retrace. A stroke that stays on the old line for longer is a real overlap
+ * and is left whole.
+ */
+function trimJointOverlap(line: readonly OutdoorPoint[], stroke: OutdoorPoint[]): OutdoorPoint[] {
+  if (line.length < 2 || stroke.length < 2) return stroke;
+  if (metresToTail(line, stroke[0]!, JOINT_OVERLAP_M) > JOINT_LATERAL_M) return stroke;
+  const end = line[line.length - 1]!;
+  const backM = metresBetween(stroke[0]!, end);
+  if (backM < 8 || backM > JOINT_OVERLAP_M) return stroke;
+  let retraceM = 0;
+  let cut = 0;
+  for (let index = 1; index < stroke.length; index += 1) {
+    retraceM += metresBetween(stroke[index - 1]!, stroke[index]!);
+    if (metresToTail(line, stroke[index]!, JOINT_OVERLAP_M) > JOINT_LATERAL_M) return stroke;
+    if (metresBetween(stroke[index]!, end) <= 8) {
+      cut = index;
+      break;
+    }
+    if (retraceM > JOINT_OVERLAP_M) return stroke;
+  }
+  if (cut <= 0 || retraceM > JOINT_OVERLAP_M) return stroke;
+  // The overlap has to be a restart, not most of the stroke.
+  if (retraceM > pathMetres(stroke) * 0.45) return stroke;
+  const rest = stroke.slice(cut);
+  return rest.length >= 2 ? rest : stroke;
+}
+
+export type JoinedDrawing = {
+  points: OutdoorPoint[];
+  /** True when at least one gap was wider than STROKE_JOIN_M. */
+  largeGap: boolean;
+};
+
+/**
+ * Strokes in drawing order, made into one continuous line.
+ * A stroke drawn the wrong way round is reversed. A small gap is bridged.
+ * Only a short finger restart at the joint is trimmed. A deliberate retrace,
+ * crossing, or second lap stays, and its distance counts. A wide gap is still joined.
+ */
+export function joinDrawnStrokes(
+  strokes: readonly (readonly OutdoorPoint[])[],
+  joinM = STROKE_JOIN_M,
+): JoinedDrawing {
+  const limit = Math.max(1, joinM);
+  let line: OutdoorPoint[] = [];
+  let largeGap = false;
+  for (const raw of strokes) {
+    let stroke = cleanStroke(raw);
+    if (stroke.length < 2) continue;
+    if (line.length < 2) {
+      line = stroke;
+      continue;
+    }
+    const end = line[line.length - 1]!;
+    const startGap = metresBetween(end, stroke[0]!);
+    const endGap = metresBetween(end, stroke[stroke.length - 1]!);
+    if (endGap + 1 < startGap) stroke = [...stroke].reverse();
+    stroke = trimJointOverlap(line, stroke);
+    const gap = metresBetween(line[line.length - 1]!, stroke[0]!);
+    if (gap > limit) largeGap = true;
+    line = [...line, ...stroke.slice(gap < 1 ? 1 : 0)];
+  }
+  return { points: line, largeGap };
+}
+
+function closeNearStart(points: OutdoorPoint[], withinM: number): OutdoorPoint[] {
+  if (points.length < 3) return points;
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  if (metresBetween(first, last) > withinM) return points;
+  if (first.latitude === last.latitude && first.longitude === last.longitude) return points;
+  return [...points.slice(0, -1), copyPoint(first)];
+}
+
+/**
+ * The drawing, kept as the route.
+ * Strokes are joined into one line, finger wobble is thinned, and a closed
+ * sketch is closed. The line is not sent to the route service.
+ */
+export function routeFromDrawing(input: {
+  strokes: readonly (readonly OutdoorPoint[])[];
+  closeLoop?: boolean;
+  mode: RouteMode;
+  shape?: RouteShape;
+  preferPaths?: boolean;
+  tier?: Tier | null;
+}): DrawnRouteResult {
+  const joined = joinDrawnStrokes(input.strokes);
+  if (joined.points.length < 2 || pathMetres(joined.points) < 8) {
+    return { ok: false, limit: false, error: new Error('short') };
+  }
+  const close = input.closeLoop === true
+    || sketchIsClosed(joined.points)
+    || metresBetween(joined.points[0]!, joined.points[joined.points.length - 1]!) <= STROKE_JOIN_M;
+  const simplified = simplifySketch(joined.points, SKETCH_EPSILON_M, DRAWN_ROUTE_POINT_CAP);
+  const points = close ? closeNearStart(closeSketchIfLoop(simplified), STROKE_JOIN_M) : simplified;
+  if (points.length < 2 || pathMetres(points) < 8) {
+    return { ok: false, limit: false, error: new Error('short') };
+  }
+  if (routeOverTierLimit(pathMetres(points), input.tier ?? 'standard')) {
+    return { ok: false, limit: true };
+  }
+  const shape: RouteShape = input.shape ?? (close ? 'loop' : 'a_to_b');
+  const plan = unmatchedDrawnPlan({
+    mode: input.mode,
+    shape,
+    preferPaths: input.preferPaths === true,
+    points,
+  });
+  const metres = Math.round(pathMetres(points));
+  return { ok: true, points, plan, drawnM: metres, routeM: metres, largeGap: joined.largeGap };
 }

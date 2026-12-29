@@ -359,7 +359,8 @@ describe('route adjusting', () => {
     expect(placeSearch).toContain('repo.searchRoutePlaces(query)');
     expect(placeSearch).not.toContain('noteRouteRequest');
     expect(maker).toContain('onToggleDraw={craving ? undefined : toggleDraw}');
-    expect(maker).toContain('DRAW_NO_PATH');
+    expect(maker).toContain('DRAW_SNAPPED');
+    expect(maker).not.toContain('DRAW_NO_PATH');
     expect(maker).not.toContain('Search sets the start');
     expect(maker).not.toContain('label="Search"');
     expect(maker).not.toContain("position: 'absolute'");
@@ -409,12 +410,12 @@ describe('route adjusting', () => {
   });
 
   it('snaps when the green tick is tapped and leaves drawing on until then', () => {
-    expect(DRAW_PEN_HINT).toBe('Use the optional settings above to create a route, or use the pen symbol on the map to draw one. Tap the green tick to snap it to the nearest paths. Use the rubber to wipe out bits you don\'t want, then tap Recalculate route. Tap X to stop drawing.');
+    expect(DRAW_PEN_HINT).toBe('Use the optional settings above to create a route, or use the pen symbol on the map to draw one. Tap the green tick to keep your drawing as the route. Use the rubber to wipe out bits you don\'t want, then tap the green tick again. Tap X to stop drawing.');
     expect(DRAW_PEN_HINT).toContain('rubber');
     expect(DRAW_PEN_HINT).toContain('green tick');
     expect(DRAW_PEN_HINT).toContain('Tap X to stop drawing');
     const maker = readFileSync('src/ui/RouteMaker.tsx', 'utf8');
-    const snap = maker.slice(maker.indexOf('async function snapDrawn'), maker.indexOf('function undoDraw'));
+    const snap = maker.slice(maker.indexOf('function snapDrawn'), maker.indexOf('function undoDraw'));
     expect(maker).toContain('function holdStroke');
     expect(maker).toContain('commitDrawStroke');
     expect(maker).toContain('onEnd: (points, joinM) => { holdStroke(points, joinM); }');
@@ -423,15 +424,13 @@ describe('route adjusting', () => {
     expect(snap).not.toContain('commitDrawStroke');
     const confirm = maker.slice(maker.indexOf('async function confirmDraw'), maker.indexOf('const mapHeight'));
     expect(confirm).toContain('holdStroke(pencilRef.current)');
-    expect(confirm).toContain('await snapDrawn()');
+    expect(confirm).toContain('snapDrawn()');
     expect(confirm).toContain('if (snapped) setDrawing(false)');
+    expect(snap).toContain('routeFromDrawing');
+    expect(snap).not.toContain('planOutdoorRoute');
+    expect(snap).not.toContain('noteRouteRequest');
     expect(snap).toContain('setDrawNote(DRAW_SNAP_FAILED)');
     expect(snap).toContain('setSnapMiss(line)');
-    const failedSnap = snap.slice(snap.indexOf('} catch'));
-    expect(failedSnap).toContain('return false');
-    expect(failedSnap).not.toContain('setSnappedCount');
-    expect(failedSnap).not.toContain('noteRouteRequest');
-    expect(snap).toContain('DRAW_SNAP_LIMIT');
     expect(maker).toContain('DRAW_SNAP_FAILED');
     expect(maker).toContain('DRAW_SNAP_TRY_AGAIN');
     expect(maker).toContain('RouteSnapSummary');
@@ -441,7 +440,7 @@ describe('route adjusting', () => {
     const chrome = readFileSync('src/ui/MapChrome.tsx', 'utf8');
     expect(chrome).toContain('DRAW_SNAP_FAILED');
     expect(chrome).toContain('theme.colors.danger');
-    expect(chrome).toContain('statusNote === DRAW_SNAPPED');
+    expect(chrome).toContain('statusNote?.startsWith(DRAW_SNAPPED)');
     expect(chrome).toContain('DRAW_TICK_GREEN');
     expect(maker).toContain('undoDrawStroke');
     expect(maker).toContain('clearDrawStrokes');
@@ -449,7 +448,8 @@ describe('route adjusting', () => {
     expect(maker).toContain('rawStrokeLines');
     expect(maker).toContain('onConfirmDraw');
     expect(maker).toContain('DRAW_SNAPPED');
-    expect(maker).toContain('buildDrawSnapRequests');
+    expect(maker).toContain('routeFromDrawing');
+    expect(maker).not.toContain('snapDrawnIntent');
     const native = readFileSync('src/ui/FootpathMap.tsx', 'utf8');
     const web = readFileSync('src/ui/FootpathMap.web.tsx', 'utf8');
     for (const source of [native, web]) {

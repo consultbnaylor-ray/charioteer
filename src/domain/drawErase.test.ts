@@ -286,12 +286,9 @@ describe('privacy', () => {
     const maker = readFileSync('src/ui/RouteMaker.tsx', 'utf8');
     expect(maker).toContain('onErase: eraseDrawn');
     expect(maker).toContain('onRubber={craving ? undefined : toggleRubber}');
-    expect(maker).toContain('canRecalculate={!craving && recalculate}');
-    // Recalculate is the green tick's snap, not a separate route call.
-    const recalc = maker.slice(maker.indexOf('async function recalculateDrawn'), maker.indexOf('/** The X.'));
-    expect(recalc).toContain('await confirmDraw()');
+    expect(maker).not.toContain('canRecalculate={!craving && recalculate}');
+    expect(maker).not.toContain('recalculateDrawn');
     const chrome = readFileSync('src/ui/MapChrome.tsx', 'utf8');
-    expect(chrome).toContain('accessibilityLabel={RECALCULATE_ROUTE}');
     expect(chrome).toContain('label={rubberOn ? RUBBER_ON_LABEL : RUBBER_LABEL}');
     expect(chrome).toContain('minHeight: 56');
   });
