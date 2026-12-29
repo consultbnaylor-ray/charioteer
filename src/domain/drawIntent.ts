@@ -360,13 +360,17 @@ export const DRAW_LARGE_GAP =
   'Some strokes were far apart, so the route joins them with a straight line.';
 
 /**
- * Finger-restart overlap at a joint only. Up to 80 m of the new stroke may
- * retrace the previous stroke's end. A longer retrace is a real out-and-back
- * and is kept in full.
+ * Finger-restart overlap at a joint only. Kept for the #204 tests.
+ * The joiner now looks a little further: up to 400 m, or 25% of the stroke,
+ * whichever is shorter, so a short dangling end past the real join is dropped.
  */
 export const JOINT_OVERLAP_M = 80;
-/** How close the restart must sit to the previous stroke to count as that joint. */
-const JOINT_LATERAL_M = 25;
+/** Furthest a joint may look back along the previous stroke, or forward along the next. */
+export const JOINT_WINDOW_M = 400;
+/** And never more than this share of that stroke, so a short stroke is not eaten. */
+export const JOINT_WINDOW_SHARE = 0.25;
+/** The two strokes count as meeting only when the closest pair is this near. */
+export const JOINT_MEET_M = 40;
 
 function copyPoint(point: OutdoorPoint): OutdoorPoint {
   return { latitude: point.latitude, longitude: point.longitude };
@@ -376,59 +380,85 @@ function cleanStroke(stroke: readonly OutdoorPoint[]): OutdoorPoint[] {
   return cleanPoints(stroke).map(copyPoint);
 }
 
-/** Distance from `point` to the closest place on the tail of `line`, looking back at most `withinM`. */
-function metresToTail(line: readonly OutdoorPoint[], point: OutdoorPoint, withinM: number): number {
-  let best = Number.POSITIVE_INFINITY;
+function jointWindowM(strokeM: number): number {
+  if (!(strokeM > 0)) return JOINT_WINDOW_M;
+  return Math.min(JOINT_WINDOW_M, strokeM * JOINT_WINDOW_SHARE);
+}
+
+type LineHit = { index: number; point: OutdoorPoint; alongFromEndM: number };
+
+/** Places on `line` within `windowM` of its end, including the end itself. */
+function tailHits(line: readonly OutdoorPoint[], windowM: number): LineHit[] {
+  const hits: LineHit[] = [];
+  if (line.length === 0) return hits;
+  hits.push({ index: line.length - 1, point: copyPoint(line[line.length - 1]!), alongFromEndM: 0 });
   let walked = 0;
   for (let index = line.length - 1; index > 0; index -= 1) {
     const start = line[index - 1]!;
     const end = line[index]!;
     const leg = metresBetween(start, end);
-    const cos = Math.cos((start.latitude * Math.PI) / 180);
-    const px = (point.longitude - start.longitude) * 111_320 * cos;
-    const py = (point.latitude - start.latitude) * 111_320;
-    const ex = (end.longitude - start.longitude) * 111_320 * cos;
-    const ey = (end.latitude - start.latitude) * 111_320;
-    const length = ex * ex + ey * ey;
-    const t = length < 1 ? 0 : Math.max(0, Math.min(1, (px * ex + py * ey) / length));
-    const hit = {
-      latitude: start.latitude + (end.latitude - start.latitude) * t,
-      longitude: start.longitude + (end.longitude - start.longitude) * t,
-    };
-    best = Math.min(best, metresBetween(point, hit));
-    walked += leg;
-    if (walked > withinM) break;
+    const next = walked + leg;
+    if (walked < windowM) {
+      hits.push({ index: index - 1, point: copyPoint(start), alongFromEndM: next });
+    }
+    walked = next;
+    if (walked >= windowM) break;
+  }
+  return hits;
+}
+
+type HeadHit = { index: number; point: OutdoorPoint; alongFromStartM: number };
+
+/** Places on `stroke` within `windowM` of its start, including the start itself. */
+function headHits(stroke: readonly OutdoorPoint[], windowM: number): HeadHit[] {
+  const hits: HeadHit[] = [];
+  if (stroke.length === 0) return hits;
+  hits.push({ index: 0, point: copyPoint(stroke[0]!), alongFromStartM: 0 });
+  let walked = 0;
+  for (let index = 1; index < stroke.length; index += 1) {
+    walked += metresBetween(stroke[index - 1]!, stroke[index]!);
+    hits.push({ index, point: copyPoint(stroke[index]!), alongFromStartM: walked });
+    if (walked >= windowM) break;
+  }
+  return hits;
+}
+
+/**
+ * Closest pair between the end of the line so far and the start of the next
+ * stroke, looking only inside each joint window. A long overshoot past that
+ * window stays, because it is no longer a short dangling end.
+ */
+function closestJoint(
+  line: readonly OutdoorPoint[],
+  stroke: readonly OutdoorPoint[],
+  lineWindowM: number,
+  strokeWindowM: number,
+): { lineIndex: number; strokeIndex: number; metres: number } | null {
+  const tail = tailHits(line, lineWindowM);
+  const head = headHits(stroke, strokeWindowM);
+  if (tail.length === 0 || head.length === 0) return null;
+  let best: { lineIndex: number; strokeIndex: number; metres: number } | null = null;
+  for (const left of tail) {
+    for (const right of head) {
+      const metres = metresBetween(left.point, right.point);
+      if (!best || metres < best.metres - 0.5) best = { lineIndex: left.index, strokeIndex: right.index, metres };
+    }
   }
   return best;
 }
 
-/**
- * If the new stroke only restarts over the previous end, drop that short
- * retrace. A stroke that stays on the old line for longer is a real overlap
- * and is left whole.
- */
-function trimJointOverlap(line: readonly OutdoorPoint[], stroke: OutdoorPoint[]): OutdoorPoint[] {
-  if (line.length < 2 || stroke.length < 2) return stroke;
-  if (metresToTail(line, stroke[0]!, JOINT_OVERLAP_M) > JOINT_LATERAL_M) return stroke;
-  const end = line[line.length - 1]!;
-  const backM = metresBetween(stroke[0]!, end);
-  if (backM < 8 || backM > JOINT_OVERLAP_M) return stroke;
-  let retraceM = 0;
-  let cut = 0;
-  for (let index = 1; index < stroke.length; index += 1) {
-    retraceM += metresBetween(stroke[index - 1]!, stroke[index]!);
-    if (metresToTail(line, stroke[index]!, JOINT_OVERLAP_M) > JOINT_LATERAL_M) return stroke;
-    if (metresBetween(stroke[index]!, end) <= 8) {
-      cut = index;
-      break;
-    }
-    if (retraceM > JOINT_OVERLAP_M) return stroke;
-  }
-  if (cut <= 0 || retraceM > JOINT_OVERLAP_M) return stroke;
-  // The overlap has to be a restart, not most of the stroke.
-  if (retraceM > pathMetres(stroke) * 0.45) return stroke;
-  const rest = stroke.slice(cut);
-  return rest.length >= 2 ? rest : stroke;
+/** Drop the dangling tail after the join. The join point itself stays. */
+function cutTail(line: OutdoorPoint[], index: number): OutdoorPoint[] {
+  if (index >= line.length - 1) return line;
+  const kept = line.slice(0, index + 1);
+  return kept.length >= 2 ? kept : line;
+}
+
+/** Drop the dangling head before the join. The join point itself stays. */
+function cutHead(stroke: OutdoorPoint[], index: number): OutdoorPoint[] {
+  if (index <= 0) return stroke;
+  const kept = stroke.slice(index);
+  return kept.length >= 2 ? kept : stroke;
 }
 
 export type JoinedDrawing = {
@@ -439,9 +469,11 @@ export type JoinedDrawing = {
 
 /**
  * Strokes in drawing order, made into one continuous line.
- * A stroke drawn the wrong way round is reversed. A small gap is bridged.
- * Only a short finger restart at the joint is trimmed. A deliberate retrace,
- * crossing, or second lap stays, and its distance counts. A wide gap is still joined.
+ * Each stroke may be reversed when that makes the join shorter. Strokes are
+ * not reordered. At each joint the closest pair inside the joint windows is
+ * used, and only the short dangling ends beyond that pair are dropped.
+ * A deliberate retrace, crossing, or second lap stays, and its distance counts.
+ * A wide gap is still joined.
  */
 export function joinDrawnStrokes(
   strokes: readonly (readonly OutdoorPoint[])[],
@@ -449,22 +481,35 @@ export function joinDrawnStrokes(
 ): JoinedDrawing {
   const limit = Math.max(1, joinM);
   let line: OutdoorPoint[] = [];
+  let previousStrokeM = 0;
   let largeGap = false;
   for (const raw of strokes) {
-    let stroke = cleanStroke(raw);
-    if (stroke.length < 2) continue;
+    const cleaned = cleanStroke(raw);
+    if (cleaned.length < 2) continue;
     if (line.length < 2) {
-      line = stroke;
+      line = cleaned;
+      previousStrokeM = pathMetres(cleaned);
       continue;
     }
-    const end = line[line.length - 1]!;
-    const startGap = metresBetween(end, stroke[0]!);
-    const endGap = metresBetween(end, stroke[stroke.length - 1]!);
-    if (endGap + 1 < startGap) stroke = [...stroke].reverse();
-    stroke = trimJointOverlap(line, stroke);
-    const gap = metresBetween(line[line.length - 1]!, stroke[0]!);
+    const forward = cleaned;
+    const backward = [...cleaned].reverse();
+    const lineWindow = jointWindowM(previousStrokeM);
+    const pick = (stroke: OutdoorPoint[]) => closestJoint(line, stroke, lineWindow, jointWindowM(pathMetres(stroke)));
+    const forwardJoin = pick(forward);
+    const backwardJoin = pick(backward);
+    const stroke = backwardJoin && (!forwardJoin || backwardJoin.metres + 1 < forwardJoin.metres) ? backward : forward;
+    const joint = stroke === backward ? backwardJoin : forwardJoin;
+    let next = stroke;
+    // Only drop a dangling end when the strokes actually meet there.
+    // A closer pair that is still a gap is not a join, so a long overshoot stays.
+    if (joint && joint.metres <= JOINT_MEET_M) {
+      line = cutTail(line, joint.lineIndex);
+      next = cutHead(stroke, joint.strokeIndex);
+    }
+    const gap = metresBetween(line[line.length - 1]!, next[0]!);
     if (gap > limit) largeGap = true;
-    line = [...line, ...stroke.slice(gap < 1 ? 1 : 0)];
+    line = [...line, ...next.slice(gap < 1 ? 1 : 0)];
+    previousStrokeM = pathMetres(next);
   }
   return { points: line, largeGap };
 }

@@ -169,6 +169,47 @@ describe('a drawn route is the joined drawing', () => {
     expect(result.plan.distanceM).toBeGreaterThan(1_700);
   });
 
+  it('drops a stroke that overshoots the T where the next stroke starts', () => {
+    // North edge runs 300 m past the junction. The next stroke starts at the T and heads south.
+    const north = line(at(0, 2000), at(1800, 2000));
+    const south = line(at(1500, 2000), at(1500, 1400));
+    const joined = joinDrawnStrokes([north, south]);
+    expect(joined.points.some((point) => metresBetween(point, at(1800, 2000)) < 15)).toBe(false);
+    expect(joined.points.some((point) => metresBetween(point, at(1500, 2000)) < 15)).toBe(true);
+    const once = 1500 + 600;
+    expect(pathMetres(joined.points)).toBeLessThan(once + 40);
+    const result = routeFromDrawing({ strokes: [north, south], mode: 'walk', tier: 'max' });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.points.some((point) => metresBetween(point, at(1800, 2000)) < 15)).toBe(false);
+    expect(result.plan.distanceM).toBe(Math.max(1, pathMetres(result.points)));
+    expect(result.plan.distanceM).toBeLessThan(once + 40);
+  });
+
+  it('drops the previous end when the next stroke starts back along it', () => {
+    const first = line(at(0, 0), at(800, 0));
+    // Starts 200 m before the previous end, then leaves the line.
+    const second = line(at(600, 0), at(600, -500));
+    const joined = joinDrawnStrokes([first, second]);
+    expect(joined.points.some((point) => metresBetween(point, at(800, 0)) < 15)).toBe(false);
+    expect(joined.points.some((point) => metresBetween(point, at(600, 0)) < 15)).toBe(true);
+    const once = 600 + 500;
+    expect(pathMetres(joined.points)).toBeLessThan(once + 40);
+    const result = routeFromDrawing({ strokes: [first, second], mode: 'walk', tier: 'max' });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.points.some((point) => metresBetween(point, at(800, 0)) < 15)).toBe(false);
+    expect(result.plan.distanceM).toBeLessThan(once + 40);
+  });
+
+  it('keeps a long overshoot past the joint window', () => {
+    const north = line(at(0, 2000), at(2200, 2000));
+    const south = line(at(1500, 2000), at(1500, 1400));
+    const joined = joinDrawnStrokes([north, south]);
+    // 700 m past the T is longer than the 400 m joint window, so the overshoot stays.
+    expect(joined.points.some((point) => metresBetween(point, at(2200, 2000)) < 20)).toBe(true);
+  });
+
   it('still trims a short finger restart at the joint', () => {
     expect(JOINT_OVERLAP_M).toBe(80);
     const first = line(at(0, 0), at(500, 0));
