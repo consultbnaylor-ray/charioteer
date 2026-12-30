@@ -8,6 +8,8 @@ import {
   STROKE_JOIN_M,
 } from '@/domain/drawIntent';
 import { DRAW_SNAPPED } from '@/domain/routeAdjust';
+import { fingerGapMetres } from '@/domain/drawStroke';
+import { metresPerPixel } from '@/domain/drawErase';
 import { metresBetween, pathMetres, sketchIsClosed, type OutdoorPoint } from '@/domain/outdoorRoute';
 import { NO_CLIMB_LINE, routeSnapLines } from '@/domain/findRoute';
 
@@ -221,5 +223,154 @@ describe('a drawn route is the joined drawing', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.plan.distanceM).toBeLessThan(once + 40);
+  });
+});
+
+function worstJump(points: readonly OutdoorPoint[]): number {
+  let worst = 0;
+  for (let index = 1; index < points.length; index += 1) {
+    worst = Math.max(worst, metresBetween(points[index - 1]!, points[index]!));
+  }
+  return worst;
+}
+
+function loopCorners(): OutdoorPoint[] {
+  return [at(0, 0), at(0, 2400), at(2400, 2400), at(2400, 0), at(0, 0)];
+}
+
+function densifyCorners(corners: readonly OutdoorPoint[], stepM: number): OutdoorPoint[] {
+  let out: OutdoorPoint[] = [];
+  for (let index = 1; index < corners.length; index += 1) {
+    const piece = line(corners[index - 1]!, corners[index]!, stepM);
+    out = out.length === 0 ? piece : [...out, ...piece.slice(1)];
+  }
+  return out;
+}
+
+function sliceAlong(points: readonly OutdoorPoint[], fromM: number, toM: number): OutdoorPoint[] {
+  const out: OutdoorPoint[] = [];
+  let walked = 0;
+  for (let index = 0; index < points.length; index += 1) {
+    if (index > 0) walked += metresBetween(points[index - 1]!, points[index]!);
+    if (walked + 1e-6 >= fromM && walked - 1e-6 <= toM) out.push(points[index]!);
+  }
+  return out;
+}
+
+describe('multi-stroke drawing stays one continuous line', () => {
+  const loop = densifyCorners(loopCorners(), 20);
+  const total = pathMetres(loop);
+  const quarter = total / 4;
+  const south = sliceAlong(loop, 0, quarter);
+  const east = sliceAlong(loop, quarter, quarter * 2);
+  const north = sliceAlong(loop, quarter * 2, quarter * 3);
+  const west = sliceAlong(loop, quarter * 3, total);
+
+  function expectCleanLoop(strokes: OutdoorPoint[][]) {
+    const joined = joinDrawnStrokes(strokes);
+    expect(joined.largeGap).toBe(false);
+    expect(worstJump(joined.points)).toBeLessThan(40);
+    const result = routeFromDrawing({ strokes, closeLoop: true, mode: 'walk', tier: 'max' });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.largeGap).toBe(false);
+    expect(sketchIsClosed(result.points, 5)).toBe(true);
+    expect(result.plan.distanceM).toBeGreaterThan(9_000);
+    expect(result.plan.distanceM).toBeLessThan(10_200);
+    expect(worstJump(result.points)).toBeLessThan(2_500);
+  }
+
+  it('joins strokes drawn out of order around a loop', () => {
+    expectCleanLoop([south, north, west, east]);
+  });
+
+  it('joins a later stroke that fills a gap, including when that stroke is reversed', () => {
+    expectCleanLoop([south, north, east, west]);
+    expectCleanLoop([south, north, east, [...west].reverse()]);
+  });
+
+  it('treats overlapping halves as one loop, not a doubled retrace', () => {
+    expectCleanLoop([
+      sliceAlong(loop, 0, total * 0.62),
+      sliceAlong(loop, total * 0.38, total),
+    ]);
+  });
+
+  it('drops a tiny accidental stroke that does not belong to the line', () => {
+    const joined = joinDrawnStrokes([loop, [at(800, 800), at(808, 806)]]);
+    expect(joined.largeGap).toBe(false);
+    expect(pathMetres(joined.points)).toBeLessThan(total + 40);
+    expect(joined.points.some((point) => metresBetween(point, at(800, 800)) < 20)).toBe(false);
+  });
+
+  it('joins a zoomed-out loop whose finger lifts leave a small on-screen gap', () => {
+    const zoom = 11;
+    const step = fingerGapMetres(ORIGIN.latitude, zoom);
+    const gap = metresPerPixel(ORIGIN.latitude, zoom) * 18;
+    const drawn = densifyCorners(loopCorners(), step);
+    const drawnM = pathMetres(drawn);
+    const q = drawnM / 4;
+    const strokes = [
+      sliceAlong(drawn, 0, q - gap / 2),
+      sliceAlong(drawn, q + gap / 2, q * 2 - gap / 2),
+      sliceAlong(drawn, q * 2 + gap / 2, q * 3 - gap / 2),
+      sliceAlong(drawn, q * 3 + gap / 2, drawnM),
+    ];
+    const joined = joinDrawnStrokes(strokes);
+    expect(gap).toBeGreaterThan(STROKE_JOIN_M);
+    expect(joined.largeGap).toBe(false);
+    expect(worstJump(joined.points)).toBeLessThan(gap + 30);
+    const result = routeFromDrawing({ strokes, closeLoop: true, mode: 'walk', tier: 'max' });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.largeGap).toBe(false);
+    expect(result.plan.distanceM).toBeGreaterThan(9_000);
+    expect(result.plan.distanceM).toBeLessThan(10_400);
+  });
+
+  it('keeps a second lap at twice the distance', () => {
+    const joined = joinDrawnStrokes([loop, loop.map((point) => ({ ...point }))]);
+    expect(pathMetres(joined.points)).toBeGreaterThan(total * 1.9);
+    expect(pathMetres(joined.points)).toBeLessThan(total * 2.1);
+  });
+
+  it('joins a Kinder-sized loop when the west side is drawn last to fill the gap', () => {
+    const corners: [number, number][] = [
+      [0, 0], [-1200, -500], [-3200, -200], [-5600, 300], [-7600, 1200], [-8200, 3200],
+      [-7300, 5200], [-5200, 6400], [-3000, 5800], [-1500, 4200], [-700, 2200], [0, 0],
+    ];
+    const kinder = densifyCorners(corners.map(([east, north]) => at(east, north)), 25);
+    const kinderM = pathMetres(kinder);
+    const q = kinderM / 4;
+    const strokes = [
+      sliceAlong(kinder, 0, q),
+      sliceAlong(kinder, q * 2, q * 3),
+      sliceAlong(kinder, q * 3, kinderM),
+      sliceAlong(kinder, q, q * 2),
+    ];
+    const joined = joinDrawnStrokes(strokes);
+    expect(joined.largeGap).toBe(false);
+    expect(worstJump(joined.points)).toBeLessThan(40);
+    const result = routeFromDrawing({ strokes, closeLoop: true, mode: 'walk', tier: 'max' });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.largeGap).toBe(false);
+    expect(result.plan.distanceM).toBeGreaterThan(22_000);
+    expect(result.plan.distanceM).toBeLessThan(25_000);
+  });
+
+  it('joins a long overlapping route quickly', () => {
+    const long: OutdoorPoint[] = [];
+    for (let index = 0; index <= 8_000; index += 1) long.push(at(index * 8, 0));
+    const started = Date.now();
+    const joined = joinDrawnStrokes([
+      long.slice(0, 3_000),
+      long.slice(5_000),
+      long.slice(2_900, 5_100),
+    ]);
+    expect(Date.now() - started).toBeLessThan(1_500);
+    expect(joined.largeGap).toBe(false);
+    expect(pathMetres(joined.points)).toBeGreaterThan(63_000);
+    expect(pathMetres(joined.points)).toBeLessThan(65_000);
   });
 });

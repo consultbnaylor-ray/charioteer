@@ -38,7 +38,6 @@ import {
 import {
   attachStrokeToRoute,
   clearDrawStrokes,
-  combineDrawStrokes,
   commitDrawStroke,
   drawCloseEnabled,
   drawGapLines,
@@ -52,7 +51,7 @@ import { entitlementActive, paywallEnabled } from '@/domain/subscription';
 import { routeTierLimitMessage } from '@/domain/routeLengthLimit';
 import { tierForAllowance } from '@/domain/entitlementOverride';
 import { tierForProduct, type Tier } from '@/domain/tierLimits';
-import { DRAW_LARGE_GAP, routeFromDrawing } from '@/domain/drawIntent';
+import { DRAW_LARGE_GAP, joinDrawnStrokes, routeFromDrawing } from '@/domain/drawIntent';
 import {
   looseEnds,
   orderWipedDrawing,
@@ -88,6 +87,7 @@ import {
   type RubberTipEvent,
 } from '@/domain/rubberTip';
 import {
+  metresBetween,
   pathMetres,
   sketchDistanceLabel,
   sketchIsClosed,
@@ -657,9 +657,11 @@ export function RouteMaker({ purpose }: { purpose: 'find' | 'craving' }) {
         loop: wipedRing,
       }).map((item) => item.points)
       : nextStrokes;
-    const combined = combineDrawStrokes(ordered);
+    const joined = joinDrawnStrokes(ordered);
     const keepLoop = recalculateKeepsLoop({ wiped: wipedNow, previousShape: previous?.shape ?? null });
-    const drawnShape = sketchIsClosed(combined) || keepLoop || wipedRing ? 'loop' : 'a_to_b';
+    const joinedEndsNear = joined.points.length >= 2
+      && metresBetween(joined.points[0]!, joined.points[joined.points.length - 1]!) <= joined.joinM;
+    const drawnShape = sketchIsClosed(joined.points) || joinedEndsNear || keepLoop || wipedRing ? 'loop' : 'a_to_b';
     const result = routeFromDrawing({
       strokes: ordered,
       closeLoop: drawnShape === 'loop',
