@@ -350,12 +350,23 @@ export type DrawnRouteResult =
 
 /**
  * A gap this short between one stroke and the next is treated as the same line.
- * 250 m sits between a finger lift after a pan and a genuinely separate piece.
- * A larger gap is still joined, and the person is told.
+ * 250 m is the floor used when the finger samples are close together. Zoomed-out
+ * drawing lifts the reach from the sample spacing, so a small on-screen break
+ * is still one line. A larger gap is still joined, and the person is told.
  */
 export const STROKE_JOIN_M = 250;
+/** Finger samples sit about this many pixels apart. Join reach is a fingertip of those samples. */
+const JOIN_SAMPLE_PX = 12;
+const MEET_SAMPLE_PX = 5;
+const WINDOW_SAMPLE_PX = 10;
+const JOIN_REACH_MIN_M = 25;
+const JOIN_REACH_MAX_M = 1_500;
+const MEET_REACH_MAX_M = 400;
+const WINDOW_REACH_MAX_M = 1_200;
+/** A scribble shorter than this is dropped unless it bridges two other strokes. */
+const TINY_STROKE_M = 20;
 
-/** Shown when a gap wider than STROKE_JOIN_M was still joined. Saving stays available. */
+/** Shown when a gap wider than the join reach was still joined. Saving stays available. */
 export const DRAW_LARGE_GAP =
   'Some strokes were far apart, so the route joins them with a straight line.';
 
@@ -380,9 +391,219 @@ function cleanStroke(stroke: readonly OutdoorPoint[]): OutdoorPoint[] {
   return cleanPoints(stroke).map(copyPoint);
 }
 
-function jointWindowM(strokeM: number): number {
-  if (!(strokeM > 0)) return JOINT_WINDOW_M;
-  return Math.min(JOINT_WINDOW_M, strokeM * JOINT_WINDOW_SHARE);
+function jointWindowM(strokeM: number, windowM = JOINT_WINDOW_M): number {
+  if (!(strokeM > 0)) return windowM;
+  return Math.min(windowM, strokeM * JOINT_WINDOW_SHARE);
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+/** Typical gap between finger samples, used as a stand-in for the zoom. */
+function medianSampleM(strokes: readonly (readonly OutdoorPoint[])[]): number {
+  const gaps: number[] = [];
+  for (const stroke of strokes) {
+    for (let index = 1; index < stroke.length; index += 1) {
+      const gap = metresBetween(stroke[index - 1]!, stroke[index]!);
+      if (gap > 0.2) gaps.push(gap);
+    }
+  }
+  if (gaps.length === 0) return 20;
+  gaps.sort((left, right) => left - right);
+  return gaps[Math.floor(gaps.length / 2)] ?? 20;
+}
+
+type JoinScale = { joinM: number; meetM: number; windowM: number };
+
+function joinScale(strokes: readonly (readonly OutdoorPoint[])[], joinM: number): JoinScale {
+  const sample = medianSampleM(strokes);
+  const reach = clamp(sample * JOIN_SAMPLE_PX, JOIN_REACH_MIN_M, JOIN_REACH_MAX_M);
+  return {
+    joinM: Math.max(joinM, reach),
+    meetM: Math.max(JOINT_MEET_M, Math.min(MEET_REACH_MAX_M, sample * MEET_SAMPLE_PX)),
+    windowM: Math.max(JOINT_WINDOW_M, Math.min(WINDOW_REACH_MAX_M, sample * WINDOW_SAMPLE_PX)),
+  };
+}
+
+function localMetres(point: OutdoorPoint, origin: OutdoorPoint): { x: number; y: number } {
+  const cos = Math.cos((origin.latitude * Math.PI) / 180);
+  return {
+    x: (point.longitude - origin.longitude) * 111_320 * cos,
+    y: (point.latitude - origin.latitude) * 111_320,
+  };
+}
+
+function localDistanceM(a: OutdoorPoint, b: OutdoorPoint): number {
+  const delta = localMetres(a, b);
+  return Math.hypot(delta.x, delta.y);
+}
+
+function pointToSegmentM(point: OutdoorPoint, start: OutdoorPoint, end: OutdoorPoint): number {
+  const p = localMetres(point, start);
+  const e = localMetres(end, start);
+  const length = e.x * e.x + e.y * e.y;
+  const t = length < 1 ? 0 : Math.max(0, Math.min(1, (p.x * e.x + p.y * e.y) / length));
+  return Math.hypot(p.x - t * e.x, p.y - t * e.y);
+}
+
+function closestOnLine(
+  point: OutdoorPoint,
+  line: readonly OutdoorPoint[],
+): { index: number; metres: number } {
+  let best = { index: 0, metres: Number.POSITIVE_INFINITY };
+  if (line.length === 0) return best;
+  best = { index: 0, metres: localDistanceM(point, line[0]!) };
+  for (let index = 1; index < line.length; index += 1) {
+    const metres = pointToSegmentM(point, line[index - 1]!, line[index]!);
+    if (metres < best.metres) {
+      const nearerStart = localDistanceM(point, line[index - 1]!) <= localDistanceM(point, line[index]!);
+      best = { index: nearerStart ? index - 1 : index, metres };
+    }
+  }
+  return best;
+}
+
+function sampledLine(line: readonly OutdoorPoint[], stepM: number): OutdoorPoint[] {
+  if (line.length <= 2) return line.map(copyPoint);
+  const out: OutdoorPoint[] = [copyPoint(line[0]!)];
+  let walked = 0;
+  for (let index = 1; index < line.length; index += 1) {
+    walked += localDistanceM(line[index - 1]!, line[index]!);
+    if (walked >= stepM) {
+      out.push(copyPoint(line[index]!));
+      walked = 0;
+    }
+  }
+  const last = line[line.length - 1]!;
+  const tail = out[out.length - 1]!;
+  if (tail.latitude !== last.latitude || tail.longitude !== last.longitude) out.push(copyPoint(last));
+  return out;
+}
+
+/** The stretch of line near `point`, so overlap checks stay cheap on a long route. */
+function nearbyTail(line: readonly OutdoorPoint[], point: OutdoorPoint, reachM: number): OutdoorPoint[] {
+  if (line.length <= 2) return line.map(copyPoint);
+  let start = line.length - 1;
+  let walked = 0;
+  while (start > 0 && walked < reachM) {
+    walked += localDistanceM(line[start - 1]!, line[start]!);
+    start -= 1;
+  }
+  const hit = closestOnLine(point, line);
+  const from = Math.max(0, Math.min(start, hit.index - 2));
+  return line.slice(from).map(copyPoint);
+}
+
+function shareNearLine(side: readonly OutdoorPoint[], line: readonly OutdoorPoint[], meetM: number): number {
+  if (side.length === 0) return 1;
+  const sample = sampledLine(side, Math.max(meetM, 20));
+  const against = sampledLine(nearbyTail(line, side[0]!, pathMetres(side) + meetM * 2), Math.max(meetM, 25));
+  let hit = 0;
+  for (const point of sample) {
+    if (closestOnLine(point, against).metres <= meetM) hit += 1;
+  }
+  return hit / sample.length;
+}
+
+/**
+ * When the current end lands in the middle of the next stroke, keep the side
+ * that leaves the line already drawn. The side that retraces that line is overlap.
+ */
+function overlapContinuation(
+  stroke: readonly OutdoorPoint[],
+  index: number,
+  line: readonly OutdoorPoint[],
+  meetM: number,
+): OutdoorPoint[] | null {
+  const left = stroke.slice(0, index + 1).reverse().map(copyPoint);
+  const right = stroke.slice(index).map(copyPoint);
+  const leftShare = left.length >= 2 ? shareNearLine(left, line, meetM) : 1;
+  const rightShare = right.length >= 2 ? shareNearLine(right, line, meetM) : 1;
+  if (leftShare >= 0.7 && rightShare < 0.7 && right.length >= 2) return right;
+  if (rightShare >= 0.7 && leftShare < 0.7 && left.length >= 2) return left;
+  return null;
+}
+
+/** Drop a tiny scribble that does not bridge two other strokes. */
+function withoutTinyStrokes(
+  strokes: readonly OutdoorPoint[][],
+  reachM: number,
+): OutdoorPoint[][] {
+  const long = strokes.filter((stroke) => pathMetres(stroke) >= TINY_STROKE_M);
+  if (long.length === 0) return strokes.map((stroke) => stroke.map(copyPoint));
+  return strokes.filter((stroke, index) => {
+    if (pathMetres(stroke) >= TINY_STROKE_M) return true;
+    const others = strokes.filter((_, other) => other !== index);
+    const startNear = others.filter((other) => closestOnLine(stroke[0]!, other).metres <= reachM);
+    const endNear = others.filter((other) => closestOnLine(stroke[stroke.length - 1]!, other).metres <= reachM);
+    if (startNear.length === 0 || endNear.length === 0) return false;
+    const sameOnly = startNear.length === 1 && endNear.length === 1 && startNear[0] === endNear[0];
+    return !sameOnly;
+  }).map((stroke) => stroke.map(copyPoint));
+}
+
+type Piece = { points: OutdoorPoint[]; order: number };
+
+function attachChoice(
+  line: readonly OutdoorPoint[],
+  end: OutdoorPoint,
+  stroke: readonly OutdoorPoint[],
+  meetM: number,
+  reachM: number,
+): { points: OutdoorPoint[]; cost: number } {
+  const forward = stroke.map(copyPoint);
+  const backward = [...forward].reverse();
+  const endF = metresBetween(end, forward[0]!);
+  const endB = metresBetween(end, backward[0]!);
+  const oriented = endB + 1 < endF ? backward : forward;
+  const endpointCost = Math.min(endF, endB);
+  if (endpointCost <= meetM) return { points: oriented, cost: endpointCost };
+  const along = closestOnLine(end, stroke);
+  if (along.metres + 5 < endpointCost && along.metres <= reachM) {
+    const continued = overlapContinuation(stroke, along.index, line, meetM);
+    if (continued) return { points: continued, cost: along.metres };
+  }
+  return { points: oriented, cost: endpointCost };
+}
+
+/**
+ * Put strokes into travel order. A later stroke that fills a gap is inserted
+ * between the pieces it meets, and a stroke drawn backwards is turned round.
+ */
+function orderStrokePieces(
+  strokes: readonly OutdoorPoint[][],
+  meetM: number,
+  reachM: number,
+): OutdoorPoint[][] {
+  if (strokes.length === 0) return [];
+  const remaining: Piece[] = strokes.map((points, order) => ({ points, order }));
+  const first = remaining.shift()!;
+  const ordered: OutdoorPoint[][] = [first.points.map(copyPoint)];
+  let line = ordered[0]!.map(copyPoint);
+  while (remaining.length > 0) {
+    const end = line[line.length - 1]!;
+    let bestIndex = 0;
+    let bestCost = Number.POSITIVE_INFINITY;
+    let bestOrder = Number.POSITIVE_INFINITY;
+    let bestPoints = remaining[0]!.points;
+    for (let index = 0; index < remaining.length; index += 1) {
+      const piece = remaining[index]!;
+      const choice = attachChoice(line, end, piece.points, meetM, reachM);
+      const closer = choice.cost < bestCost - 1;
+      const sameAndEarlier = Math.abs(choice.cost - bestCost) <= 1 && piece.order < bestOrder;
+      if (closer || sameAndEarlier) {
+        bestIndex = index;
+        bestCost = choice.cost;
+        bestOrder = piece.order;
+        bestPoints = choice.points;
+      }
+    }
+    remaining.splice(bestIndex, 1);
+    ordered.push(bestPoints);
+    for (const point of bestPoints) line.push(copyPoint(point));
+  }
+  return ordered;
 }
 
 type LineHit = { index: number; point: OutdoorPoint; alongFromEndM: number };
@@ -463,38 +684,44 @@ function cutHead(stroke: OutdoorPoint[], index: number): OutdoorPoint[] {
 
 export type JoinedDrawing = {
   points: OutdoorPoint[];
-  /** True when at least one gap was wider than STROKE_JOIN_M. */
+  /** True when at least one gap was wider than the join reach. */
   largeGap: boolean;
+  /** Gap treated as the same line, in metres, after zoom scaling. */
+  joinM: number;
 };
 
 /**
- * Strokes in drawing order, made into one continuous line.
- * Each stroke may be reversed when that makes the join shorter. Strokes are
- * not reordered. At each joint the closest pair inside the joint windows is
- * used, and only the short dangling ends beyond that pair are dropped.
- * A deliberate retrace, crossing, or second lap stays, and its distance counts.
- * A wide gap is still joined.
+ * Strokes made into one continuous line.
+ * A later stroke that fills a gap is placed between the pieces it meets.
+ * Each stroke may be reversed when that makes the join shorter. Overlap at a
+ * joint is treated as one line. At each joint the closest pair inside the
+ * joint windows is used, and only the short dangling ends beyond that pair
+ * are dropped. A deliberate retrace, crossing, or second lap stays, and its
+ * distance counts. A wide gap is still joined.
  */
 export function joinDrawnStrokes(
   strokes: readonly (readonly OutdoorPoint[])[],
   joinM = STROKE_JOIN_M,
 ): JoinedDrawing {
-  const limit = Math.max(1, joinM);
+  const cleaned = strokes.map(cleanStroke).filter((stroke) => stroke.length >= 2);
+  const scale = joinScale(cleaned, Math.max(1, joinM));
+  const pieces = withoutTinyStrokes(cleaned, scale.joinM);
+  const ordered = orderStrokePieces(pieces, scale.meetM, scale.joinM);
   let line: OutdoorPoint[] = [];
   let previousStrokeM = 0;
   let largeGap = false;
-  for (const raw of strokes) {
-    const cleaned = cleanStroke(raw);
-    if (cleaned.length < 2) continue;
+  for (const raw of ordered) {
+    const nextStroke = raw.map(copyPoint);
+    if (nextStroke.length < 2) continue;
     if (line.length < 2) {
-      line = cleaned;
-      previousStrokeM = pathMetres(cleaned);
+      line = nextStroke;
+      previousStrokeM = pathMetres(nextStroke);
       continue;
     }
-    const forward = cleaned;
-    const backward = [...cleaned].reverse();
-    const lineWindow = jointWindowM(previousStrokeM);
-    const pick = (stroke: OutdoorPoint[]) => closestJoint(line, stroke, lineWindow, jointWindowM(pathMetres(stroke)));
+    const forward = nextStroke;
+    const backward = [...nextStroke].reverse();
+    const lineWindow = jointWindowM(previousStrokeM, scale.windowM);
+    const pick = (stroke: OutdoorPoint[]) => closestJoint(line, stroke, lineWindow, jointWindowM(pathMetres(stroke), scale.windowM));
     const forwardJoin = pick(forward);
     const backwardJoin = pick(backward);
     const stroke = backwardJoin && (!forwardJoin || backwardJoin.metres + 1 < forwardJoin.metres) ? backward : forward;
@@ -502,16 +729,16 @@ export function joinDrawnStrokes(
     let next = stroke;
     // Only drop a dangling end when the strokes actually meet there.
     // A closer pair that is still a gap is not a join, so a long overshoot stays.
-    if (joint && joint.metres <= JOINT_MEET_M) {
+    if (joint && joint.metres <= scale.meetM) {
       line = cutTail(line, joint.lineIndex);
       next = cutHead(stroke, joint.strokeIndex);
     }
     const gap = metresBetween(line[line.length - 1]!, next[0]!);
-    if (gap > limit) largeGap = true;
+    if (gap > scale.joinM) largeGap = true;
     line = [...line, ...next.slice(gap < 1 ? 1 : 0)];
     previousStrokeM = pathMetres(next);
   }
-  return { points: line, largeGap };
+  return { points: line, largeGap, joinM: scale.joinM };
 }
 
 function closeNearStart(points: OutdoorPoint[], withinM: number): OutdoorPoint[] {
@@ -542,9 +769,9 @@ export function routeFromDrawing(input: {
   }
   const close = input.closeLoop === true
     || sketchIsClosed(joined.points)
-    || metresBetween(joined.points[0]!, joined.points[joined.points.length - 1]!) <= STROKE_JOIN_M;
+    || metresBetween(joined.points[0]!, joined.points[joined.points.length - 1]!) <= joined.joinM;
   const simplified = simplifySketch(joined.points, SKETCH_EPSILON_M, DRAWN_ROUTE_POINT_CAP);
-  const points = close ? closeNearStart(closeSketchIfLoop(simplified), STROKE_JOIN_M) : simplified;
+  const points = close ? closeNearStart(closeSketchIfLoop(simplified), joined.joinM) : simplified;
   if (points.length < 2 || pathMetres(points) < 8) {
     return { ok: false, limit: false, error: new Error('short') };
   }

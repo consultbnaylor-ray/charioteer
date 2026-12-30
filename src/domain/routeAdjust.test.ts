@@ -419,7 +419,7 @@ describe('route adjusting', () => {
     expect(maker).toContain('function holdStroke');
     expect(maker).toContain('commitDrawStroke');
     expect(maker).toContain('onEnd: (points, joinM) => { holdStroke(points, joinM); }');
-    expect(snap).toContain('combineDrawStrokes');
+    expect(snap).toContain('joinDrawnStrokes');
     expect(snap).not.toContain('setDrawing(false)');
     expect(snap).not.toContain('commitDrawStroke');
     const confirm = maker.slice(maker.indexOf('async function confirmDraw'), maker.indexOf('const mapHeight'));
